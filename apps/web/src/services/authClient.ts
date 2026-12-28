@@ -99,7 +99,7 @@ export async function getValidAccessToken(): Promise<string> {
   return guest.accessToken;
 }
 
-async function authedFetch(path: string, init?: RequestInit): Promise<Response> {
+export async function authedFetch(path: string, init?: RequestInit): Promise<Response> {
   const token = await getValidAccessToken();
   const headers = new Headers(init?.headers);
   headers.set('Authorization', `Bearer ${token}`);

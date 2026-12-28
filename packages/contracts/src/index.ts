@@ -283,3 +283,33 @@ export interface HeroCatalogEntry {
   powerDesc: string;
   triggerType: string;
 }
+
+export type WalletCurrency = 'treasury_gold' | 'farrah_gems';
+export type WalletDirection = 'credit' | 'debit';
+
+export interface WalletSnapshot {
+  userId: string;
+  treasuryGold: number;
+  farrahGems: number;
+  rowVersion: number;
+  updatedAtUtc: string;
+}
+
+export interface WalletTransaction {
+  id: number;
+  userId: string;
+  currency: WalletCurrency;
+  direction: WalletDirection;
+  amount: number;
+  signedDelta: number;
+  balanceAfter: number;
+  idempotencyKey: string;
+  reason: string;
+  referenceId: string | null;
+  createdAtUtc: string;
+}
+
+export interface WalletLedgerResponse {
+  wallet: WalletSnapshot;
+  transactions: WalletTransaction[];
+}

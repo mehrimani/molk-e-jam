@@ -34,6 +34,7 @@ public sealed class UserEntity
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
     public PlayerProfileEntity? Profile { get; set; }
+    public WalletEntity? Wallet { get; set; }
 }
 
 public sealed class PlayerProfileEntity
@@ -73,6 +74,31 @@ public sealed class OtpChallengeEntity
     public bool Consumed { get; set; }
 }
 
+public sealed class WalletEntity
+{
+    public string UserId { get; set; } = string.Empty;
+    public int TreasuryGold { get; set; }
+    public int FarrahGems { get; set; }
+    public long RowVersion { get; set; } = 1;
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+    public UserEntity? User { get; set; }
+}
+
+public sealed class WalletTransactionEntity
+{
+    public long Id { get; set; }
+    public string UserId { get; set; } = string.Empty;
+    public string Currency { get; set; } = string.Empty;
+    public string Direction { get; set; } = string.Empty;
+    public int Amount { get; set; }
+    public int SignedDelta { get; set; }
+    public int BalanceAfter { get; set; }
+    public string IdempotencyKey { get; set; } = string.Empty;
+    public string Reason { get; set; } = string.Empty;
+    public string? ReferenceId { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<RoomSnapshotEntity> Rooms => Set<RoomSnapshotEntity>();
@@ -81,6 +107,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<PlayerProfileEntity> PlayerProfiles => Set<PlayerProfileEntity>();
     public DbSet<RefreshTokenEntity> RefreshTokens => Set<RefreshTokenEntity>();
     public DbSet<OtpChallengeEntity> OtpChallenges => Set<OtpChallengeEntity>();
+    public DbSet<WalletEntity> Wallets => Set<WalletEntity>();
+    public DbSet<WalletTransactionEntity> WalletTransactions => Set<WalletTransactionEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -96,6 +124,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.HasOne(u => u.Profile)
                 .WithOne(p => p.User)
                 .HasForeignKey<PlayerProfileEntity>(p => p.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(u => u.Wallet)
+                .WithOne(w => w.User)
+                .HasForeignKey<WalletEntity>(w => w.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -115,6 +147,19 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         {
             e.HasKey(o => o.Id);
             e.HasIndex(o => o.PhoneNumber);
+        });
+
+        modelBuilder.Entity<WalletEntity>(e =>
+        {
+            e.HasKey(w => w.UserId);
+            e.Property(w => w.RowVersion).IsConcurrencyToken();
+        });
+
+        modelBuilder.Entity<WalletTransactionEntity>(e =>
+        {
+            e.HasKey(t => t.Id);
+            e.HasIndex(t => t.IdempotencyKey).IsUnique();
+            e.HasIndex(t => new { t.UserId, t.CreatedAtUtc });
         });
     }
 }

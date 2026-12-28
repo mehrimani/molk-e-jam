@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import type { GameState } from '@molk/contracts';
+import type { GameState, WalletSnapshot } from '@molk/contracts';
 import { TOKENS } from '@molk/game-data';
 import { toFa, type ThemePalette } from '@molk/theme';
 import {
@@ -19,8 +19,13 @@ interface DashboardViewProps {
   state: GameState;
   theme: ThemePalette;
   assetUrls: Record<string, string>;
+  wallet?: WalletSnapshot | null;
   onEnterBoard: () => void;
   onSelectHeroKey?: (key: string) => void;
+}
+
+function formatFaBalance(value: number): string {
+  return toFa(value.toLocaleString('en-US')).replace(/,/g, '٬');
 }
 
 const HERO_PROFILES: Record<
@@ -57,6 +62,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   state,
   theme,
   assetUrls,
+  wallet,
   onEnterBoard,
   onSelectHeroKey
 }) => {
@@ -322,11 +328,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       <div className="stack-20">
         {/* TOP ROW: GOLD + FARRAH GEMS + SEASON */}
         <div className="sub-row-12 sub-row-3-eq">
-          {/* Gold Counter */}
+          {/* Treasury Gold Counter (زرِ خزانه) */}
           <div className="tazhib-card" style={{ padding: 16, overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
             <div className="glow-aura" style={{ width: 96, height: 96, top: -24, left: -24, background: 'rgba(245,158,11,0.25)' }} />
             <div className="flex-between" style={{ position: 'relative', zIndex: 2 }}>
-              <span style={{ fontSize: 12, fontWeight: 700, color: 'rgba(252,211,77,0.92)' }}>زرِ کیانی</span>
+              <span style={{ fontSize: 12, fontWeight: 700, color: 'rgba(252,211,77,0.92)' }}>زرِ خزانه</span>
               <div
                 style={{
                   width: 36,
@@ -343,12 +349,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <MiniCoinSvg />
               </div>
             </div>
-            <div className="gold-text" style={{ fontSize: 30, fontWeight: 900, marginTop: 8, position: 'relative', zIndex: 2 }}>
-              ۱۲۸٬۴۵۰
+            <div
+              data-testid="wallet-treasury-gold"
+              className="gold-text"
+              style={{ fontSize: 30, fontWeight: 900, marginTop: 8, position: 'relative', zIndex: 2 }}
+            >
+              {formatFaBalance(wallet?.treasuryGold ?? 0)}
             </div>
           </div>
 
-          {/* Farrah Gems Counter */}
+          {/* Farrah Gems Counter (گوهرِ فَرّه) */}
           <div className="tazhib-card" style={{ padding: 16, overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
             <div className="glow-aura" style={{ width: 96, height: 96, top: -24, left: -24, background: 'var(--accent-glow-soft)' }} />
             <div className="flex-between" style={{ position: 'relative', zIndex: 2 }}>
@@ -369,8 +379,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <MiniGemSvg />
               </div>
             </div>
-            <div style={{ fontSize: 30, fontWeight: 900, color: '#fff', marginTop: 8, position: 'relative', zIndex: 2 }}>
-              ۱٬۲۴۰
+            <div
+              data-testid="wallet-farrah-gems"
+              style={{ fontSize: 30, fontWeight: 900, color: '#fff', marginTop: 8, position: 'relative', zIndex: 2 }}
+            >
+              {formatFaBalance(wallet?.farrahGems ?? 0)}
             </div>
           </div>
 
