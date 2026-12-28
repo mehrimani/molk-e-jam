@@ -12,6 +12,7 @@ public sealed class RoomMember
     public string? UserId { get; set; }
     public string Name { get; set; } = string.Empty;
     public string TokenId { get; set; } = "gorz";
+    public PlayerCosmeticLoadout Cosmetics { get; set; } = new();
     public string? ConnectionId { get; set; }
     public bool IsAI { get; set; }
     public bool IsGuestHero { get; set; }
@@ -30,6 +31,9 @@ public sealed class GameRoom
     public string Mode { get; init; } = "advanced";
     public bool IsPublic { get; init; } = true;
     public bool IsRanked { get; init; }
+    public int? CampaignChapter { get; init; }
+    public string? CampaignUserId { get; init; }
+    public string? LiveEventId { get; init; }
     public bool Started { get; set; }
     public bool Settled { get; set; }
     public bool HistoryRecorded { get; set; }
@@ -37,6 +41,7 @@ public sealed class GameRoom
     public ITimer? ActiveTurnTimer { get; set; }
     public TurnTimerEventDto? CurrentTurnTimer { get; set; }
     public List<RoomMember> Members { get; } = [];
+    public ConcurrentDictionary<string, string> SpectatorConnectionIds { get; } = new(StringComparer.Ordinal);
     public GameState? State { get; set; }
     public SemaphoreSlim Gate { get; } = new(1, 1);
 }
@@ -45,7 +50,7 @@ public sealed class RoomManager(IServiceScopeFactory scopeFactory, TimeProvider 
 {
     private readonly ConcurrentDictionary<string, GameRoom> _rooms = new();
 
-    public GameRoom CreateRoom(string hostName, string tokenId, string mode, bool isPublic, string connectionId, string userId)
+    public GameRoom CreateRoom(string hostName, string tokenId, string mode, bool isPublic, string connectionId, string userId, PlayerCosmeticLoadout? cosmetics = null)
     {
         var code = GenerateCode();
         var room = new GameRoom
@@ -61,6 +66,7 @@ public sealed class RoomManager(IServiceScopeFactory scopeFactory, TimeProvider 
             UserId = userId,
             Name = hostName,
             TokenId = tokenId,
+            Cosmetics = cosmetics ?? new PlayerCosmeticLoadout { TokenMotif = tokenId },
             ConnectionId = connectionId
         });
         _rooms[code] = room;
@@ -101,15 +107,112 @@ public sealed class RoomManager(IServiceScopeFactory scopeFactory, TimeProvider 
                 UserId = userId,
                 Name = displayName,
                 TokenId = chosenToken,
+                Cosmetics = ResolvePublicCosmeticsSync(userId, chosenToken),
                 IsAI = false
             });
         }
 
-        var setups = room.Members.Select(m => new PlayerSetupInput(m.PlayerId, m.Name, m.TokenId, IsAI: false)).ToList();
+        var setups = room.Members.Select(m => new PlayerSetupInput(m.PlayerId, m.Name, m.TokenId, IsAI: false, Cosmetics: m.Cosmetics)).ToList();
         room.State = GameEngine.CreateGame(setups, "advanced", ruleset: new RulesetFlags { IsRanked = true });
 
         _rooms[code] = room;
         _ = PersistRoomAsync(room);
+        return room;
+    }
+
+    public async Task<GameRoom> CreateCampaignRoomAsync(int chapter, string userId, string playerName, string tokenId)
+    {
+        var code = GenerateCode();
+        var state = GameEngine.CreateCampaignGame(chapter, playerName, tokenId);
+        var room = new GameRoom
+        {
+            MatchId = Guid.NewGuid(),
+            RoomCode = code,
+            HostName = playerName,
+            Mode = "advanced",
+            IsPublic = false,
+            CampaignChapter = chapter,
+            CampaignUserId = userId,
+            Started = true,
+            State = state
+        };
+
+        foreach (var player in state.Players)
+        {
+            var cosmetics = player.IsAI
+                ? new PlayerCosmeticLoadout { TokenMotif = player.TokenId }
+                : ResolvePublicCosmeticsSync(userId, player.TokenId);
+            player.Cosmetics = cosmetics;
+            room.Members.Add(new RoomMember
+            {
+                PlayerId = player.Id,
+                UserId = player.IsAI ? null : userId,
+                Name = player.Name,
+                TokenId = player.TokenId,
+                Cosmetics = cosmetics,
+                IsAI = player.IsAI
+            });
+        }
+
+        _rooms[code] = room;
+        await PersistRoomAsync(room);
+        return room;
+    }
+
+    public async Task<GameRoom> CreateEventRoomAsync(
+        string eventId,
+        EventModifier modifier,
+        string userId,
+        string playerName,
+        string tokenId)
+    {
+        var code = GenerateCode();
+        var chosenHumanToken = GameDataLoader.Tokens.Any(t => t.Id == tokenId)
+            ? tokenId
+            : GameDataLoader.Tokens[0].Id;
+
+        var botToken = GameDataLoader.Tokens.First(t => !string.Equals(t.Id, chosenHumanToken, StringComparison.OrdinalIgnoreCase)).Id;
+        var setups = new List<PlayerSetupInput>
+        {
+            new("p1", string.IsNullOrWhiteSpace(playerName) ? "پهلوان" : playerName, chosenHumanToken, IsAI: false, AiDifficulty: "normal"),
+            new("p2", "نگهبانِ رویداد", botToken, IsAI: true, AiDifficulty: "normal")
+        };
+
+        var state = GameEngine.CreateGame(
+            setups,
+            "advanced",
+            ruleset: new RulesetFlags
+            {
+                IsRanked = false,
+                EventModifier = modifier
+            });
+
+        var room = new GameRoom
+        {
+            MatchId = Guid.NewGuid(),
+            RoomCode = code,
+            HostName = playerName,
+            Mode = "advanced",
+            IsPublic = false,
+            LiveEventId = eventId,
+            Started = true,
+            State = state
+        };
+
+        foreach (var player in state.Players)
+        {
+            room.Members.Add(new RoomMember
+            {
+                PlayerId = player.Id,
+                UserId = player.IsAI ? null : userId,
+                Name = player.Name,
+                TokenId = player.TokenId,
+                IsAI = player.IsAI
+            });
+        }
+
+        _rooms[code] = room;
+        await PersistRoomAsync(room);
         return room;
     }
 
@@ -186,7 +289,41 @@ public sealed class RoomManager(IServiceScopeFactory scopeFactory, TimeProvider 
         return (null, null);
     }
 
+    public void RemoveSpectatorConnection(string connectionId)
+    {
+        foreach (var room in _rooms.Values)
+        {
+            room.SpectatorConnectionIds.TryRemove(connectionId, out _);
+        }
+    }
+
     public IEnumerable<GameRoom> AllRooms => _rooms.Values;
+
+    private PlayerCosmeticLoadout ResolvePublicCosmeticsSync(string? userId, string tokenId)
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+            return new PlayerCosmeticLoadout { TokenMotif = tokenId };
+        try
+        {
+            using var scope = scopeFactory.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var profile = db.PlayerProfiles
+                .Where(p => p.UserId == userId)
+                .Select(p => new { p.EquippedDiceId, p.EquippedFrameId })
+                .FirstOrDefault();
+
+            return new PlayerCosmeticLoadout
+            {
+                DiceSkinId = string.IsNullOrWhiteSpace(profile?.EquippedDiceId) ? TreasuryDefaults.DiceId : profile.EquippedDiceId,
+                FrameId = string.IsNullOrWhiteSpace(profile?.EquippedFrameId) ? TreasuryDefaults.FrameId : profile.EquippedFrameId,
+                TokenMotif = tokenId
+            };
+        }
+        catch
+        {
+            return new PlayerCosmeticLoadout { TokenMotif = tokenId };
+        }
+    }
 
     private static string GenerateCode()
     {
@@ -200,6 +337,7 @@ public sealed class DisconnectBotMonitor(
     IHubContext<Hubs.GameHub> hubContext,
     TurnTimerService turnTimers,
     IMatchSettlementService settlementService,
+    SpectatorBroadcastService spectatorBroadcast,
     TimeProvider timeProvider) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -269,6 +407,7 @@ public sealed class DisconnectBotMonitor(
                     {
                         await roomManager.PersistRoomAsync(room);
                         await hubContext.Clients.Group(room.RoomCode).SendAsync("StateUpdated", room.State, stoppingToken);
+                        spectatorBroadcast.ScheduleSpectatorState(room, room.State);
 
                         if (room.State.Phase == "game_over")
                         {

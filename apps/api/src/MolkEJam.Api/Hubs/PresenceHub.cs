@@ -6,7 +6,10 @@ using MolkEJam.Api.Services;
 namespace MolkEJam.Api.Hubs;
 
 [Authorize]
-public sealed class PresenceHub(RankedMatchmakingService matchmaking) : Hub
+public sealed class PresenceHub(
+    RankedMatchmakingService matchmaking,
+    IPresenceStore presenceStore,
+    SocialService socialService) : Hub
 {
     private string GetAuthenticatedUserId()
     {
@@ -14,6 +17,17 @@ public sealed class PresenceHub(RankedMatchmakingService matchmaking) : Hub
         if (string.IsNullOrWhiteSpace(userId))
             throw new HubException("احراز هویت معتبر برای ورود به صف لیگ الزامی است.");
         return userId;
+    }
+
+    public override async Task OnConnectedAsync()
+    {
+        var userId = Context.UserIdentifier ?? Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!string.IsNullOrWhiteSpace(userId))
+        {
+            var presence = await presenceStore.SetConnectionOnlineAsync(userId, Context.ConnectionId, Context.ConnectionAborted);
+            await socialService.NotifyFriendsPresenceChangedAsync(presence, Context.ConnectionAborted);
+        }
+        await base.OnConnectedAsync();
     }
 
     public Task<RankedQueueStatusDto> JoinRankedQueue(string? tokenId = null, string? partyId = null)
@@ -28,9 +42,21 @@ public sealed class PresenceHub(RankedMatchmakingService matchmaking) : Hub
         return matchmaking.LeaveQueueAsync(userId, Context.ConnectionId, Context.ConnectionAborted);
     }
 
+    public Task<MatchInviteEventDto> SendMatchInvite(string targetUserId, string roomCode)
+    {
+        var userId = GetAuthenticatedUserId();
+        return socialService.SendMatchInviteAsync(userId, targetUserId, roomCode, Context.ConnectionAborted);
+    }
+
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
         await matchmaking.HandleDisconnectAsync(Context.ConnectionId);
+        var userId = Context.UserIdentifier ?? Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!string.IsNullOrWhiteSpace(userId))
+        {
+            var presence = await presenceStore.RemoveConnectionAsync(userId, Context.ConnectionId);
+            await socialService.NotifyFriendsPresenceChangedAsync(presence);
+        }
         await base.OnDisconnectedAsync(exception);
     }
 }

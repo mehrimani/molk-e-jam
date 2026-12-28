@@ -1,4 +1,4 @@
-import type { CardDef, TokenId } from '@molk/game-data';
+import type { CardDef, RajazEmojiDef, RajazSituation, RajazVerseDef, TokenId } from '@molk/game-data';
 
 export type GameMode = 'advanced' | 'classic';
 export type DifficultyLevel = 'easy' | 'normal' | 'master';
@@ -24,10 +24,17 @@ export interface PlayerSetupInput {
   aiDifficulty?: DifficultyLevel;
 }
 
+export interface PlayerCosmeticLoadout {
+  diceSkinId: string;
+  frameId: string;
+  tokenMotif: string;
+}
+
 export interface PlayerState {
   id: string;
   name: string;
   tokenId: TokenId;
+  cosmetics?: PlayerCosmeticLoadout;
   isAI: boolean;
   botTakeover?: boolean;
   aiDifficulty: DifficultyLevel;
@@ -139,13 +146,24 @@ export interface LogEntry {
   type: 'info' | 'good' | 'warn' | 'danger' | 'epic' | 'victory' | 'system';
 }
 
+export interface EventModifier {
+  eventId?: string | null;
+  eventName?: string | null;
+  duelStakeMultiplier: number;
+  startingHaftKhan: number;
+  utilityRentMultiplier: number;
+  startingGoldBonus: number;
+}
+
 export interface RulesetFlags {
   isRanked: boolean;
+  eventModifier?: EventModifier | null;
 }
 
 export interface GameState {
   mode: GameMode;
   ruleset?: RulesetFlags;
+  campaignChapter?: number | null;
   players: PlayerState[];
   currentPlayerIndex: number;
   cycleAnchorId: string;
@@ -247,6 +265,7 @@ export interface AuthTokenResponse {
   authType: AuthType;
   isGuest: boolean;
   displayName: string;
+  playerTag?: string;
   startersLocked: boolean;
   accessToken: string;
   accessExpiresAtUtc: string;
@@ -261,6 +280,7 @@ export interface PlayerProfile {
   phoneNumber: string | null;
   oauthProvider: string | null;
   displayName: string;
+  playerTag?: string;
   startersLocked: boolean;
   starterHeroIds: TokenId[];
   unlockedHeroIds: TokenId[];
@@ -633,4 +653,249 @@ export interface GuestHeroNoticeEventDto {
   roomCode: string;
   tokenId: TokenId;
   message: string;
+}
+
+export type CampaignChapterStatusKind = 'completed' | 'unlocked' | 'locked';
+
+export interface CampaignChapterStatus {
+  chapter: number;
+  title: string;
+  subtitle: string;
+  objectiveTitle: string;
+  description: string;
+  tileAssetKey: string;
+  rewardTreasuryGold: number;
+  rewardFarrahXp: number;
+  opponentCount: number;
+  status: CampaignChapterStatusKind;
+  completed: boolean;
+  rewardClaimed: boolean;
+  attempts: number;
+  firstCompletedAtUtc: string | null;
+}
+
+export interface CampaignOverview {
+  currentChapter: number;
+  completedCount: number;
+  totalChapters: number;
+  chapters: CampaignChapterStatus[];
+}
+
+export interface CampaignStartResponse {
+  roomCode: string;
+  matchId: string;
+  chapter: number;
+  title: string;
+  objectiveTitle: string;
+  state: GameState;
+}
+
+export type RajazKind = 'emoji' | 'verse';
+
+export interface RajazCatalogResponse {
+  emojis: RajazEmojiDef[];
+  verses: RajazVerseDef[];
+  pinnedVerseIds: string[];
+  maxPins: number;
+}
+
+export interface UpdateRajazPinsResponse {
+  pinnedVerseIds: string[];
+}
+
+export interface RajazBroadcastEvent {
+  roomCode: string;
+  senderPlayerId: string;
+  senderUserId: string;
+  senderName: string;
+  senderTokenId: TokenId | string;
+  kind: RajazKind;
+  itemId: string;
+  displayText: string;
+  symbol: string | null;
+  heroFa: string | null;
+  situation: RajazSituation | string | null;
+  sentAtUtc: string;
+}
+
+export type NotificationType =
+  | 'friend_request'
+  | 'friend_accepted'
+  | 'match_invite'
+  | 'chest_ready'
+  | 'season_reward'
+  | 'system'
+  | string;
+
+export interface NotificationDto {
+  id: string;
+  type: NotificationType;
+  title: string;
+  body: string;
+  payloadJson: string | null;
+  isRead: boolean;
+  createdAtUtc: string;
+  readAtUtc: string | null;
+}
+
+export interface NotificationsResponseDto {
+  unreadCount: number;
+  notifications: NotificationDto[];
+}
+
+export interface NotificationReceivedEventDto {
+  notification: NotificationDto;
+  unreadCount: number;
+}
+
+export type PresenceStatus = 'online' | 'in_match' | 'offline';
+
+export interface FriendDto {
+  friendshipId: string;
+  userId: string;
+  displayName: string;
+  playerTag: string;
+  mmr: number;
+  presenceStatus: PresenceStatus;
+  activeRoomCode: string | null;
+}
+
+export interface PendingFriendRequestDto {
+  friendshipId: string;
+  userId: string;
+  displayName: string;
+  playerTag: string;
+  createdAtUtc: string;
+}
+
+export interface FriendsOverviewResponseDto {
+  myPlayerTag: string;
+  friends: FriendDto[];
+  incomingRequests: PendingFriendRequestDto[];
+  outgoingRequests: PendingFriendRequestDto[];
+}
+
+export interface MatchInviteEventDto {
+  roomCode: string;
+  senderUserId: string;
+  senderDisplayName: string;
+  senderPlayerTag: string;
+  sentAtUtc: string;
+}
+
+export interface FriendPresenceChangedEventDto {
+  userId: string;
+  status: PresenceStatus;
+  activeRoomCode: string | null;
+}
+
+export interface SpectatorJoinResponseDto {
+  roomCode: string;
+  isSpectator: boolean;
+  delaySeconds: number;
+  state: GameState | null;
+}
+export interface LiveEventMilestoneDto {
+  index: number;
+  requiredPoints: number;
+  titleFa: string;
+  rewardCurrency: WalletCurrency;
+  rewardAmount: number;
+  rewardCosmeticId: string | null;
+  unlocked: boolean;
+  claimed: boolean;
+}
+
+export interface LiveEventActiveDto {
+  id: string;
+  titleFa: string;
+  subtitleFa: string;
+  bannerAssetKey: string;
+  recommendedTheme: string;
+  startsAtUtc: string;
+  endsAtUtc: string;
+  remainingSeconds: number;
+  modifier: EventModifier;
+  pointsForParticipation: number;
+  pointsForVictory: number;
+  epicPoints: number;
+  maxPoints: number;
+  matchesPlayed: number;
+  matchesWon: number;
+  milestones: LiveEventMilestoneDto[];
+}
+
+export interface ActiveLiveEventResponse {
+  active: boolean;
+  serverNowUtc: string;
+  event: LiveEventActiveDto | null;
+}
+
+export interface PlayLiveEventResponse {
+  roomCode: string;
+  matchId: string;
+  eventId: string;
+  eventTitleFa: string;
+  modifier: EventModifier;
+  state: GameState;
+}
+
+export interface ClaimEventMilestoneResponse {
+  eventId: string;
+  milestoneIndex: number;
+  alreadyClaimed: boolean;
+  rewardCurrency: WalletCurrency;
+  rewardAmount: number;
+  rewardCosmeticId: string | null;
+  epicPoints: number;
+  claimedMilestoneIndices: number[];
+  wallet: WalletSnapshot;
+}
+
+export type TreasuryCategory =
+  | 'board_theme'
+  | 'dice_skin'
+  | 'avatar_frame'
+  | 'hero_skin'
+  | 'relic_crest'
+  | 'rajaz_pack';
+
+export type TreasuryRarity = 'common' | 'rare' | 'epic' | 'legendary';
+
+export interface PlayerLoadoutDto {
+  equippedThemeId: string;
+  equippedDiceId: string;
+  equippedFrameId: string;
+  pinnedRelicIds: string[];
+}
+
+export interface TreasuryItemDto {
+  id: string;
+  nameFa: string;
+  category: TreasuryCategory;
+  categoryFa: string;
+  rarity: TreasuryRarity;
+  descriptionFa: string;
+  previewKey: string;
+  badgeColor: string;
+  isDefault: boolean;
+  themeVariant: 'lapis' | 'atash' | null;
+  owned: boolean;
+  equipped: boolean;
+  pinned: boolean;
+}
+
+export interface TreasuryOverviewDto {
+  totalCount: number;
+  ownedCount: number;
+  loadout: PlayerLoadoutDto;
+  ownedCosmeticIds: string[];
+  items: TreasuryItemDto[];
+}
+
+export interface UpdateLoadoutRequest {
+  equippedThemeId?: string;
+  equippedDiceId?: string;
+  equippedFrameId?: string;
+  pinnedRelicIds?: string[];
 }

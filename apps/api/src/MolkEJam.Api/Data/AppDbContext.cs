@@ -42,6 +42,7 @@ public sealed class PlayerProfileEntity
 {
     public string UserId { get; set; } = string.Empty;
     public string DisplayName { get; set; } = "پهلوانِ مهمان";
+    public string PlayerTag { get; set; } = GeneratePlayerTag();
     public bool StartersLocked { get; set; }
     public string StarterHeroesJson { get; set; } = "[]";
     public string UnlockedHeroesJson { get; set; } = "[]";
@@ -56,8 +57,24 @@ public sealed class PlayerProfileEntity
     public DateTime? LastLeaverStrikeAtUtc { get; set; }
     public DateTime? QueueBanUntilUtc { get; set; }
     public string PinnedAchievementsJson { get; set; } = "[]";
+    public string EquippedThemeId { get; set; } = "theme_lapis";
+    public string EquippedDiceId { get; set; } = "dice_default_ivory";
+    public string EquippedFrameId { get; set; } = "frame_default_gold";
+    public string PinnedRelicIdsJson { get; set; } = "[]";
+    public string PinnedRajazJson { get; set; } = "[]";
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
     public UserEntity? User { get; set; }
+
+    public static string GeneratePlayerTag()
+    {
+        const string chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        Span<char> code = stackalloc char[6];
+        for (var i = 0; i < code.Length; i++)
+        {
+            code[i] = chars[Random.Shared.Next(chars.Length)];
+        }
+        return $"JAM-{new string(code)}";
+    }
 }
 
 public sealed class RefreshTokenEntity
@@ -208,6 +225,69 @@ public sealed class PlayerDailyMetricEntity
     public int Wins { get; set; }
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 }
+
+public sealed class CampaignProgressEntity
+{
+    public int Id { get; set; }
+    public string UserId { get; set; } = string.Empty;
+    public int Chapter { get; set; }
+    public bool Completed { get; set; }
+    public bool RewardClaimed { get; set; }
+    public int Attempts { get; set; }
+    public DateTime? FirstCompletedAtUtc { get; set; }
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public sealed class NotificationEntity
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string UserId { get; set; } = string.Empty;
+    public string Type { get; set; } = "system";
+    public string Title { get; set; } = string.Empty;
+    public string Body { get; set; } = string.Empty;
+    public string? PayloadJson { get; set; }
+    public bool IsRead { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime? ReadAtUtc { get; set; }
+}
+
+public sealed class FriendshipEntity
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string RequesterUserId { get; set; } = string.Empty;
+    public string AddresseeUserId { get; set; } = string.Empty;
+    public string Status { get; set; } = "pending";
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public sealed class LiveEventEntity
+{
+    public string Id { get; set; } = string.Empty;
+    public string TitleFa { get; set; } = string.Empty;
+    public string SubtitleFa { get; set; } = string.Empty;
+    public string BannerAssetKey { get; set; } = "tile_37_damavand";
+    public string RecommendedTheme { get; set; } = "atash";
+    public DateTime StartsAtUtc { get; set; }
+    public DateTime EndsAtUtc { get; set; }
+    public string EventModifierJson { get; set; } = "{}";
+    public string MilestonesJson { get; set; } = "[]";
+    public int PointsForParticipation { get; set; } = 250;
+    public int PointsForVictory { get; set; } = 500;
+    public bool IsEnabled { get; set; } = true;
+}
+
+public sealed class PlayerEventProgressEntity
+{
+    public int Id { get; set; }
+    public string UserId { get; set; } = string.Empty;
+    public string EventId { get; set; } = string.Empty;
+    public int EpicPoints { get; set; }
+    public int MatchesPlayed { get; set; }
+    public int MatchesWon { get; set; }
+    public string ClaimedMilestonesJson { get; set; } = "[]";
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+}
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<RoomSnapshotEntity> Rooms => Set<RoomSnapshotEntity>();
@@ -226,6 +306,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<PlayerOwnedCosmeticEntity> PlayerOwnedCosmetics => Set<PlayerOwnedCosmeticEntity>();
     public DbSet<PlayerHeroStatsEntity> PlayerHeroStats => Set<PlayerHeroStatsEntity>();
     public DbSet<PlayerDailyMetricEntity> PlayerDailyMetrics => Set<PlayerDailyMetricEntity>();
+    public DbSet<CampaignProgressEntity> CampaignProgress => Set<CampaignProgressEntity>();
+    public DbSet<NotificationEntity> Notifications => Set<NotificationEntity>();
+    public DbSet<FriendshipEntity> Friendships => Set<FriendshipEntity>();
+    public DbSet<LiveEventEntity> LiveEvents => Set<LiveEventEntity>();
+    public DbSet<PlayerEventProgressEntity> PlayerEventProgress => Set<PlayerEventProgressEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -255,6 +340,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         modelBuilder.Entity<PlayerProfileEntity>(e =>
         {
             e.HasKey(p => p.UserId);
+            e.HasIndex(p => p.PlayerTag).IsUnique();
         });
 
         modelBuilder.Entity<RefreshTokenEntity>(e =>
@@ -331,6 +417,39 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         {
             e.HasKey(m => m.Id);
             e.HasIndex(m => new { m.UserId, m.TehranDate }).IsUnique();
+        });
+
+        modelBuilder.Entity<CampaignProgressEntity>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.HasIndex(c => new { c.UserId, c.Chapter }).IsUnique();
+        });
+
+        modelBuilder.Entity<NotificationEntity>(e =>
+        {
+            e.HasKey(n => n.Id);
+            e.HasIndex(n => new { n.UserId, n.CreatedAtUtc });
+            e.HasIndex(n => new { n.UserId, n.IsRead });
+        });
+
+        modelBuilder.Entity<FriendshipEntity>(e =>
+        {
+            e.HasKey(f => f.Id);
+            e.HasIndex(f => new { f.RequesterUserId, f.AddresseeUserId }).IsUnique();
+            e.HasIndex(f => f.RequesterUserId);
+            e.HasIndex(f => f.AddresseeUserId);
+        });
+
+        modelBuilder.Entity<LiveEventEntity>(e =>
+        {
+            e.HasKey(ev => ev.Id);
+            e.HasIndex(ev => new { ev.IsEnabled, ev.StartsAtUtc, ev.EndsAtUtc });
+        });
+
+        modelBuilder.Entity<PlayerEventProgressEntity>(e =>
+        {
+            e.HasKey(p => p.Id);
+            e.HasIndex(p => new { p.UserId, p.EventId }).IsUnique();
         });
     }
 }

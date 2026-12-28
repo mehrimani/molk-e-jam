@@ -1,10 +1,20 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import type { GameState, LogEntry, PlayerIntent, PlayerState, TurnTimerEvent } from '@molk/contracts';
+import type {
+  GameState,
+  LogEntry,
+  PlayerIntent,
+  PlayerState,
+  RajazCatalogResponse,
+  RajazKind,
+  TurnTimerEvent
+} from '@molk/contracts';
 import { COLOR_GROUPS, TILES, TOKENS, type TileDef } from '@molk/game-data';
 import { MAX_CYCLES, RAILROAD_TILES, canBuildOnTile, currentPlayer } from '@molk/engine';
 import { HERO_ASSET_KEYS, TILE_ASSET_KEYS, TOKEN_ASSET_KEYS } from '@molk/assets';
 import { toFa } from '@molk/theme';
+import { getDiceBadgeDisplay, getFrameBadgeDisplay } from '../services/treasuryClient';
 import { BoardModals } from './BoardModals';
+import { RajazMatchPanel, type ActiveRajazToast } from './RajazMatchPanel';
 import {
   computeTurnCountdown,
   filterBattleLogs,
@@ -18,6 +28,15 @@ interface BoardViewProps {
   selectedTileId: number;
   assetUrls: Record<string, string>;
   turnTimer?: TurnTimerEvent | null;
+  rajazCatalog?: RajazCatalogResponse | null;
+  rajazToasts?: ActiveRajazToast[];
+  rajazCooldownRemainingMs?: number;
+  rajazError?: string | null;
+  onSendRajaz?: (kind: RajazKind, itemId: string) => void;
+  onOpenRajazBrowser?: () => void;
+  isSpectator?: boolean;
+  spectatorRoomCode?: string | null;
+  onLeaveSpectator?: () => void;
   onSelectTile: (id: number) => void;
   onSendIntent: (intent: PlayerIntent) => void;
   onReclaimControl?: () => void;
@@ -105,6 +124,15 @@ export const BoardView: React.FC<BoardViewProps> = ({
   selectedTileId,
   assetUrls,
   turnTimer,
+  rajazCatalog,
+  rajazToasts = [],
+  rajazCooldownRemainingMs = 0,
+  rajazError,
+  onSendRajaz,
+  onOpenRajazBrowser,
+  isSpectator = false,
+  spectatorRoomCode = null,
+  onLeaveSpectator,
   onSelectTile,
   onSendIntent,
   onReclaimControl,
@@ -117,6 +145,11 @@ export const BoardView: React.FC<BoardViewProps> = ({
   const [showTradeModal, setShowTradeModal] = useState(false);
   const [logExpanded, setLogExpanded] = useState(true);
   const [logFilter, setLogFilter] = useState<BattleLogFilter>('all');
+  const [mutedPlayerIds, setMutedPlayerIds] = useState<Record<string, boolean>>({});
+
+  const toggleMutePlayer = (playerId: string) => {
+    setMutedPlayerIds((prev) => ({ ...prev, [playerId]: !prev[playerId] }));
+  };
 
   const active = currentPlayer(state);
   const human = state.players.find((p) => !p.isAI || p.botTakeover) || state.players[0];
@@ -175,6 +208,45 @@ export const BoardView: React.FC<BoardViewProps> = ({
 
   return (
     <>
+      {isSpectator && (
+        <div
+          className="tazhib-card"
+          style={{
+            marginBottom: 14,
+            padding: '10px 16px',
+            borderRadius: 14,
+            border: '1px solid rgba(56, 189, 248, 0.5)',
+            background: 'rgba(14, 116, 144, 0.22)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 10
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span style={{ fontSize: 18 }}>👁️</span>
+            <div>
+              <div style={{ fontWeight: 800, fontSize: 13, color: '#7dd3fc' }}>
+                حالت تماشاگر {spectatorRoomCode ? `• اتاق ${spectatorRoomCode}` : ''}
+              </div>
+              <div className="muted-sm" style={{ fontSize: 11 }}>
+                پخش با تأخیر ۵ ثانیه‌ای • کارت‌های پنهان (جامِ جَم) برای حفظ عدالت مخفی هستند
+              </div>
+            </div>
+          </div>
+          {onLeaveSpectator && (
+            <button
+              type="button"
+              className="btn-ghost-gold"
+              onClick={onLeaveSpectator}
+              style={{ padding: '6px 14px', borderRadius: 999, fontSize: 11 }}
+            >
+              خروج از تماشا
+            </button>
+          )}
+        </div>
+      )}
       <section className="board-layout">
         {/* RIGHT HUD COLUMN (3fr): ACTIVE HERO + PLAYERS + LIVE BATTLE LOG */}
         <div className="stack-16">
@@ -323,6 +395,8 @@ export const BoardView: React.FC<BoardViewProps> = ({
               const isAct = p.id === active.id;
               const tileHere = TILES[p.position]?.name || '';
               const presence = getPlayerPresenceBadge(p);
+              const diceBadge = getDiceBadgeDisplay(p.cosmetics?.diceSkinId);
+              const frameBadge = getFrameBadgeDisplay(p.cosmetics?.frameId);
               const hasPactWithHuman = state.pacts.some(
                 (pact) =>
                   pact.roundsRemaining > 0 &&
@@ -350,7 +424,8 @@ export const BoardView: React.FC<BoardViewProps> = ({
                           height: 28,
                           borderRadius: '50%',
                           objectFit: 'cover',
-                          border: isAct ? '1.5px solid var(--accent-glow)' : '1px solid rgba(252,211,77,0.45)',
+                          border: `2px solid ${frameBadge.color}`,
+                          boxShadow: isAct ? `0 0 10px ${frameBadge.color}` : 'none',
                           flexShrink: 0
                         }}
                       />
@@ -401,15 +476,58 @@ export const BoardView: React.FC<BoardViewProps> = ({
                           />
                           {presence.label}
                         </span>
+                        {p.cosmetics && (
+                          <span
+                            title={`پوستهٔ تاس: ${diceBadge.labelFa} • قاب: ${frameBadge.labelFa}`}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                              padding: '1px 6px',
+                              borderRadius: 999,
+                              fontSize: 9,
+                              fontWeight: 700,
+                              background: 'rgba(255,255,255,0.06)',
+                              border: `1px solid ${diceBadge.color}55`,
+                              color: diceBadge.color,
+                              flexShrink: 0
+                            }}
+                          >
+                            🎲 {diceBadge.labelFa}
+                          </span>
+                        )}
                       </div>
                       <div style={{ fontSize: 10, color: isAct ? 'var(--accent-glow)' : '#94a3b8' }}>
                         خانه: {tileHere}
                       </div>
                     </div>
                   </div>
-                  <span style={{ fontSize: 12, fontWeight: 900, color: '#fde68a', flexShrink: 0 }}>
-                    {toFa(p.money)}
-                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                    {p.id !== human.id && (
+                      <button
+                        type="button"
+                        onClick={() => toggleMutePlayer(p.id)}
+                        title={mutedPlayerIds[p.id] ? 'رفع سکوت رجزخوانی' : 'سکوت رجزخوانی این حریف'}
+                        aria-label={mutedPlayerIds[p.id] ? 'رفع سکوت' : 'سکوت'}
+                        style={{
+                          background: mutedPlayerIds[p.id] ? 'rgba(239,68,68,0.18)' : 'rgba(255,255,255,0.06)',
+                          border: mutedPlayerIds[p.id]
+                            ? '1px solid rgba(239,68,68,0.5)'
+                            : '1px solid rgba(255,255,255,0.14)',
+                          borderRadius: 999,
+                          padding: '2px 6px',
+                          fontSize: 11,
+                          cursor: 'pointer',
+                          color: mutedPlayerIds[p.id] ? '#fca5a5' : '#cbd5e1'
+                        }}
+                      >
+                        {mutedPlayerIds[p.id] ? '🔇' : '🔊'}
+                      </button>
+                    )}
+                    <span style={{ fontSize: 12, fontWeight: 900, color: '#fde68a' }}>
+                      {toFa(p.money)}
+                    </span>
+                  </div>
                 </div>
               );
             })}
@@ -1166,6 +1284,22 @@ export const BoardView: React.FC<BoardViewProps> = ({
         onOpenManage={onOpenManage}
         onNewMatch={onNewMatch}
       />
+
+      {/* RAJAZ-KHANI & MYTHOLOGICAL EMOJI WHEEL + ANIMATED TOASTS */}
+      {onSendRajaz && (
+        <RajazMatchPanel
+          players={state.players}
+          localPlayerId={human.id}
+          catalog={rajazCatalog ?? null}
+          toasts={rajazToasts}
+          mutedPlayerIds={mutedPlayerIds}
+          cooldownRemainingMs={rajazCooldownRemainingMs}
+          errorMessage={rajazError}
+          onToggleMute={toggleMutePlayer}
+          onSendRajaz={onSendRajaz}
+          onOpenBrowser={onOpenRajazBrowser}
+        />
+      )}
     </>
   );
 };

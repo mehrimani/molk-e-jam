@@ -65,6 +65,31 @@ public sealed record CardBundle(
     [property: JsonPropertyName("chest")] List<CardDef> Chest
 );
 
+public sealed record RajazEmojiDef(
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("nameFa")] string NameFa,
+    [property: JsonPropertyName("symbol")] string Symbol,
+    [property: JsonPropertyName("motifFa")] string MotifFa,
+    [property: JsonPropertyName("situation")] string Situation,
+    [property: JsonPropertyName("accentColor")] string AccentColor
+);
+
+public sealed record RajazVerseDef(
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("firstHemistich")] string FirstHemistich,
+    [property: JsonPropertyName("secondHemistich")] string SecondHemistich,
+    [property: JsonPropertyName("fullText")] string FullText,
+    [property: JsonPropertyName("heroFa")] string HeroFa,
+    [property: JsonPropertyName("situation")] string Situation,
+    [property: JsonPropertyName("situationFa")] string SituationFa,
+    [property: JsonPropertyName("tags")] List<string> Tags
+);
+
+public sealed record RajazDataset(
+    [property: JsonPropertyName("emojis")] List<RajazEmojiDef> Emojis,
+    [property: JsonPropertyName("verses")] List<RajazVerseDef> Verses
+);
+
 public static class GameDataLoader
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -94,4 +119,8 @@ public static class GameDataLoader
     public static CardBundle Cards { get; } =
         JsonSerializer.Deserialize<CardBundle>(File.ReadAllText(ResolveDataPath("cards.json")), JsonOptions)
         ?? throw new InvalidOperationException("Failed to load cards.json");
+
+    public static RajazDataset Rajaz { get; } =
+        JsonSerializer.Deserialize<RajazDataset>(File.ReadAllText(ResolveDataPath("rajaz-khani.json")), JsonOptions)
+        ?? throw new InvalidOperationException("Failed to load rajaz-khani.json");
 }

@@ -4,6 +4,9 @@ import type {
   GuestHeroNoticeEventDto,
   JoinRoomResponseDto,
   MatchSummaryDto,
+  RajazBroadcastEvent,
+  RajazKind,
+  SpectatorJoinResponseDto,
   TurnTimerEvent
 } from '@molk/contracts';
 import { getValidAccessToken } from './authClient';
@@ -23,6 +26,7 @@ export interface MatchHubEventHandlers {
   onBotTakeoverActivated?: (evt: BotTakeoverEvent) => void;
   onMatchSummaryReady?: (summary: MatchSummaryDto) => void;
   onGuestHeroNotice?: (evt: GuestHeroNoticeEventDto) => void;
+  onRajazBroadcast?: (evt: RajazBroadcastEvent) => void;
 }
 
 export function bindMatchLifecycleEvents(connection: HubConnection, handlers: MatchHubEventHandlers): () => void {
@@ -38,6 +42,9 @@ export function bindMatchLifecycleEvents(connection: HubConnection, handlers: Ma
   if (handlers.onGuestHeroNotice) {
     connection.on('GuestHeroNotice', handlers.onGuestHeroNotice);
   }
+  if (handlers.onRajazBroadcast) {
+    connection.on('RajazBroadcast', handlers.onRajazBroadcast);
+  }
 
   return () => {
     if (handlers.onTurnTimerStarted) {
@@ -51,6 +58,9 @@ export function bindMatchLifecycleEvents(connection: HubConnection, handlers: Ma
     }
     if (handlers.onGuestHeroNotice) {
       connection.off('GuestHeroNotice', handlers.onGuestHeroNotice);
+    }
+    if (handlers.onRajazBroadcast) {
+      connection.off('RajazBroadcast', handlers.onRajazBroadcast);
     }
   };
 }
@@ -66,4 +76,21 @@ export function joinGameRoom(
 
 export function reclaimMatchControl(connection: HubConnection, roomCode: string): Promise<void> {
   return connection.invoke('ReclaimControl', roomCode);
+}
+
+export function sendRajaz(
+  connection: HubConnection,
+  roomCode: string,
+  kind: RajazKind,
+  itemId: string
+): Promise<RajazBroadcastEvent> {
+  return connection.invoke<RajazBroadcastEvent>('SendRajaz', roomCode, kind, itemId);
+}
+
+export function joinRoomAsSpectator(connection: HubConnection, roomCode: string): Promise<SpectatorJoinResponseDto> {
+  return connection.invoke<SpectatorJoinResponseDto>('JoinAsSpectator', roomCode);
+}
+
+export function leaveRoomSpectator(connection: HubConnection, roomCode: string): Promise<void> {
+  return connection.invoke('LeaveSpectator', roomCode);
 }

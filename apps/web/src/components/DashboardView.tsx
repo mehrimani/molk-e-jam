@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import type {
   AchievementsResponse,
+  ActiveLiveEventResponse,
+  CampaignOverview,
   ChestOverviewDto,
   DailyQuestDto,
   DailyQuestsResponse,
@@ -12,6 +14,7 @@ import type {
   OpenChestResponseDto,
   PlayerProfile,
   RankedQueueStatusDto,
+  TreasuryOverviewDto,
   WalletSnapshot,
   WeeklyFarrahAnalyticsDto
 } from '@molk/contracts';
@@ -54,6 +57,8 @@ interface DashboardViewProps {
   onOpenAchievements?: () => void;
   chests?: ChestOverviewDto | null;
   onChestsUpdated?: (overview: ChestOverviewDto) => void;
+  treasury?: TreasuryOverviewDto | null;
+  onOpenTreasury?: () => void;
   onWalletUpdated?: (wallet: WalletSnapshot) => void;
   league?: LeagueStatusDto | null;
   leaderboard?: LeaderboardEntryDto[];
@@ -63,7 +68,16 @@ interface DashboardViewProps {
   queueError?: string | null;
   matchedRoomCode?: string | null;
   onToggleRankedQueue?: () => void;
+  campaign?: CampaignOverview | null;
+  campaignLaunching?: boolean;
+  campaignError?: string | null;
+  liveEvent?: ActiveLiveEventResponse | null;
+  liveEventLaunching?: boolean;
+  liveEventError?: string | null;
   onEnterBoard: () => void;
+  onStartCampaignChapter?: (chapter: number) => void;
+  onPlayLiveEvent?: (eventId: string) => void;
+  onClaimEventMilestone?: (eventId: string, milestoneIndex: number) => Promise<void>;
   onSelectHeroKey?: (key: string) => void;
 }
 
@@ -73,6 +87,20 @@ function formatCountdownFa(totalSeconds: number): string {
   const m = String(Math.floor((clamped % 3600) / 60)).padStart(2, '0');
   const s = String(clamped % 60).padStart(2, '0');
   return toFa(`${h}:${m}:${s}`);
+}
+
+function formatEventRemainingFa(totalSeconds: number): string {
+  const clamped = Math.max(0, Math.floor(totalSeconds));
+  const days = Math.floor(clamped / 86400);
+  const hours = Math.floor((clamped % 86400) / 3600);
+  const mins = Math.floor((clamped % 3600) / 60);
+  if (days > 0) {
+    return `${toFa(days)} روز و ${toFa(hours)} ساعت باقی‌مانده`;
+  }
+  if (hours > 0) {
+    return `${toFa(hours)} ساعت و ${toFa(mins)} دقیقه باقی‌مانده`;
+  }
+  return `${formatCountdownFa(clamped)} باقی‌مانده`;
 }
 
 function formatFaBalance(value: number): string {
@@ -96,6 +124,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onOpenAchievements,
   chests,
   onChestsUpdated,
+  treasury,
+  onOpenTreasury,
   onWalletUpdated,
   league,
   leaderboard = [],
@@ -105,7 +135,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   queueError,
   matchedRoomCode,
   onToggleRankedQueue,
+  campaign,
+  campaignLaunching = false,
+  campaignError = null,
+  liveEvent,
+  liveEventLaunching = false,
+  liveEventError = null,
   onEnterBoard,
+  onStartCampaignChapter,
+  onPlayLiveEvent,
+  onClaimEventMilestone,
   onSelectHeroKey
 }) => {
   const defaultHeroTokenId = theme.id === 'atash' ? 'derafsh' : 'rakhsh';
@@ -116,6 +155,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [chestBusy, setChestBusy] = useState(false);
   const [chestError, setChestError] = useState<string | null>(null);
   const [lastChestReward, setLastChestReward] = useState<OpenChestResponseDto | null>(null);
+  const [selectedCampaignChapter, setSelectedCampaignChapter] = useState<number>(campaign?.currentChapter ?? 1);
+  const [eventElapsedSec, setEventElapsedSec] = useState(0);
+  const [claimingMilestoneIdx, setClaimingMilestoneIdx] = useState<number | null>(null);
 
   const heroEntries: HeroTelemetryStatsDto[] =
     heroStats?.heroes && heroStats.heroes.length > 0
@@ -147,6 +189,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   }, [dailyQuests?.secondsUntilReset]);
 
   useEffect(() => {
+    if (campaign?.currentChapter) {
+      setSelectedCampaignChapter(campaign.currentChapter);
+    }
+  }, [campaign?.currentChapter]);
+
+  useEffect(() => {
     setSelectedHeroId(defaultHeroTokenId);
     const matched = heroEntries.find((h) => h.heroId === defaultHeroTokenId);
     if (matched) onSelectHeroKey?.(matched.heroAssetKey);
@@ -160,6 +208,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     }, 1000);
     return () => clearInterval(id);
   }, [chests?.serverNowUtc]);
+
+  useEffect(() => {
+    setEventElapsedSec(0);
+    const id = setInterval(() => {
+      setEventElapsedSec((s) => s + 1);
+    }, 1000);
+    return () => clearInterval(id);
+  }, [liveEvent?.serverNowUtc]);
+
+  const activeEvent = liveEvent?.active ? liveEvent.event : null;
+  const eventRemainingSec = activeEvent ? Math.max(0, activeEvent.remainingSeconds - eventElapsedSec) : 0;
 
   const activeUnlockingChest = chests?.victoryChests.find((c) => c.status === 'unlocking') ?? null;
   const activeReadyChest = chests?.victoryChests.find((c) => c.status === 'ready') ?? null;
@@ -237,7 +296,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     heroEntries.find((h) => h.heroId === selectedHeroId) ?? heroEntries[0];
 
   const human = state.players.find((p) => !p.isAI) || state.players[0];
-  const eventImg = assetUrls[theme.eventTileKey] || assetUrls.tile_37_damavand;
+  const eventImg =
+    (activeEvent && assetUrls[activeEvent.bannerAssetKey]) ||
+    assetUrls[theme.eventTileKey] ||
+    assetUrls.tile_37_damavand;
 
   const chooseHero = (heroId: string) => {
     setSelectedHeroId(heroId);
@@ -1072,67 +1134,192 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
         {/* THIRD ROW: EVENT BANNER + WEEKLY FARRAH CHART */}
         <div className="sub-row-12 sub-row-event">
-          <div className="tazhib-card" style={{ padding: 0, overflow: 'hidden', minHeight: 228, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-            {eventImg && (
-              <img
-                src={eventImg}
-                alt={theme.eventTitleFa}
-                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', transform: 'scale(1.04)' }}
-              />
-            )}
-            <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.45) 55%, rgba(0,0,0,0.28) 100%)' }} />
-            <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to left, rgba(0,0,0,0.72), transparent)' }} />
+          {(() => {
+            const evTitle = activeEvent ? activeEvent.titleFa : theme.eventTitleFa;
+            const evDesc = activeEvent ? activeEvent.subtitleFa : theme.eventDescFa;
+            const evPoints = activeEvent ? activeEvent.epicPoints : 1850;
+            const evMaxPoints = activeEvent ? Math.max(1, activeEvent.maxPoints) : 3000;
+            const evPct = Math.min(100, Math.round((evPoints / evMaxPoints) * 100));
+            const evBadge = activeEvent
+              ? `رویداد حماسی • ${formatEventRemainingFa(eventRemainingSec)}`
+              : 'رویداد حماسی • ۴ روز و ۱۲ ساعت باقی‌مانده';
 
-            <div style={{ position: 'relative', zIndex: 2, padding: 16 }}>
-              <span
-                style={{
-                  padding: '4px 12px',
-                  borderRadius: 999,
-                  fontSize: 11,
-                  fontWeight: 700,
-                  background: 'rgba(0,0,0,0.65)',
-                  border: '1px solid rgba(252,211,77,0.4)',
-                  color: '#fde68a',
-                  backdropFilter: 'blur(8px)'
-                }}
+            return (
+              <div
+                data-testid="live-event-banner"
+                className="tazhib-card"
+                style={{ padding: 0, overflow: 'hidden', minHeight: 228, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
               >
-                رویداد حماسی • ۴ روز و ۱۲ ساعت باقی‌مانده
-              </span>
-            </div>
+                {eventImg && (
+                  <img
+                    src={eventImg}
+                    alt={evTitle}
+                    style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', transform: 'scale(1.04)' }}
+                  />
+                )}
+                <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.5) 55%, rgba(0,0,0,0.3) 100%)' }} />
+                <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to left, rgba(0,0,0,0.72), transparent)' }} />
 
-            <div style={{ position: 'relative', zIndex: 2, padding: '32px 20px 20px' }}>
-              <h2 style={{ margin: 0, fontSize: 23, fontWeight: 900, color: '#fff', textShadow: '0 4px 18px rgba(0,0,0,0.95)' }}>
-                {theme.eventTitleFa}
-              </h2>
-              <p style={{ margin: '4px 0 0', fontSize: 12, color: 'rgba(226,232,240,0.88)' }}>
-                {theme.eventDescFa}
-              </p>
-              <div className="flex-between" style={{ marginTop: 16, gap: 16 }}>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 11, color: '#fde68a', marginBottom: 4 }}>۱٬۸۵۰ / ۳٬۰۰۰ امتیاز حماسی</div>
-                  <div style={{ height: 8, borderRadius: 999, background: 'rgba(255,255,255,0.16)', overflow: 'hidden' }}>
-                    <div
+                <div className="flex-between" style={{ position: 'relative', zIndex: 2, padding: 16, gap: 8, flexWrap: 'wrap' }}>
+                  <span
+                    style={{
+                      padding: '4px 12px',
+                      borderRadius: 999,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      background: 'rgba(0,0,0,0.65)',
+                      border: '1px solid rgba(252,211,77,0.4)',
+                      color: '#fde68a',
+                      backdropFilter: 'blur(8px)'
+                    }}
+                  >
+                    {evBadge}
+                  </span>
+                  {activeEvent && (
+                    <span
                       style={{
-                        height: '100%',
-                        width: '62%',
+                        padding: '3px 10px',
                         borderRadius: 999,
-                        background: 'linear-gradient(90deg, #ff5638, var(--gold))',
-                        boxShadow: '0 0 12px #ff5638'
+                        fontSize: 10,
+                        fontWeight: 700,
+                        background: 'rgba(255,86,56,0.22)',
+                        border: '1px solid rgba(255,86,56,0.5)',
+                        color: '#fecaca'
                       }}
-                    />
+                    >
+                      {activeEvent.modifier.duelStakeMultiplier > 1
+                        ? `رَزم ×${toFa(activeEvent.modifier.duelStakeMultiplier)}`
+                        : activeEvent.modifier.utilityRentMultiplier > 1
+                        ? `منابع ×${toFa(activeEvent.modifier.utilityRentMultiplier)}`
+                        : 'قوانین ویژه'}
+                      {activeEvent.modifier.startingHaftKhan > 0
+                        ? ` • خوان ${toFa(activeEvent.modifier.startingHaftKhan)}`
+                        : ''}
+                    </span>
+                  )}
+                </div>
+
+                <div style={{ position: 'relative', zIndex: 2, padding: '12px 20px 18px' }}>
+                  <h2 style={{ margin: 0, fontSize: 22, fontWeight: 900, color: '#fff', textShadow: '0 4px 18px rgba(0,0,0,0.95)' }}>
+                    {evTitle}
+                  </h2>
+                  <p style={{ margin: '4px 0 0', fontSize: 12, color: 'rgba(226,232,240,0.88)' }}>
+                    {evDesc}
+                  </p>
+
+                  {activeEvent && activeEvent.milestones.length > 0 && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
+                      {activeEvent.milestones.map((m) => {
+                        const busy = claimingMilestoneIdx === m.index;
+                        const currencyLabel = m.rewardCurrency === 'farrah_gems' ? 'گوهر' : 'زرِ خزانه';
+                        return (
+                          <div
+                            key={m.index}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 6,
+                              padding: '4px 10px',
+                              borderRadius: 999,
+                              fontSize: 10,
+                              fontWeight: 700,
+                              background: m.claimed
+                                ? 'rgba(16,185,129,0.22)'
+                                : m.unlocked
+                                ? 'rgba(245,158,11,0.25)'
+                                : 'rgba(15,23,42,0.72)',
+                              border: m.claimed
+                                ? '1px solid rgba(52,211,153,0.45)'
+                                : m.unlocked
+                                ? '1px solid rgba(252,211,77,0.65)'
+                                : '1px solid rgba(255,255,255,0.16)',
+                              color: m.claimed ? '#a7f3d0' : m.unlocked ? '#fef3c7' : '#cbd5e1'
+                            }}
+                          >
+                            <span>
+                              {toFa(m.requiredPoints)} ← +{toFa(m.rewardAmount)} {currencyLabel}
+                            </span>
+                            {m.claimed ? (
+                              <span style={{ color: '#34d399' }}>✓</span>
+                            ) : m.unlocked && onClaimEventMilestone ? (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={async () => {
+                                  setClaimingMilestoneIdx(m.index);
+                                  try {
+                                    await onClaimEventMilestone(activeEvent.id, m.index);
+                                  } finally {
+                                    setClaimingMilestoneIdx(null);
+                                  }
+                                }}
+                                style={{
+                                  border: 'none',
+                                  borderRadius: 999,
+                                  padding: '2px 8px',
+                                  fontSize: 10,
+                                  fontWeight: 800,
+                                  cursor: 'pointer',
+                                  background: '#fcd34d',
+                                  color: '#020617'
+                                }}
+                              >
+                                {busy ? '...' : 'دریافت'}
+                              </button>
+                            ) : null}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {liveEventError && (
+                    <div style={{ fontSize: 11, color: '#fda4af', marginTop: 8 }}>{liveEventError}</div>
+                  )}
+
+                  <div className="flex-between" style={{ marginTop: 14, gap: 16 }}>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontSize: 11, color: '#fde68a', marginBottom: 4 }}>
+                        {formatFaBalance(evPoints)} / {formatFaBalance(evMaxPoints)} امتیاز حماسی
+                      </div>
+                      <div style={{ height: 8, borderRadius: 999, background: 'rgba(255,255,255,0.16)', overflow: 'hidden' }}>
+                        <div
+                          style={{
+                            height: '100%',
+                            width: `${evPct}%`,
+                            borderRadius: 999,
+                            background: 'linear-gradient(90deg, #ff5638, var(--gold))',
+                            boxShadow: '0 0 12px #ff5638'
+                          }}
+                        />
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={liveEventLaunching}
+                      onClick={() => {
+                        if (activeEvent && onPlayLiveEvent) {
+                          onPlayLiveEvent(activeEvent.id);
+                        } else {
+                          onEnterBoard();
+                        }
+                      }}
+                      className="cta-luminous"
+                      style={{
+                        padding: '10px 20px',
+                        borderRadius: 999,
+                        fontSize: 12,
+                        flexShrink: 0,
+                        opacity: liveEventLaunching ? 0.65 : 1
+                      }}
+                    >
+                      {liveEventLaunching ? 'در حال ورود...' : 'ورود به رَزم'}
+                    </button>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={onEnterBoard}
-                  className="cta-luminous"
-                  style={{ padding: '10px 20px', borderRadius: 999, fontSize: 12, flexShrink: 0 }}
-                >
-                  ورود به رَزم
-                </button>
               </div>
-            </div>
-          </div>
+            );
+          })()}
 
           <div
             className="tazhib-card"
@@ -1181,113 +1368,203 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
         {/* FOURTH ROW: HAFT-KHAN + TREASURY RELICS + RANKING */}
         <div className="sub-row-12 sub-row-bottom">
-          {/* Haft-Khan Story Progress */}
-          <div className="tazhib-card" style={{ padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-            <div style={{ position: 'relative', height: 128, overflow: 'hidden' }}>
-              {assetUrls.board_center && (
-                <img src={assetUrls.board_center} alt="هفت‌خوان" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-              )}
-              <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, var(--bg-base), rgba(0,0,0,0.4), transparent)' }} />
-              <span
-                style={{
-                  position: 'absolute',
-                  top: 12,
-                  right: 12,
-                  padding: '2px 10px',
-                  borderRadius: 999,
-                  fontSize: 10,
-                  fontWeight: 700,
-                  background: 'rgba(0,0,0,0.65)',
-                  border: '1px solid rgba(252,211,77,0.4)',
-                  color: '#fde68a'
-                }}
-              >
-                هفت‌خوانِ رستم
-              </span>
-              <div style={{ position: 'absolute', bottom: 8, right: 14, fontSize: 15, fontWeight: 900, color: '#fff' }}>
-                گذر از بیشهٔ مازندران
-              </div>
-            </div>
-            <div style={{ padding: '8px 16px 16px' }}>
-              <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '12px 0' }}>
-                <div style={{ position: 'absolute', right: 8, left: 8, top: '50%', height: 2, background: 'rgba(255,255,255,0.16)', transform: 'translateY(-50%)' }} />
-                <div
-                  style={{
-                    position: 'absolute',
-                    right: 8,
-                    width: `${Math.min(100, Math.max(15, (Math.max(1, human.haftKhan) / 7) * 100))}%`,
-                    top: '50%',
-                    height: 2,
-                    background: 'linear-gradient(270deg, var(--gold), var(--accent-glow))',
-                    transform: 'translateY(-50%)'
-                  }}
-                />
-                {[1, 2, 3, 4, 5, 6, 7].map((n) => {
-                  const cur = Math.max(1, human.haftKhan);
-                  const done = n < cur;
-                  const active = n === cur;
-                  return (
+          {/* Haft-Khan Story Campaign Progress (Live 7-Node Server PvE) */}
+          {(() => {
+            const totalChapters = campaign?.totalChapters ?? 7;
+            const currentChapter = campaign?.currentChapter ?? Math.max(1, human.haftKhan);
+            const completedCount = campaign?.completedCount ?? Math.max(0, currentChapter - 1);
+            const activeNode = Math.min(totalChapters, Math.max(1, selectedCampaignChapter));
+            const activeDef = campaign?.chapters.find((c) => c.chapter === activeNode);
+            const heroArt = (activeDef && assetUrls[activeDef.tileAssetKey]) || assetUrls.board_center;
+            const isLocked = activeDef ? activeDef.status === 'locked' : false;
+            const progressPct = Math.min(100, Math.max(14, (currentChapter / totalChapters) * 100));
+
+            return (
+              <div className="tazhib-card" style={{ padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                <div style={{ position: 'relative', height: 132, overflow: 'hidden' }}>
+                  {heroArt && (
+                    <img src={heroArt} alt="کارزارِ هفت‌خوان" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  )}
+                  <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, var(--bg-base), rgba(0,0,0,0.45), transparent)' }} />
+                  <div className="flex-between" style={{ position: 'absolute', top: 10, right: 12, left: 12 }}>
                     <span
-                      key={n}
                       style={{
-                        position: 'relative',
-                        zIndex: 2,
-                        width: active ? 24 : 20,
-                        height: active ? 24 : 20,
-                        borderRadius: '50%',
+                        padding: '2px 10px',
+                        borderRadius: 999,
+                        fontSize: 10,
+                        fontWeight: 700,
+                        background: 'rgba(0,0,0,0.68)',
+                        border: '1px solid rgba(252,211,77,0.45)',
+                        color: '#fde68a'
+                      }}
+                    >
+                      کارزارِ هفت‌خوان
+                    </span>
+                    <span
+                      style={{
+                        padding: '2px 8px',
+                        borderRadius: 999,
+                        fontSize: 10,
+                        fontWeight: 700,
+                        background: 'rgba(0,0,0,0.6)',
+                        color: 'var(--accent-glow)'
+                      }}
+                    >
+                      {toFa(completedCount)} از {toFa(totalChapters)} فتح‌شده
+                    </span>
+                  </div>
+                  <div style={{ position: 'absolute', bottom: 8, right: 14, left: 14 }}>
+                    <div style={{ fontSize: 14, fontWeight: 900, color: '#fff' }}>
+                      {activeDef ? activeDef.title : 'گذر از بیشهٔ مازندران'}
+                    </div>
+                    {activeDef && (
+                      <div style={{ fontSize: 10, color: '#fde68a', marginTop: 2, opacity: 0.9 }}>
+                        {activeDef.subtitle} • {toFa(activeDef.opponentCount)} حریفِ سرور
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div style={{ padding: '8px 16px 16px' }}>
+                  <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '12px 0' }}>
+                    <div style={{ position: 'absolute', right: 8, left: 8, top: '50%', height: 2, background: 'rgba(255,255,255,0.16)', transform: 'translateY(-50%)' }} />
+                    <div
+                      style={{
+                        position: 'absolute',
+                        right: 8,
+                        width: `${progressPct}%`,
+                        top: '50%',
+                        height: 2,
+                        background: 'linear-gradient(270deg, var(--gold), var(--accent-glow))',
+                        transform: 'translateY(-50%)'
+                      }}
+                    />
+                    {[1, 2, 3, 4, 5, 6, 7].map((n) => {
+                      const ch = campaign?.chapters.find((c) => c.chapter === n);
+                      const done = ch ? ch.completed : n < currentChapter;
+                      const locked = ch ? ch.status === 'locked' : n > currentChapter;
+                      const selected = n === activeNode;
+                      return (
+                        <button
+                          key={n}
+                          type="button"
+                          disabled={locked}
+                          title={ch ? `${ch.title} (${locked ? 'قفل' : done ? 'تکمیل‌شده' : 'آماده'})` : `خوان ${toFa(n)}`}
+                          onClick={() => !locked && setSelectedCampaignChapter(n)}
+                          style={{
+                            position: 'relative',
+                            zIndex: 2,
+                            width: selected ? 26 : 21,
+                            height: selected ? 26 : 21,
+                            padding: 0,
+                            borderRadius: '50%',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: selected ? 11 : 10,
+                            fontWeight: 900,
+                            cursor: locked ? 'not-allowed' : 'pointer',
+                            opacity: locked ? 0.5 : 1,
+                            background: selected ? '#fcd34d' : done ? 'var(--accent-glow)' : '#0f172a',
+                            color: selected || done ? '#020617' : '#94a3b8',
+                            border: selected || done ? 'none' : '1px solid rgba(255,255,255,0.25)',
+                            boxShadow: selected
+                              ? '0 0 0 4px rgba(251,191,36,0.25)'
+                              : done
+                              ? '0 0 10px var(--accent-glow)'
+                              : 'none'
+                          }}
+                        >
+                          {done && !selected ? '✓' : toFa(n)}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {activeDef && (
+                    <div style={{ fontSize: 10, color: '#cbd5e1', marginBottom: 8, lineHeight: 1.5 }}>
+                      {activeDef.objectiveTitle}
+                    </div>
+                  )}
+
+                  {campaignError && (
+                    <div style={{ fontSize: 10, color: '#fca5a5', marginBottom: 8 }}>
+                      {campaignError}
+                    </div>
+                  )}
+
+                  <div className="flex-between" style={{ marginTop: 8, gap: 8 }}>
+                    <div>
+                      <div style={{ fontSize: 10, color: '#94a3b8' }}>
+                        خوان {toFa(activeNode)} از {toFa(totalChapters)}
+                        {activeDef?.rewardClaimed ? ' • جایزه دریافت شد' : ''}
+                      </div>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: '#fef3c7' }}>
+                        {activeDef
+                          ? activeDef.rewardClaimed
+                            ? 'تکمیل‌شده (تکرار تمرینی)'
+                            : `+${toFa(activeDef.rewardTreasuryGold)} زرِ خزانه • +${toFa(activeDef.rewardFarrahXp)} فَرّه`
+                          : 'ادامهٔ سفر روی تخته'}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isLocked || campaignLaunching}
+                      onClick={() => {
+                        if (onStartCampaignChapter && campaign) {
+                          onStartCampaignChapter(activeNode);
+                        } else {
+                          onEnterBoard();
+                        }
+                      }}
+                      className="cta-luminous"
+                      style={{
+                        padding: '8px 14px',
+                        borderRadius: 999,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        fontSize: active ? 11 : 10,
-                        fontWeight: 900,
-                        background: active ? '#fcd34d' : done ? 'var(--accent-glow)' : '#0f172a',
-                        color: active || done ? '#020617' : '#94a3b8',
-                        border: active || done ? 'none' : '1px solid rgba(255,255,255,0.25)',
-                        boxShadow: active
-                          ? '0 0 0 4px rgba(251,191,36,0.25)'
-                          : done
-                          ? '0 0 10px var(--accent-glow)'
-                          : 'none'
+                        gap: 6,
+                        fontSize: 11,
+                        fontWeight: 800,
+                        opacity: isLocked || campaignLaunching ? 0.55 : 1
                       }}
                     >
-                      {toFa(n)}
-                    </span>
-                  );
-                })}
-              </div>
-              <div className="flex-between" style={{ marginTop: 12 }}>
-                <div>
-                  <div style={{ fontSize: 10, color: '#94a3b8' }}>خوان {toFa(Math.max(1, human.haftKhan))} از ۷</div>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: '#fef3c7' }}>ادامهٔ سفر روی تخته</div>
+                      {campaignLaunching ? 'در حال ورود...' : activeDef?.completed ? 'تکرار خوان ←' : 'آغاز خوان ←'}
+                    </button>
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={onEnterBoard}
-                  className="cta-luminous"
-                  style={{ width: 36, height: 36, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}
-                >
-                  ←
-                </button>
               </div>
-            </div>
-          </div>
+            );
+          })()}
 
-          {/* Mythic Relics Inventory */}
-          <div className="tazhib-card" style={{ padding: 16, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+          {/* Mythic Relics Inventory (گنجینه) */}
+          <div
+            className="tazhib-card"
+            onClick={() => onOpenTreasury?.()}
+            style={{ padding: 16, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', cursor: 'pointer' }}
+          >
             <div className="flex-between" style={{ marginBottom: 12 }}>
               <span className="gold-text" style={{ fontSize: 12, fontWeight: 900 }}>گنجینه</span>
-              <span style={{ fontSize: 10, color: '#94a3b8' }}>۶۴/۸۰</span>
+              <span style={{ fontSize: 10, color: '#94a3b8' }}>
+                {toFa(treasury?.ownedCount ?? 4)}/{toFa(treasury?.totalCount ?? 80)}
+              </span>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, placeItems: 'center' }}>
-              {[
-                ['token_rakhsh', 'رخش'],
-                ['token_simurgh', 'پر سیمرغ'],
-                ['token_jam', 'جام جم'],
-                ['token_gorz', 'گرز گاوسار'],
-                ['token_arash', 'کمان آرش'],
-                ['token_derafsh', 'درفش کاویانی']
-              ].map(([k, title]) => (
-                <div key={k} className="relic-slot" style={{ width: 54, height: 54, cursor: 'pointer' }} title={title}>
+              {(treasury && treasury.loadout.pinnedRelicIds.length > 0
+                ? treasury.loadout.pinnedRelicIds
+                    .map((id) => treasury.items.find((i) => i.id === id))
+                    .filter((i): i is NonNullable<typeof i> => Boolean(i))
+                    .map((i) => [i.previewKey, i.nameFa] as const)
+                : [
+                    ['token_rakhsh', 'رخش'],
+                    ['token_simurgh', 'پر سیمرغ'],
+                    ['token_jam', 'جام جم'],
+                    ['token_gorz', 'گرز گاوسار'],
+                    ['token_arash', 'کمان آرش'],
+                    ['token_derafsh', 'درفش کاویانی']
+                  ]
+              ).map(([k, title], idx) => (
+                <div key={`${k}-${idx}`} className="relic-slot" style={{ width: 54, height: 54, cursor: 'pointer' }} title={title}>
                   {assetUrls[k] && <img src={assetUrls[k]} alt={title} />}
                 </div>
               ))}
