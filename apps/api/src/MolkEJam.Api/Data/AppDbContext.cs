@@ -50,6 +50,11 @@ public sealed class PlayerProfileEntity
     public int FarrahXp { get; set; }
     public int Level { get; set; } = 1;
     public int Mmr { get; set; } = 1000;
+    public int RankedMatchesPlayed { get; set; }
+    public int RankedWins { get; set; }
+    public int LeaverStrikes { get; set; }
+    public DateTime? LastLeaverStrikeAtUtc { get; set; }
+    public DateTime? QueueBanUntilUtc { get; set; }
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
     public UserEntity? User { get; set; }
 }

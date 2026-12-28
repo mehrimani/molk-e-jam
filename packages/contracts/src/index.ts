@@ -139,8 +139,13 @@ export interface LogEntry {
   type: 'info' | 'good' | 'warn' | 'danger' | 'epic' | 'victory' | 'system';
 }
 
+export interface RulesetFlags {
+  isRanked: boolean;
+}
+
 export interface GameState {
   mode: GameMode;
+  ruleset?: RulesetFlags;
   players: PlayerState[];
   currentPlayerIndex: number;
   cycleAnchorId: string;
@@ -355,4 +360,61 @@ export interface MatchSummaryDto {
   cyclesPlayed: number;
   completedAtUtc: string;
   standings: MatchStandingDto[];
+}
+
+export interface LeaderboardEntryDto {
+  rank: number;
+  userId: string;
+  displayName: string;
+  mmr: number;
+  tierNameFa: string;
+  wins: number;
+  matchesPlayed: number;
+}
+
+export interface LeaderboardResponseDto {
+  seasonId: string;
+  entries: LeaderboardEntryDto[];
+}
+
+export interface LeagueStatusDto {
+  userId: string;
+  displayName: string;
+  mmr: number;
+  tierId: string;
+  tierNameFa: string;
+  division: number;
+  lpInTier: number;
+  pointsToNextTier: number;
+  nextTierNameFa: string | null;
+  progressPercent: number;
+  rank: number | null;
+  wins: number;
+  matchesPlayed: number;
+  leaverStrikes: number;
+  queueBanUntilUtc: string | null;
+  queueBanRemainingSeconds: number;
+}
+
+export interface RankedQueueStatusDto {
+  inQueue: boolean;
+  queueSize: number;
+  mmr: number;
+  currentMmrRange: number;
+  enqueuedAtUtc: string | null;
+}
+
+export interface MatchFoundPlayerDto {
+  playerId: string;
+  userId: string;
+  displayName: string;
+  tokenId: TokenId;
+}
+
+export interface MatchFoundEventDto {
+  roomCode: string;
+  matchId: string;
+  mode: GameMode;
+  isRanked: boolean;
+  players: MatchFoundPlayerDto[];
 }

@@ -8,7 +8,13 @@ public static class GameEngine
     public const int MaxCycles = 12;
     public const int TargetFarrahBadges = 3;
 
-    public static GameState CreateGame(List<PlayerSetupInput> players, string mode = "advanced", Func<double>? rng = null)
+    public const int MaxRankedTradeProposalsPerOpponentPerTurn = 2;
+
+    public static GameState CreateGame(
+        List<PlayerSetupInput> players,
+        string mode = "advanced",
+        Func<double>? rng = null,
+        RulesetFlags? ruleset = null)
     {
         if (players.Count < 2 || players.Count > 6)
             throw new ArgumentException("تعداد بازیکنان باید بین ۲ تا ۶ نفر باشد.");
@@ -17,6 +23,7 @@ public static class GameEngine
         var state = new GameState
         {
             Mode = mode,
+            Ruleset = ruleset ?? new RulesetFlags(),
             Players = players.Select((p, i) => new PlayerState
             {
                 Id = string.IsNullOrWhiteSpace(p.Id) ? $"p{i + 1}" : p.Id,
@@ -455,6 +462,60 @@ public static class GameEngine
                 return true;
             }
 
+            case "TRADE":
+            {
+                if (string.IsNullOrWhiteSpace(intent.ToId)) return false;
+                var partner = state.Players.FirstOrDefault(p => p.Id == intent.ToId);
+                if (partner is null || partner.Bankrupt || partner.Id == player.Id) return false;
+
+                var offerMoney = intent.OfferMoney ?? 0;
+                var requestMoney = intent.RequestMoney ?? 0;
+                if (offerMoney < 0 || requestMoney < 0 || player.Money < offerMoney || partner.Money < requestMoney)
+                    return false;
+
+                var offerTileIds = intent.OfferTileIds ?? [];
+                var requestTileIds = intent.RequestTileIds ?? [];
+
+                foreach (var tileId in offerTileIds)
+                {
+                    if (!state.Properties.TryGetValue(tileId, out var prop) || prop.OwnerId != player.Id || prop.Level > 0)
+                        return false;
+                }
+
+                foreach (var tileId in requestTileIds)
+                {
+                    if (!state.Properties.TryGetValue(tileId, out var prop) || prop.OwnerId != partner.Id || prop.Level > 0)
+                        return false;
+                }
+
+                if (state.Ruleset.IsRanked)
+                {
+                    var proposalKey = $"{player.Id}->{partner.Id}";
+                    var proposalsSoFar = state.TradeProposalsThisTurn.GetValueOrDefault(proposalKey, 0);
+                    if (proposalsSoFar >= MaxRankedTradeProposalsPerOpponentPerTurn)
+                        return false;
+
+                    // Anti-kingmaking: in ranked debt phase, cannot transfer property below its board base price
+                    if (state.Phase == "debt" && offerTileIds.Count > 0)
+                    {
+                        var offerTilesBasePrice = offerTileIds.Sum(id => GameDataLoader.Tiles[id].Price ?? 0);
+                        var requestTilesBasePrice = requestTileIds.Sum(id => GameDataLoader.Tiles[id].Price ?? 0);
+                        var netValueReceived = requestMoney + requestTilesBasePrice - offerMoney;
+                        if (netValueReceived < offerTilesBasePrice)
+                            return false;
+                    }
+
+                    state.TradeProposalsThisTurn[proposalKey] = proposalsSoFar + 1;
+                }
+
+                player.Money = player.Money - offerMoney + requestMoney;
+                partner.Money = partner.Money - requestMoney + offerMoney;
+                foreach (var tileId in offerTileIds) state.Properties[tileId].OwnerId = partner.Id;
+                foreach (var tileId in requestTileIds) state.Properties[tileId].OwnerId = player.Id;
+                AddLog(state, $"⚖️ مبادلهٔ سرزمین و زر بین {player.Name} و {partner.Name} انجام شد.", "good");
+                return true;
+            }
+
             case "SETTLE_DEBT":
             {
                 if (state.Phase != "debt" || state.PendingDebt is null) return false;
@@ -727,6 +788,7 @@ public static class GameEngine
     {
         state.DoublesStreak = 0;
         state.RolledDoublesThisTurn = false;
+        state.TradeProposalsThisTurn.Clear();
         for (var step = 1; step <= state.Players.Count; step++)
         {
             var next = (state.CurrentPlayerIndex + step) % state.Players.Count;

@@ -15,6 +15,8 @@ public sealed class RoomMember
     public string? ConnectionId { get; set; }
     public bool IsAI { get; set; }
     public bool BotTakeoverActive { get; set; }
+    public bool Abandoned { get; set; }
+    public bool LeaverPenaltyApplied { get; set; }
     public int ConsecutiveTimeouts { get; set; }
     public DateTime? DisconnectedAtUtc { get; set; }
 }
@@ -26,6 +28,7 @@ public sealed class GameRoom
     public string HostName { get; init; } = string.Empty;
     public string Mode { get; init; } = "advanced";
     public bool IsPublic { get; init; } = true;
+    public bool IsRanked { get; init; }
     public bool Started { get; set; }
     public bool Settled { get; set; }
     public bool HistoryRecorded { get; set; }
@@ -59,6 +62,51 @@ public sealed class RoomManager(IServiceScopeFactory scopeFactory, TimeProvider 
             TokenId = tokenId,
             ConnectionId = connectionId
         });
+        _rooms[code] = room;
+        _ = PersistRoomAsync(room);
+        return room;
+    }
+
+    public GameRoom CreateRankedRoom(IReadOnlyList<(string UserId, string DisplayName, string TokenId)> players)
+    {
+        if (players.Count != 4)
+            throw new ArgumentException("لیگِ شاهنشاهی منحصراً ۴ نفره است.");
+
+        var code = GenerateCode();
+        var room = new GameRoom
+        {
+            MatchId = Guid.NewGuid(),
+            RoomCode = code,
+            HostName = players[0].DisplayName,
+            Mode = "advanced",
+            IsPublic = false,
+            IsRanked = true,
+            Started = true
+        };
+
+        var usedTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (var i = 0; i < players.Count; i++)
+        {
+            var (userId, displayName, requestedToken) = players[i];
+            var chosenToken = !string.IsNullOrWhiteSpace(requestedToken) &&
+                              GameDataLoader.Tokens.Any(t => t.Id == requestedToken) &&
+                              usedTokens.Add(requestedToken)
+                ? requestedToken
+                : GameDataLoader.Tokens.First(t => usedTokens.Add(t.Id)).Id;
+
+            room.Members.Add(new RoomMember
+            {
+                PlayerId = $"p{i + 1}",
+                UserId = userId,
+                Name = displayName,
+                TokenId = chosenToken,
+                IsAI = false
+            });
+        }
+
+        var setups = room.Members.Select(m => new PlayerSetupInput(m.PlayerId, m.Name, m.TokenId, IsAI: false)).ToList();
+        room.State = GameEngine.CreateGame(setups, "advanced", ruleset: new RulesetFlags { IsRanked = true });
+
         _rooms[code] = room;
         _ = PersistRoomAsync(room);
         return room;

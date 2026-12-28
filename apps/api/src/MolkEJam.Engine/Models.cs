@@ -124,9 +124,16 @@ public sealed class LogEntry
     public string Type { get; set; } = "info";
 }
 
+public sealed class RulesetFlags
+{
+    public bool IsRanked { get; set; }
+}
+
 public sealed class GameState
 {
     public string Mode { get; set; } = "advanced";
+    public RulesetFlags Ruleset { get; set; } = new();
+    public Dictionary<string, int> TradeProposalsThisTurn { get; set; } = new();
     public List<PlayerState> Players { get; set; } = [];
     public int CurrentPlayerIndex { get; set; }
     public string CycleAnchorId { get; set; } = string.Empty;
@@ -169,4 +176,9 @@ public sealed class PlayerIntentDto
     public string? PartnerId { get; set; }
     public string? Method { get; set; }
     public int? TargetRailroadId { get; set; }
+    public string? ToId { get; set; }
+    public int? OfferMoney { get; set; }
+    public int? RequestMoney { get; set; }
+    public List<int>? OfferTileIds { get; set; }
+    public List<int>? RequestTileIds { get; set; }
 }

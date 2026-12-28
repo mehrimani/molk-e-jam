@@ -1,5 +1,15 @@
-import React, { useEffect, useState } from 'react';
-import type { GameState, HeroCatalogEntry, PlayerIntent, PlayerProfile, WalletSnapshot } from '@molk/contracts';
+import React, { useEffect, useRef, useState } from 'react';
+import type { HubConnection } from '@microsoft/signalr';
+import type {
+  GameState,
+  HeroCatalogEntry,
+  LeaderboardEntryDto,
+  LeagueStatusDto,
+  PlayerIntent,
+  PlayerProfile,
+  RankedQueueStatusDto,
+  WalletSnapshot
+} from '@molk/contracts';
 import { TILES } from '@molk/game-data';
 import { canBuildOnTile, createGame, currentPlayer, dispatchIntent, stepAI } from '@molk/engine';
 import { syncRemoteAssetPack, type AssetPackProgress } from '@molk/assets';
@@ -12,6 +22,13 @@ import { AccountUpgradeModal } from './components/AccountUpgradeModal';
 import { BellSvg, BrandShamsehSvg, NavCrestSvg } from './components/TazhibSvgs';
 import { ensureGuestSession, fetchHeroes } from './services/authClient';
 import { fetchWallet } from './services/walletClient';
+import { fetchLeaderboard, fetchMyLeague } from './services/leagueClient';
+import {
+  bindPresenceQueueEvents,
+  createAuthenticatedPresenceHubConnection,
+  joinRankedSoloQueue,
+  leaveRankedSoloQueue
+} from './services/presenceHubClient';
 
 type ViewMode = 'dashboard' | 'board';
 
@@ -59,6 +76,13 @@ export const App: React.FC = () => {
   const [showEncyclopedia, setShowEncyclopedia] = useState(false);
   const [profile, setProfile] = useState<PlayerProfile | null>(null);
   const [wallet, setWallet] = useState<WalletSnapshot | null>(null);
+  const [league, setLeague] = useState<LeagueStatusDto | null>(null);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntryDto[]>([]);
+  const [queueStatus, setQueueStatus] = useState<RankedQueueStatusDto | null>(null);
+  const [queueBusy, setQueueBusy] = useState(false);
+  const [queueError, setQueueError] = useState<string | null>(null);
+  const [matchedRoomCode, setMatchedRoomCode] = useState<string | null>(null);
+  const presenceHubRef = useRef<HubConnection | null>(null);
   const [heroCatalog, setHeroCatalog] = useState<HeroCatalogEntry[]>([]);
   const [showAccountUpgrade, setShowAccountUpgrade] = useState(false);
 
@@ -102,7 +126,21 @@ export const App: React.FC = () => {
         .catch(() => {
           // Offline fallback keeps zero/profile balances
         });
+      fetchMyLeague()
+        .then((loadedLeague) => {
+          if (active) setLeague(loadedLeague);
+        })
+        .catch(() => {
+          // Offline fallback
+        });
     });
+    fetchLeaderboard(10)
+      .then((lb) => {
+        if (active) setLeaderboard(lb.entries);
+      })
+      .catch(() => {
+        // Offline fallback
+      });
     fetchHeroes()
       .then((heroes) => {
         if (active) setHeroCatalog(heroes);
@@ -112,8 +150,43 @@ export const App: React.FC = () => {
       });
     return () => {
       active = false;
+      presenceHubRef.current?.stop().catch(() => {});
     };
   }, []);
+
+  const handleToggleRankedQueue = async () => {
+    setQueueBusy(true);
+    setQueueError(null);
+    try {
+      let conn = presenceHubRef.current;
+      if (!conn) {
+        conn = createAuthenticatedPresenceHubConnection();
+        bindPresenceQueueEvents(conn, {
+          onQueueStatusUpdated: (status) => setQueueStatus(status),
+          onMatchFound: (evt) => {
+            setQueueStatus(null);
+            setMatchedRoomCode(evt.roomCode);
+            setView('board');
+          }
+        });
+        presenceHubRef.current = conn;
+      }
+
+      if (queueStatus?.inQueue) {
+        const next = await leaveRankedSoloQueue(conn);
+        setQueueStatus(next);
+      } else {
+        setMatchedRoomCode(null);
+        const preferredToken = profile?.unlockedHeroIds?.[0] ?? 'rakhsh';
+        const next = await joinRankedSoloQueue(conn, preferredToken);
+        setQueueStatus(next);
+      }
+    } catch (err) {
+      setQueueError(err instanceof Error ? err.message : 'خطا در اتصال به صف لیگِ شاهنشاهی');
+    } finally {
+      setQueueBusy(false);
+    }
+  };
 
   const sendIntent = (intent: PlayerIntent) => {
     if (dispatchIntent(state, intent)) {
@@ -295,6 +368,14 @@ export const App: React.FC = () => {
             theme={theme}
             assetUrls={assetUrls}
             wallet={wallet}
+            league={league}
+            leaderboard={leaderboard}
+            currentUserId={profile?.userId ?? null}
+            queueStatus={queueStatus}
+            queueBusy={queueBusy}
+            queueError={queueError}
+            matchedRoomCode={matchedRoomCode}
+            onToggleRankedQueue={handleToggleRankedQueue}
             onEnterBoard={() => setView('board')}
             onSelectHeroKey={setNavAvatarKey}
           />

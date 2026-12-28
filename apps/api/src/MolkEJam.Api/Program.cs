@@ -27,9 +27,15 @@ builder.Services.AddSingleton<WalletConcurrencyGate>();
 builder.Services.AddScoped<IWalletLedgerService, WalletLedgerService>();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<RoomManager>();
+builder.Services.AddSingleton<ILeaderboardStore, InMemoryLeaderboardStore>();
+builder.Services.AddSingleton<IMatchmakingQueueStore, InMemoryMatchmakingQueueStore>();
+builder.Services.AddSingleton<RankedLeagueService>();
+builder.Services.AddSingleton<IMatchSettlementHook, RankedSettlementHook>();
 builder.Services.AddSingleton<IMatchSettlementService, MatchSettlementService>();
 builder.Services.AddSingleton<TurnTimerService>();
+builder.Services.AddSingleton<RankedMatchmakingService>();
 builder.Services.AddHostedService<DisconnectBotMonitor>();
+builder.Services.AddHostedService<RankedMatchmakingWorker>();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -52,7 +58,7 @@ builder.Services
             {
                 var accessToken = context.Request.Query["access_token"];
                 var path = context.HttpContext.Request.Path;
-                if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/hubs/game"))
+                if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/hubs"))
                 {
                     context.Token = accessToken;
                 }
@@ -208,8 +214,20 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
     }).RequireAuthorization();
 }
 
+app.MapGet("/api/leaderboard", async (int? limit, RankedLeagueService rankedLeague, CancellationToken ct) =>
+    Results.Ok(await rankedLeague.GetLeaderboardAsync(limit ?? 50, ct)));
+
+app.MapGet("/api/league/me", async (ClaimsPrincipal user, RankedLeagueService rankedLeague, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var status = await rankedLeague.GetLeagueMeAsync(userId, ct);
+    return status is null ? Results.NotFound() : Results.Ok(status);
+}).RequireAuthorization();
+
 app.MapDefaultEndpoints();
 app.MapHub<GameHub>("/hubs/game");
+app.MapHub<PresenceHub>("/hubs/presence");
 
 app.Run();
 
