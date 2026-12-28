@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import type { GameState, WalletSnapshot } from '@molk/contracts';
+import type { AchievementsResponse, DailyQuestDto, DailyQuestsResponse, GameState, WalletSnapshot } from '@molk/contracts';
 import { TOKENS } from '@molk/game-data';
 import { toFa, type ThemePalette } from '@molk/theme';
 import {
@@ -20,6 +20,11 @@ interface DashboardViewProps {
   theme: ThemePalette;
   assetUrls: Record<string, string>;
   wallet?: WalletSnapshot | null;
+  dailyQuests?: DailyQuestsResponse | null;
+  achievements?: AchievementsResponse | null;
+  onClaimQuest?: (questId: string) => Promise<void>;
+  onRerollQuest?: (questId: string) => Promise<void>;
+  onOpenAchievements?: () => void;
   onEnterBoard: () => void;
   onSelectHeroKey?: (key: string) => void;
 }
@@ -63,12 +68,25 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   theme,
   assetUrls,
   wallet,
+  dailyQuests,
+  achievements,
+  onClaimQuest,
+  onRerollQuest,
+  onOpenAchievements,
   onEnterBoard,
   onSelectHeroKey
 }) => {
   const defaultHero = theme.id === 'atash' ? 'gordafarid' : 'rostam';
   const [heroKey, setHeroKey] = useState<string>(defaultHero);
   const [chestSec, setChestSec] = useState(3 * 3600 + 42 * 60 + 18);
+  const [questResetSec, setQuestResetSec] = useState(dailyQuests?.secondsUntilReset ?? 9 * 3600);
+  const [questBusyId, setQuestBusyId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (dailyQuests?.secondsUntilReset != null) {
+      setQuestResetSec(dailyQuests.secondsUntilReset);
+    }
+  }, [dailyQuests?.secondsUntilReset]);
 
   useEffect(() => {
     setHeroKey(defaultHero);
@@ -76,7 +94,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   }, [theme.id, defaultHero]);
 
   useEffect(() => {
-    const id = setInterval(() => setChestSec((s) => (s > 0 ? s - 1 : 0)), 1000);
+    const id = setInterval(() => {
+      setChestSec((s) => (s > 0 ? s - 1 : 0));
+      setQuestResetSec((s) => (s > 0 ? s - 1 : 0));
+    }, 1000);
     return () => clearInterval(id);
   }, []);
 
@@ -195,131 +216,235 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* DAILY KHANS */}
         <div className="tazhib-card" style={{ padding: 20 }}>
           <MiniCrestSvg />
-          <div className="flex-between" style={{ marginBottom: 14 }}>
-            <h2 className="gold-text" style={{ margin: 0, fontSize: 14, fontWeight: 900 }}>خوان‌های روزانه</h2>
-            <span className="muted-sm">۲ از ۳ تکمیل • تجدید در ۹ ساعت</span>
-          </div>
-          <div className="quests-grid">
-            {[
-              { title: 'آشیانهٔ سیمرغ', sub: '۲۰ / ۲۰ پرِ طلایی', reward: '+۴۰۰ فَرّه', img: 'tile_27_simurgh', done: true, pct: '100%' },
-              { title: 'کاخِ آپادانا', sub: 'کاروانسرا ساخته شد', reward: '+۲۵۰ زر', img: 'tile_39_persepolis', done: true, pct: '100%' },
-              { title: 'دژِ سپید', sub: '۱ از ۳ رَزم پهلوانی', reward: '+۶۰۰ فَرّه', img: 'tile_14_dezh_sepid', done: false, pct: '33%' }
-            ].map((q) => (
-              <div
-                key={q.title}
-                onClick={onEnterBoard}
-                className={`quest-card ${!q.done ? 'active-quest' : ''}`}
-              >
-                {assetUrls[q.img] && <img src={assetUrls[q.img]} alt={q.title} />}
-                <div className="quest-scrim" />
-                <div
-                  className="flex-between"
-                  style={{ position: 'absolute', top: 8, right: 8, left: 8 }}
-                >
-                  <span
-                    style={{
-                      fontSize: 10,
-                      fontWeight: 800,
-                      padding: '2px 8px',
-                      borderRadius: 999,
-                      background: 'rgba(0,0,0,0.65)',
-                      border: '1px solid rgba(252,211,77,0.4)',
-                      color: '#fde68a'
-                    }}
-                  >
-                    {q.reward}
+          {(() => {
+            const liveQuests: DailyQuestDto[] = dailyQuests?.quests ?? [];
+            const completedCount = liveQuests.filter((q) => q.completed).length;
+            const resetHours = Math.floor(questResetSec / 3600);
+            const resetMinutes = Math.floor((questResetSec % 3600) / 60);
+            const rerollsLeft = dailyQuests?.rerollsRemaining ?? 0;
+
+            return (
+              <>
+                <div className="flex-between" style={{ marginBottom: 14, flexWrap: 'wrap', gap: 6 }}>
+                  <h2 className="gold-text" style={{ margin: 0, fontSize: 14, fontWeight: 900 }}>خوان‌های روزانه</h2>
+                  <span className="muted-sm">
+                    {toFa(completedCount)} از {toFa(liveQuests.length || 3)} تکمیل • تجدید در {toFa(resetHours)}:{toFa(String(resetMinutes).padStart(2, '0'))}
                   </span>
-                  {q.done ? (
-                    <span
-                      style={{
-                        width: 20,
-                        height: 20,
-                        borderRadius: '50%',
-                        background: '#34d399',
-                        color: '#020617',
-                        fontSize: 11,
-                        fontWeight: 900,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                      }}
-                    >
-                      ✓
-                    </span>
-                  ) : (
-                    <span
-                      style={{
-                        fontSize: 9,
-                        fontWeight: 900,
-                        padding: '2px 6px',
-                        borderRadius: 999,
-                        background: 'var(--accent-glow)',
-                        color: '#020617'
-                      }}
-                    >
-                      فعال
-                    </span>
-                  )}
                 </div>
-                <div style={{ position: 'absolute', bottom: 10, right: 10, left: 10 }}>
-                  <div style={{ fontSize: 12, fontWeight: 800, color: '#fff' }}>{q.title}</div>
-                  <div style={{ fontSize: 10, color: '#cbd5e1', marginTop: 2 }}>{q.sub}</div>
-                  <div style={{ height: 4, borderRadius: 999, background: 'rgba(255,255,255,0.16)', marginTop: 6, overflow: 'hidden' }}>
-                    <div
-                      style={{
-                        height: '100%',
-                        width: q.pct,
-                        background: q.done ? '#34d399' : 'var(--accent-glow)'
-                      }}
-                    />
-                  </div>
+                <div className="quests-grid">
+                  {liveQuests.map((q) => {
+                    const pct = `${Math.min(100, Math.round((q.progress / Math.max(1, q.target)) * 100))}%`;
+                    const rewardLabel = q.rewardGems > 0
+                      ? `+${toFa(q.rewardGold)} زر • +${toFa(q.rewardGems)} گوهر`
+                      : `+${toFa(q.rewardGold)} زر • +${toFa(q.rewardFarrahXp)} فَرّه`;
+                    const canClaim = q.completed && !q.claimed && Boolean(onClaimQuest);
+                    const canReroll = !q.completed && !q.claimed && rerollsLeft > 0 && Boolean(onRerollQuest);
+                    const isBusy = questBusyId === q.id;
+
+                    return (
+                      <div
+                        key={q.id}
+                        data-testid={`daily-quest-${q.difficulty}`}
+                        onClick={canClaim ? undefined : onEnterBoard}
+                        className={`quest-card ${!q.completed ? 'active-quest' : ''}`}
+                      >
+                        {assetUrls[q.imageKey] && <img src={assetUrls[q.imageKey]} alt={q.titleFa} />}
+                        <div className="quest-scrim" />
+                        <div
+                          className="flex-between"
+                          style={{ position: 'absolute', top: 8, right: 8, left: 8, gap: 4 }}
+                        >
+                          <span
+                            style={{
+                              fontSize: 9,
+                              fontWeight: 800,
+                              padding: '2px 7px',
+                              borderRadius: 999,
+                              background: 'rgba(0,0,0,0.65)',
+                              border: '1px solid rgba(252,211,77,0.4)',
+                              color: '#fde68a'
+                            }}
+                          >
+                            {rewardLabel}
+                          </span>
+                          {q.claimed ? (
+                            <span
+                              style={{
+                                width: 20,
+                                height: 20,
+                                borderRadius: '50%',
+                                background: '#34d399',
+                                color: '#020617',
+                                fontSize: 11,
+                                fontWeight: 900,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center'
+                              }}
+                            >
+                              ✓
+                            </span>
+                          ) : canClaim ? (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={async (e) => {
+                                e.stopPropagation();
+                                setQuestBusyId(q.id);
+                                try {
+                                  await onClaimQuest?.(q.id);
+                                } finally {
+                                  setQuestBusyId(null);
+                                }
+                              }}
+                              className="cta-luminous"
+                              style={{ fontSize: 9, fontWeight: 900, padding: '2px 8px', borderRadius: 999 }}
+                            >
+                              دریافت
+                            </button>
+                          ) : canReroll ? (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              title="تعویض رایگانِ امروز"
+                              onClick={async (e) => {
+                                e.stopPropagation();
+                                setQuestBusyId(q.id);
+                                try {
+                                  await onRerollQuest?.(q.id);
+                                } finally {
+                                  setQuestBusyId(null);
+                                }
+                              }}
+                              style={{
+                                fontSize: 9,
+                                fontWeight: 800,
+                                padding: '2px 7px',
+                                borderRadius: 999,
+                                background: 'rgba(15,23,42,0.8)',
+                                border: '1px solid rgba(252,211,77,0.45)',
+                                color: '#fde68a',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              ↻ تعویض
+                            </button>
+                          ) : (
+                            <span
+                              style={{
+                                fontSize: 9,
+                                fontWeight: 900,
+                                padding: '2px 6px',
+                                borderRadius: 999,
+                                background: 'var(--accent-glow)',
+                                color: '#020617'
+                              }}
+                            >
+                              فعال
+                            </span>
+                          )}
+                        </div>
+                        <div style={{ position: 'absolute', bottom: 10, right: 10, left: 10 }}>
+                          <div style={{ fontSize: 12, fontWeight: 800, color: '#fff' }}>{q.titleFa}</div>
+                          <div style={{ fontSize: 10, color: '#cbd5e1', marginTop: 2 }}>
+                            {toFa(q.progress)} / {toFa(q.target)}
+                          </div>
+                          <div style={{ height: 4, borderRadius: 999, background: 'rgba(255,255,255,0.16)', marginTop: 6, overflow: 'hidden' }}>
+                            <div
+                              style={{
+                                height: '100%',
+                                width: pct,
+                                background: q.completed ? '#34d399' : 'var(--accent-glow)'
+                              }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-              </div>
-            ))}
-          </div>
+              </>
+            );
+          })()}
         </div>
 
         {/* ACHIEVEMENTS RIBBON */}
         <div className="tazhib-card flex-between" style={{ padding: '16px 20px', flexWrap: 'wrap', gap: 16 }}>
           <div>
             <div style={{ fontSize: 10, fontWeight: 700, color: 'rgba(252,211,77,0.85)' }}>نشان‌های افتخار</div>
-            <div className="gold-text" style={{ fontSize: 24, fontWeight: 900, lineHeight: 1.2, marginTop: 2 }}>
-              ۸۶ <span style={{ fontSize: 12, WebkitTextFillColor: '#94a3b8', fontWeight: 400 }}>از ۱۴۰</span>
+            <div data-testid="achievements-count" className="gold-text" style={{ fontSize: 24, fontWeight: 900, lineHeight: 1.2, marginTop: 2 }}>
+              {toFa(achievements?.unlockedCount ?? 0)}{' '}
+              <span style={{ fontSize: 12, WebkitTextFillColor: '#94a3b8', fontWeight: 400 }}>
+                از {toFa(achievements?.totalCount ?? 140)}
+              </span>
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            {[
-              ['token_gorz', 'دیوکش'],
-              ['token_arash', 'مرزآفرین'],
-              ['token_simurgh', 'سیمرغ‌یار']
-            ].map(([imgKey, label]) => (
-              <div key={label} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                <div className="relic-slot" style={{ width: 44, height: 44 }}>
-                  {assetUrls[imgKey] && <img src={assetUrls[imgKey]} alt={label} />}
-                </div>
-                <span style={{ fontSize: 10, color: '#cbd5e1' }}>{label}</span>
-              </div>
-            ))}
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-              <div
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: '50%',
-                  border: '1px dashed rgba(252,211,77,0.45)',
-                  background: 'rgba(255,255,255,0.05)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: 12,
-                  fontWeight: 700,
-                  color: '#fde68a'
-                }}
-              >
-                +۸۲
-              </div>
-              <span style={{ fontSize: 10, color: '#94a3b8' }}>همه</span>
-            </div>
+            {(() => {
+              const all = achievements?.achievements ?? [];
+              const pinned = (achievements?.pinnedAchievementIds ?? [])
+                .map((id) => all.find((a) => a.id === id))
+                .filter((a): a is NonNullable<typeof a> => Boolean(a));
+              const displaySlots = pinned.length > 0
+                ? pinned.slice(0, 3)
+                : all.filter((a) => a.unlocked).slice(0, 3);
+              const fallbackSlots = displaySlots.length > 0
+                ? displaySlots.map((a) => ({ key: a.id, imgKey: a.iconKey, label: a.titleFa }))
+                : [
+                    { key: 'slot1', imgKey: 'token_gorz', label: 'دیوکش' },
+                    { key: 'slot2', imgKey: 'token_arash', label: 'مرزآفرین' },
+                    { key: 'slot3', imgKey: 'token_simurgh', label: 'سیمرغ‌یار' }
+                  ];
+              const remaining = Math.max(0, (achievements?.totalCount ?? 140) - fallbackSlots.length);
+
+              return (
+                <>
+                  {fallbackSlots.map((slot) => (
+                    <div key={slot.key} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+                      <div className="relic-slot" style={{ width: 44, height: 44, opacity: displaySlots.length > 0 ? 1 : 0.45 }}>
+                        {assetUrls[slot.imgKey] && <img src={assetUrls[slot.imgKey]} alt={slot.label} />}
+                      </div>
+                      <span style={{ fontSize: 10, color: '#cbd5e1', maxWidth: 64, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {slot.label}
+                      </span>
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={onOpenAchievements}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: 4,
+                      background: 'transparent',
+                      border: 'none',
+                      padding: 0,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: 44,
+                        height: 44,
+                        borderRadius: '50%',
+                        border: '1px dashed rgba(252,211,77,0.45)',
+                        background: 'rgba(255,255,255,0.05)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: 12,
+                        fontWeight: 700,
+                        color: '#fde68a'
+                      }}
+                    >
+                      +{toFa(remaining)}
+                    </div>
+                    <span style={{ fontSize: 10, color: '#94a3b8' }}>همه</span>
+                  </button>
+                </>
+              );
+            })()}
           </div>
         </div>
       </div>
