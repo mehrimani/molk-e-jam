@@ -23,6 +23,8 @@ builder.Services.AddDbContext<AppDbContext>(opt =>
 builder.Services.AddSingleton<IOtpProvider, DevConsoleOtpProvider>();
 builder.Services.AddSingleton<IOAuthTokenVerifier, DevOAuthTokenVerifier>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddSingleton<WalletConcurrencyGate>();
+builder.Services.AddScoped<IWalletLedgerService, WalletLedgerService>();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<RoomManager>();
 builder.Services.AddHostedService<DisconnectBotMonitor>();
@@ -169,9 +171,60 @@ app.MapPost("/api/profile/starter-heroes", async (SelectStarterHeroesRequest req
     };
 }).RequireAuthorization();
 
+app.MapGet("/api/wallet", async (ClaimsPrincipal user, IWalletLedgerService walletLedger, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var wallet = await walletLedger.GetWalletAsync(userId, ct);
+    return wallet is null ? Results.NotFound() : Results.Ok(wallet);
+}).RequireAuthorization();
+
+app.MapGet("/api/wallet/transactions", async (int? limit, string? currency, ClaimsPrincipal user, IWalletLedgerService walletLedger, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var ledger = await walletLedger.GetLedgerAsync(userId, limit ?? 50, currency, ct);
+    return ledger is null ? Results.NotFound() : Results.Ok(ledger);
+}).RequireAuthorization();
+
+if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
+{
+    app.MapPost("/api/wallet/credit", async (WalletMutationRequest req, ClaimsPrincipal user, IWalletLedgerService walletLedger, CancellationToken ct) =>
+    {
+        var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+        var result = await walletLedger.CreditAsync(userId, req.Currency, req.Amount, req.IdempotencyKey, req.Reason, req.ReferenceId, ct);
+        return MapWalletMutationResult(result);
+    }).RequireAuthorization();
+
+    app.MapPost("/api/wallet/debit", async (WalletMutationRequest req, ClaimsPrincipal user, IWalletLedgerService walletLedger, CancellationToken ct) =>
+    {
+        var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+        var result = await walletLedger.DebitAsync(userId, req.Currency, req.Amount, req.IdempotencyKey, req.Reason, req.ReferenceId, ct);
+        return MapWalletMutationResult(result);
+    }).RequireAuthorization();
+}
+
 app.MapDefaultEndpoints();
 app.MapHub<GameHub>("/hubs/game");
 
 app.Run();
+
+static IResult MapWalletMutationResult(WalletMutationResult result) =>
+    result.Error switch
+    {
+        WalletMutationError.None => Results.Ok(new
+        {
+            wasDuplicate = result.WasDuplicate,
+            wallet = result.Wallet,
+            transaction = result.Transaction
+        }),
+        WalletMutationError.UserNotFound => Results.NotFound(new { error = result.ErrorMessage, code = "user_not_found" }),
+        WalletMutationError.InsufficientBalance => Results.UnprocessableEntity(new { error = result.ErrorMessage, code = "insufficient_balance" }),
+        WalletMutationError.IdempotencyConflict => Results.Conflict(new { error = result.ErrorMessage, code = "idempotency_conflict" }),
+        WalletMutationError.ConcurrencyConflict => Results.Conflict(new { error = result.ErrorMessage, code = "concurrency_conflict" }),
+        _ => Results.BadRequest(new { error = result.ErrorMessage, code = "invalid_input" })
+    };
 
 public partial class Program;

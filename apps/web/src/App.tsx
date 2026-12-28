@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import type { GameState, HeroCatalogEntry, PlayerIntent, PlayerProfile } from '@molk/contracts';
+import type { GameState, HeroCatalogEntry, PlayerIntent, PlayerProfile, WalletSnapshot } from '@molk/contracts';
 import { TILES } from '@molk/game-data';
 import { canBuildOnTile, createGame, currentPlayer, dispatchIntent, stepAI } from '@molk/engine';
 import { syncRemoteAssetPack, type AssetPackProgress } from '@molk/assets';
@@ -11,6 +11,7 @@ import { StarterHeroOnboardingModal } from './components/StarterHeroOnboardingMo
 import { AccountUpgradeModal } from './components/AccountUpgradeModal';
 import { BellSvg, BrandShamsehSvg, NavCrestSvg } from './components/TazhibSvgs';
 import { ensureGuestSession, fetchHeroes } from './services/authClient';
+import { fetchWallet } from './services/walletClient';
 
 type ViewMode = 'dashboard' | 'board';
 
@@ -57,6 +58,7 @@ export const App: React.FC = () => {
   const [showManage, setShowManage] = useState(false);
   const [showEncyclopedia, setShowEncyclopedia] = useState(false);
   const [profile, setProfile] = useState<PlayerProfile | null>(null);
+  const [wallet, setWallet] = useState<WalletSnapshot | null>(null);
   const [heroCatalog, setHeroCatalog] = useState<HeroCatalogEntry[]>([]);
   const [showAccountUpgrade, setShowAccountUpgrade] = useState(false);
 
@@ -87,13 +89,19 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  // Auto-login guest session & load 10-hero catalog
+  // Auto-login guest session & load 10-hero catalog + live wallet
   useEffect(() => {
     let active = true;
     ensureGuestSession().then((loadedProfile) => {
-      if (active && loadedProfile) {
-        setProfile(loadedProfile);
-      }
+      if (!active || !loadedProfile) return;
+      setProfile(loadedProfile);
+      fetchWallet()
+        .then((loadedWallet) => {
+          if (active) setWallet(loadedWallet);
+        })
+        .catch(() => {
+          // Offline fallback keeps zero/profile balances
+        });
     });
     fetchHeroes()
       .then((heroes) => {
@@ -286,6 +294,7 @@ export const App: React.FC = () => {
             state={state}
             theme={theme}
             assetUrls={assetUrls}
+            wallet={wallet}
             onEnterBoard={() => setView('board')}
             onSelectHeroKey={setNavAvatarKey}
           />
@@ -552,7 +561,12 @@ export const App: React.FC = () => {
         visible={showAccountUpgrade}
         profile={profile}
         onClose={() => setShowAccountUpgrade(false)}
-        onUpgraded={(updated) => setProfile(updated)}
+        onUpgraded={(updated) => {
+          setProfile(updated);
+          fetchWallet()
+            .then(setWallet)
+            .catch(() => {});
+        }}
       />
     </div>
   );

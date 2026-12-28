@@ -127,9 +127,17 @@ public sealed class AuthService(
                     Level = 1,
                     Mmr = 1000,
                     UpdatedAtUtc = now
+                },
+                Wallet = new WalletEntity
+                {
+                    TreasuryGold = 0,
+                    FarrahGems = 0,
+                    RowVersion = 1,
+                    UpdatedAtUtc = now
                 }
             };
             user.Profile.UserId = user.Id;
+            user.Wallet.UserId = user.Id;
             db.Users.Add(user);
             await db.SaveChangesAsync(ct);
         }
@@ -318,9 +326,17 @@ public sealed class AuthService(
                 {
                     DisplayName = $"پهلوانِ {normalized[^4..]}",
                     UpdatedAtUtc = now
+                },
+                Wallet = new WalletEntity
+                {
+                    TreasuryGold = 0,
+                    FarrahGems = 0,
+                    RowVersion = 1,
+                    UpdatedAtUtc = now
                 }
             };
             targetUser.Profile.UserId = targetUser.Id;
+            targetUser.Wallet.UserId = targetUser.Id;
             db.Users.Add(targetUser);
         }
 
