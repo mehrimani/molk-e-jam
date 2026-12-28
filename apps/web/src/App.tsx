@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { HubConnection } from '@microsoft/signalr';
 import type {
+  AchievementsResponse,
   ChestOverviewDto,
+  DailyQuestsResponse,
   GameState,
   HeroCatalogEntry,
   LeaderboardEntryDto,
@@ -20,9 +22,18 @@ import { DashboardView } from './components/DashboardView';
 import { BoardView } from './components/BoardView';
 import { StarterHeroOnboardingModal } from './components/StarterHeroOnboardingModal';
 import { AccountUpgradeModal } from './components/AccountUpgradeModal';
+import { AchievementsModal } from './components/AchievementsModal';
 import { BellSvg, BrandShamsehSvg, NavCrestSvg } from './components/TazhibSvgs';
 import { ensureGuestSession, fetchHeroes } from './services/authClient';
 import { fetchWallet } from './services/walletClient';
+import {
+  claimAchievement,
+  claimDailyQuest,
+  fetchAchievements,
+  fetchDailyQuests,
+  pinAchievements,
+  rerollDailyQuest
+} from './services/questsAchievementsClient';
 import { fetchChests } from './services/chestClient';
 import { fetchLeaderboard, fetchMyLeague } from './services/leagueClient';
 import {
@@ -78,6 +89,9 @@ export const App: React.FC = () => {
   const [showEncyclopedia, setShowEncyclopedia] = useState(false);
   const [profile, setProfile] = useState<PlayerProfile | null>(null);
   const [wallet, setWallet] = useState<WalletSnapshot | null>(null);
+  const [dailyQuests, setDailyQuests] = useState<DailyQuestsResponse | null>(null);
+  const [achievements, setAchievements] = useState<AchievementsResponse | null>(null);
+  const [showAchievements, setShowAchievements] = useState(false);
   const [chests, setChests] = useState<ChestOverviewDto | null>(null);
   const [league, setLeague] = useState<LeagueStatusDto | null>(null);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntryDto[]>([]);
@@ -129,6 +143,16 @@ export const App: React.FC = () => {
         .catch(() => {
           // Offline fallback keeps zero/profile balances
         });
+      fetchDailyQuests()
+        .then((loadedQuests) => {
+          if (active) setDailyQuests(loadedQuests);
+        })
+        .catch(() => {});
+      fetchAchievements()
+        .then((loadedAchievements) => {
+          if (active) setAchievements(loadedAchievements);
+        })
+        .catch(() => {});
       fetchChests()
         .then((loadedChests) => {
           if (active) setChests(loadedChests);
@@ -209,6 +233,57 @@ export const App: React.FC = () => {
     setState(makeDefaultMatch());
     setSelectedTileId(39);
     setView('board');
+  };
+
+  const handleRerollQuest = async (questId: string) => {
+    const updated = await rerollDailyQuest(questId);
+    setDailyQuests(updated);
+  };
+
+  const handleClaimQuest = async (questId: string) => {
+    const res = await claimDailyQuest(questId);
+    if (res.wallet) setWallet(res.wallet);
+    setProfile((prev) => (prev ? { ...prev, farrahXp: res.farrahXp, level: res.level } : prev));
+    setDailyQuests((prev) =>
+      prev
+        ? {
+            ...prev,
+            quests: prev.quests.map((q) => (q.id === res.quest.id ? res.quest : q))
+          }
+        : prev
+    );
+  };
+
+  const handleClaimAchievement = async (achievementId: string) => {
+    const res = await claimAchievement(achievementId);
+    if (res.wallet) setWallet(res.wallet);
+    setProfile((prev) => (prev ? { ...prev, farrahXp: res.farrahXp, level: res.level } : prev));
+    setAchievements((prev) =>
+      prev
+        ? {
+            ...prev,
+            claimedCount: prev.claimedCount + (res.wasDuplicate ? 0 : 1),
+            achievements: prev.achievements.map((a) => (a.id === res.achievement.id ? res.achievement : a))
+          }
+        : prev
+    );
+  };
+
+  const handlePinAchievements = async (achievementIds: string[]) => {
+    const res = await pinAchievements(achievementIds);
+    setProfile((prev) => (prev ? { ...prev, pinnedAchievementIds: res.pinnedAchievementIds } : prev));
+    setAchievements((prev) =>
+      prev
+        ? {
+            ...prev,
+            pinnedAchievementIds: res.pinnedAchievementIds,
+            achievements: prev.achievements.map((a) => {
+              const pinIdx = res.pinnedAchievementIds.indexOf(a.id);
+              return { ...a, isPinned: pinIdx >= 0, pinOrder: pinIdx >= 0 ? pinIdx : null };
+            })
+          }
+        : prev
+    );
   };
 
   // Offline AI loop on board view
@@ -378,6 +453,11 @@ export const App: React.FC = () => {
             theme={theme}
             assetUrls={assetUrls}
             wallet={wallet}
+            dailyQuests={dailyQuests}
+            achievements={achievements}
+            onClaimQuest={handleClaimQuest}
+            onRerollQuest={handleRerollQuest}
+            onOpenAchievements={() => setShowAchievements(true)}
             chests={chests}
             onChestsUpdated={setChests}
             onWalletUpdated={setWallet}
@@ -495,6 +575,16 @@ export const App: React.FC = () => {
             .then(setWallet)
             .catch(() => {});
         }}
+      />
+
+      {/* 140 Achievements Catalog & 3-Slot Profile Pinning Modal */}
+      <AchievementsModal
+        visible={showAchievements}
+        data={achievements}
+        assetUrls={assetUrls}
+        onClose={() => setShowAchievements(false)}
+        onClaim={handleClaimAchievement}
+        onPinChange={handlePinAchievements}
       />
     </div>
   );

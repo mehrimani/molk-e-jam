@@ -81,7 +81,8 @@ public sealed record PlayerProfileResponse(
     int FarrahGems,
     int FarrahXp,
     int Level,
-    int Mmr
+    int Mmr,
+    IReadOnlyList<string> PinnedAchievementIds
 );
 
 public sealed class AuthService(
@@ -419,7 +420,8 @@ public sealed class AuthService(
         FarrahGems: profile.FarrahGems,
         FarrahXp: profile.FarrahXp,
         Level: profile.Level,
-        Mmr: profile.Mmr
+        Mmr: profile.Mmr,
+        PinnedAchievementIds: DeserializeStringList(profile.PinnedAchievementsJson)
     );
 
     public static List<string> DeserializeStringList(string? json)

@@ -269,6 +269,7 @@ export interface PlayerProfile {
   farrahXp: number;
   level: number;
   mmr: number;
+  pinnedAchievementIds?: string[];
 }
 
 export interface HeroCatalogEntry {
@@ -360,6 +361,82 @@ export interface MatchSummaryDto {
   cyclesPlayed: number;
   completedAtUtc: string;
   standings: MatchStandingDto[];
+}
+
+export type DailyQuestDifficulty = 'easy' | 'medium' | 'epic';
+
+export interface DailyQuestDto {
+  id: string;
+  questDefinitionId: string;
+  difficulty: DailyQuestDifficulty;
+  titleFa: string;
+  descriptionFa: string;
+  metric: string;
+  progress: number;
+  target: number;
+  completed: boolean;
+  claimed: boolean;
+  rewardGold: number;
+  rewardGems: number;
+  rewardFarrahXp: number;
+  imageKey: string;
+}
+
+export interface DailyQuestsResponse {
+  tehranDate: string;
+  resetsAtUtc: string;
+  secondsUntilReset: number;
+  rerollsRemaining: number;
+  quests: DailyQuestDto[];
+}
+
+export interface QuestClaimResponse {
+  wasDuplicate: boolean;
+  quest: DailyQuestDto;
+  wallet: WalletSnapshot | null;
+  farrahXp: number;
+  level: number;
+}
+
+export interface AchievementItemDto {
+  id: string;
+  titleFa: string;
+  descriptionFa: string;
+  category: string;
+  categoryFa: string;
+  iconKey: string;
+  metric: string;
+  progress: number;
+  target: number;
+  unlocked: boolean;
+  unlockedAtUtc: string | null;
+  claimed: boolean;
+  claimedAtUtc: string | null;
+  isPinned: boolean;
+  pinOrder: number | null;
+  rewardGold: number;
+  rewardGems: number;
+  rewardFarrahXp: number;
+}
+
+export interface AchievementsResponse {
+  totalCount: number;
+  unlockedCount: number;
+  claimedCount: number;
+  pinnedAchievementIds: string[];
+  achievements: AchievementItemDto[];
+}
+
+export interface AchievementClaimResponse {
+  wasDuplicate: boolean;
+  achievement: AchievementItemDto;
+  wallet: WalletSnapshot | null;
+  farrahXp: number;
+  level: number;
+}
+
+export interface PinAchievementsResponse {
+  pinnedAchievementIds: string[];
 }
 
 export type ChestTier = 'free' | 'bronze' | 'silver' | 'gold' | 'kiani';

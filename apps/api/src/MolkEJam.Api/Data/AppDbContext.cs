@@ -55,6 +55,7 @@ public sealed class PlayerProfileEntity
     public int LeaverStrikes { get; set; }
     public DateTime? LastLeaverStrikeAtUtc { get; set; }
     public DateTime? QueueBanUntilUtc { get; set; }
+    public string PinnedAchievementsJson { get; set; } = "[]";
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
     public UserEntity? User { get; set; }
 }
@@ -105,6 +106,46 @@ public sealed class WalletTransactionEntity
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }
 
+public sealed class PlayerQuestEntity
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string UserId { get; set; } = string.Empty;
+    public string TehranDate { get; set; } = string.Empty;
+    public int SlotIndex { get; set; }
+    public string QuestDefinitionId { get; set; } = string.Empty;
+    public string Difficulty { get; set; } = "easy";
+    public int Progress { get; set; }
+    public int Target { get; set; }
+    public bool Completed { get; set; }
+    public bool Claimed { get; set; }
+    public DateTime? ClaimedAtUtc { get; set; }
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public sealed class PlayerDailyQuestMetaEntity
+{
+    public long Id { get; set; }
+    public string UserId { get; set; } = string.Empty;
+    public string TehranDate { get; set; } = string.Empty;
+    public int RerollsUsed { get; set; }
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public sealed class PlayerAchievementEntity
+{
+    public long Id { get; set; }
+    public string UserId { get; set; } = string.Empty;
+    public string AchievementId { get; set; } = string.Empty;
+    public int Progress { get; set; }
+    public bool Unlocked { get; set; }
+    public DateTime? UnlockedAtUtc { get; set; }
+    public bool Claimed { get; set; }
+    public DateTime? ClaimedAtUtc { get; set; }
+    public bool IsPinned { get; set; }
+    public int? PinOrder { get; set; }
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
 public sealed class FreeChestStateEntity
 {
     public string UserId { get; set; } = string.Empty;
@@ -151,6 +192,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<OtpChallengeEntity> OtpChallenges => Set<OtpChallengeEntity>();
     public DbSet<WalletEntity> Wallets => Set<WalletEntity>();
     public DbSet<WalletTransactionEntity> WalletTransactions => Set<WalletTransactionEntity>();
+    public DbSet<PlayerQuestEntity> PlayerQuests => Set<PlayerQuestEntity>();
+    public DbSet<PlayerDailyQuestMetaEntity> PlayerDailyQuestMetas => Set<PlayerDailyQuestMetaEntity>();
+    public DbSet<PlayerAchievementEntity> PlayerAchievements => Set<PlayerAchievementEntity>();
     public DbSet<FreeChestStateEntity> FreeChestStates => Set<FreeChestStateEntity>();
     public DbSet<PlayerChestEntity> PlayerChests => Set<PlayerChestEntity>();
     public DbSet<PlayerOwnedCosmeticEntity> PlayerOwnedCosmetics => Set<PlayerOwnedCosmeticEntity>();
@@ -209,6 +253,26 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.HasKey(t => t.Id);
             e.HasIndex(t => t.IdempotencyKey).IsUnique();
             e.HasIndex(t => new { t.UserId, t.CreatedAtUtc });
+        });
+
+        modelBuilder.Entity<PlayerQuestEntity>(e =>
+        {
+            e.HasKey(q => q.Id);
+            e.HasIndex(q => new { q.UserId, q.TehranDate, q.SlotIndex }).IsUnique();
+            e.HasIndex(q => new { q.UserId, q.TehranDate });
+        });
+
+        modelBuilder.Entity<PlayerDailyQuestMetaEntity>(e =>
+        {
+            e.HasKey(m => m.Id);
+            e.HasIndex(m => new { m.UserId, m.TehranDate }).IsUnique();
+        });
+
+        modelBuilder.Entity<PlayerAchievementEntity>(e =>
+        {
+            e.HasKey(a => a.Id);
+            e.HasIndex(a => new { a.UserId, a.AchievementId }).IsUnique();
+            e.HasIndex(a => a.UserId);
         });
 
         modelBuilder.Entity<FreeChestStateEntity>(e =>

@@ -25,6 +25,8 @@ builder.Services.AddSingleton<IOAuthTokenVerifier, DevOAuthTokenVerifier>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddSingleton<WalletConcurrencyGate>();
 builder.Services.AddScoped<IWalletLedgerService, WalletLedgerService>();
+builder.Services.AddScoped<IQuestsAndAchievementsService, QuestsAndAchievementsService>();
+builder.Services.AddSingleton<IMatchSettlementHook, QuestsAndAchievementsSettlementHook>();
 builder.Services.AddScoped<IChestService, ChestService>();
 builder.Services.AddSingleton<IMatchSettlementHook, ChestSettlementHook>();
 builder.Services.AddSignalR();
@@ -197,6 +199,54 @@ app.MapGet("/api/wallet/transactions", async (int? limit, string? currency, Clai
     return ledger is null ? Results.NotFound() : Results.Ok(ledger);
 }).RequireAuthorization();
 
+app.MapGet("/api/quests", async (ClaimsPrincipal user, IQuestsAndAchievementsService qa, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var result = await qa.GetDailyQuestsAsync(userId, ct);
+    return result is null ? Results.NotFound() : Results.Ok(result);
+}).RequireAuthorization();
+
+app.MapPost("/api/quests/{id}/reroll", async (string id, ClaimsPrincipal user, IQuestsAndAchievementsService qa, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var result = await qa.RerollDailyQuestAsync(userId, id, ct);
+    return MapMetaActionResult(result);
+}).RequireAuthorization();
+
+app.MapPost("/api/quests/{id}/claim", async (string id, ClaimsPrincipal user, IQuestsAndAchievementsService qa, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var result = await qa.ClaimDailyQuestAsync(userId, id, ct);
+    return MapMetaActionResult(result);
+}).RequireAuthorization();
+
+app.MapGet("/api/achievements", async (ClaimsPrincipal user, IQuestsAndAchievementsService qa, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var result = await qa.GetAchievementsAsync(userId, ct);
+    return result is null ? Results.NotFound() : Results.Ok(result);
+}).RequireAuthorization();
+
+app.MapPost("/api/achievements/{id}/claim", async (string id, ClaimsPrincipal user, IQuestsAndAchievementsService qa, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var result = await qa.ClaimAchievementAsync(userId, id, ct);
+    return MapMetaActionResult(result);
+}).RequireAuthorization();
+
+app.MapPut("/api/achievements/pin", async (PinAchievementsRequest req, ClaimsPrincipal user, IQuestsAndAchievementsService qa, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var result = await qa.PinAchievementsAsync(userId, req.AchievementIds, ct);
+    return MapMetaActionResult(result);
+}).RequireAuthorization();
+
 if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
 {
     app.MapPost("/api/wallet/credit", async (WalletMutationRequest req, ClaimsPrincipal user, IWalletLedgerService walletLedger, CancellationToken ct) =>
@@ -287,6 +337,15 @@ static IResult MapWalletMutationResult(WalletMutationResult result) =>
         WalletMutationError.IdempotencyConflict => Results.Conflict(new { error = result.ErrorMessage, code = "idempotency_conflict" }),
         WalletMutationError.ConcurrencyConflict => Results.Conflict(new { error = result.ErrorMessage, code = "concurrency_conflict" }),
         _ => Results.BadRequest(new { error = result.ErrorMessage, code = "invalid_input" })
+    };
+
+static IResult MapMetaActionResult<T>(MetaActionResult<T> result) =>
+    result.Error switch
+    {
+        MetaActionError.None => Results.Ok(result.Data),
+        MetaActionError.NotFound => Results.NotFound(new { error = result.ErrorMessage, code = result.Code }),
+        MetaActionError.Conflict => Results.Conflict(new { error = result.ErrorMessage, code = result.Code }),
+        _ => Results.BadRequest(new { error = result.ErrorMessage, code = result.Code })
     };
 
 static IResult MapChestActionResult<T>(ChestActionResult<T> result) =>
