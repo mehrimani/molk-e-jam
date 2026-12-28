@@ -1,5 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import type { GameState, HeroCatalogEntry, PlayerIntent, PlayerProfile, WalletSnapshot } from '@molk/contracts';
+import type {
+  ChestOverviewDto,
+  GameState,
+  HeroCatalogEntry,
+  PlayerIntent,
+  PlayerProfile,
+  WalletSnapshot
+} from '@molk/contracts';
 import { TILES } from '@molk/game-data';
 import { canBuildOnTile, createGame, currentPlayer, dispatchIntent, stepAI } from '@molk/engine';
 import { syncRemoteAssetPack, type AssetPackProgress } from '@molk/assets';
@@ -12,6 +19,7 @@ import { AccountUpgradeModal } from './components/AccountUpgradeModal';
 import { BellSvg, BrandShamsehSvg, NavCrestSvg } from './components/TazhibSvgs';
 import { ensureGuestSession, fetchHeroes } from './services/authClient';
 import { fetchWallet } from './services/walletClient';
+import { fetchChests } from './services/chestClient';
 
 type ViewMode = 'dashboard' | 'board';
 
@@ -59,6 +67,7 @@ export const App: React.FC = () => {
   const [showEncyclopedia, setShowEncyclopedia] = useState(false);
   const [profile, setProfile] = useState<PlayerProfile | null>(null);
   const [wallet, setWallet] = useState<WalletSnapshot | null>(null);
+  const [chests, setChests] = useState<ChestOverviewDto | null>(null);
   const [heroCatalog, setHeroCatalog] = useState<HeroCatalogEntry[]>([]);
   const [showAccountUpgrade, setShowAccountUpgrade] = useState(false);
 
@@ -101,6 +110,13 @@ export const App: React.FC = () => {
         })
         .catch(() => {
           // Offline fallback keeps zero/profile balances
+        });
+      fetchChests()
+        .then((loadedChests) => {
+          if (active) setChests(loadedChests);
+        })
+        .catch(() => {
+          // Offline fallback keeps placeholder timer
         });
     });
     fetchHeroes()
@@ -295,6 +311,9 @@ export const App: React.FC = () => {
             theme={theme}
             assetUrls={assetUrls}
             wallet={wallet}
+            chests={chests}
+            onChestsUpdated={setChests}
+            onWalletUpdated={setWallet}
             onEnterBoard={() => setView('board')}
             onSelectHeroKey={setNavAvatarKey}
           />

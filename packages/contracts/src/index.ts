@@ -356,3 +356,64 @@ export interface MatchSummaryDto {
   completedAtUtc: string;
   standings: MatchStandingDto[];
 }
+
+export type ChestTier = 'free' | 'bronze' | 'silver' | 'gold' | 'kiani';
+export type VictoryChestStatus = 'locked' | 'unlocking' | 'ready' | 'opened';
+
+export interface FreeChestStatus {
+  charges: number;
+  maxCharges: number;
+  rechargeHours: number;
+  nextChargeAtUtc: string | null;
+  remainingSeconds: number;
+  isReady: boolean;
+}
+
+export interface PlayerChestDto {
+  id: string;
+  tier: Exclude<ChestTier, 'free'>;
+  tierNameFa: string;
+  slotIndex: number;
+  status: VictoryChestStatus;
+  unlockDurationSeconds: number;
+  grantedAtUtc: string;
+  unlockStartedAtUtc: string | null;
+  unlocksAtUtc: string | null;
+  remainingSeconds: number;
+  speedupGemCost: number;
+  speedupUsed: boolean;
+}
+
+export interface ChestOverviewDto {
+  serverNowUtc: string;
+  freeChest: FreeChestStatus;
+  maxVictorySlots: number;
+  victoryChests: PlayerChestDto[];
+}
+
+export interface OpenedCosmeticRewardDto {
+  cosmeticId: string;
+  nameFa: string;
+  category: string;
+  rarity: string;
+  isDuplicate: boolean;
+  duplicateGoldAwarded: number;
+}
+
+export interface OpenChestResponseDto {
+  chestId: string | null;
+  tier: ChestTier;
+  tierNameFa: string;
+  treasuryGoldAwarded: number;
+  totalTreasuryGoldAwarded: number;
+  cosmetic: OpenedCosmeticRewardDto;
+  wallet: WalletSnapshot;
+  overview: ChestOverviewDto;
+}
+
+export interface SpeedupChestResponseDto {
+  chest: PlayerChestDto;
+  gemsSpent: number;
+  wallet: WalletSnapshot;
+  overview: ChestOverviewDto;
+}
