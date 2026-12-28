@@ -13,6 +13,7 @@ import type {
   HeroStatsResponseDto,
   LeaderboardEntryDto,
   LeagueStatusDto,
+  MarketOverviewDto,
   NotificationDto,
   PlayerIntent,
   PlayerProfile,
@@ -36,11 +37,13 @@ import { StarterHeroOnboardingModal } from './components/StarterHeroOnboardingMo
 import { AccountUpgradeModal } from './components/AccountUpgradeModal';
 import { AchievementsModal } from './components/AchievementsModal';
 import { TreasuryModal } from './components/TreasuryModal';
+import { ChaharsooModal } from './components/ChaharsooModal';
 import { RajazBrowserModal } from './components/RajazBrowserModal';
 import type { ActiveRajazToast } from './components/RajazMatchPanel';
 import { FriendsDrawer } from './components/FriendsDrawer';
 import { BellSvg, BrandShamsehSvg, NavCrestSvg } from './components/TazhibSvgs';
 import { ensureGuestSession, fetchHeroes, fetchProfile } from './services/authClient';
+import { fetchMarket } from './services/marketClient';
 import { fetchTreasury, resolveThemeVariant, updateTreasuryLoadout } from './services/treasuryClient';
 import { fetchWallet } from './services/walletClient';
 import {
@@ -131,6 +134,8 @@ export const App: React.FC = () => {
   const [showAchievements, setShowAchievements] = useState(false);
   const [treasury, setTreasury] = useState<TreasuryOverviewDto | null>(null);
   const [showTreasury, setShowTreasury] = useState(false);
+  const [market, setMarket] = useState<MarketOverviewDto | null>(null);
+  const [showMarket, setShowMarket] = useState(false);
   const [chests, setChests] = useState<ChestOverviewDto | null>(null);
   const [heroStats, setHeroStats] = useState<HeroStatsResponseDto | null>(null);
   const [weeklyFarrah, setWeeklyFarrah] = useState<WeeklyFarrahAnalyticsDto | null>(null);
@@ -258,6 +263,11 @@ export const App: React.FC = () => {
         .catch(() => {
           // Offline fallback keeps local theme
         });
+      fetchMarket()
+        .then((loadedMarket) => {
+          if (active) setMarket(loadedMarket);
+        })
+        .catch(() => {});
       fetchMyLeague()
         .then((loadedLeague) => {
           if (active) setLeague(loadedLeague);
@@ -837,6 +847,16 @@ export const App: React.FC = () => {
             >
               گنجینه
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowMarket(true);
+                fetchMarket().then(setMarket).catch(() => {});
+              }}
+              className={`nav-tab ${showMarket ? 'active' : ''}`}
+            >
+              چارسو
+            </button>
             <button type="button" onClick={() => setView('dashboard')} className="nav-tab">
               هفت‌خوان
             </button>
@@ -1134,6 +1154,7 @@ export const App: React.FC = () => {
           fetchHeroStats()
             .then(setHeroStats)
             .catch(() => {});
+          fetchMarket().then(setMarket).catch(() => {});
         }}
       />
 
@@ -1146,6 +1167,9 @@ export const App: React.FC = () => {
           setProfile(updated);
           fetchWallet()
             .then(setWallet)
+            .catch(() => {});
+          fetchMarket()
+            .then(setMarket)
             .catch(() => {});
         }}
       />
@@ -1167,6 +1191,29 @@ export const App: React.FC = () => {
         assetUrls={assetUrls}
         onClose={() => setShowTreasury(false)}
         onUpdateLoadout={handleUpdateTreasuryLoadout}
+      />
+
+      {/* Chaharsoo-ye Karvan (چارسویِ کاروان) Market & IAP Modal */}
+      <ChaharsooModal
+        visible={showMarket}
+        data={market}
+        profile={profile}
+        wallet={wallet}
+        assetUrls={assetUrls}
+        onClose={() => setShowMarket(false)}
+        onRequestLinkAccount={() => setShowAccountUpgrade(true)}
+        onPurchased={async () => {
+          const [nextMarket, nextWallet, nextTreasury, nextProfile] = await Promise.all([
+            fetchMarket().catch(() => null),
+            fetchWallet().catch(() => null),
+            fetchTreasury().catch(() => null),
+            fetchProfile().catch(() => null)
+          ]);
+          if (nextMarket) setMarket(nextMarket);
+          if (nextWallet) setWallet(nextWallet);
+          if (nextTreasury) setTreasury(nextTreasury);
+          if (nextProfile) setProfile(nextProfile);
+        }}
       />
 
       {/* Shahnameh Rajaz-Khani Browser & 3-Slot Verse Pinning Modal */}
