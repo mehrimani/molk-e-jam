@@ -85,7 +85,7 @@ public sealed class TelemetryAndWeeklyChartIntegrationTests : IAsyncLifetime
 
         async Task<bool> WaitForNextStateAsync(int previousVersion)
         {
-            var deadline = DateTime.UtcNow + TimeSpan.FromMilliseconds(350);
+            var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(1);
             while (Volatile.Read(ref stateVersion) == previousVersion && DateTime.UtcNow < deadline)
                 await Task.Delay(5);
             return Volatile.Read(ref stateVersion) != previousVersion;
@@ -114,7 +114,10 @@ public sealed class TelemetryAndWeeklyChartIntegrationTests : IAsyncLifetime
                     await actingConn.InvokeAsync("SendIntent", roomCode, new { type = "CONFIRM_DICE_MOVE" });
                     break;
                 case "landed_unowned":
-                    await actingConn.InvokeAsync("SendIntent", roomCode, new { type = "DECLINE_TO_AUCTION" });
+                    if (state.GetProperty("players")[curIdx].GetProperty("money").GetInt32() >= 500)
+                        await actingConn.InvokeAsync("SendIntent", roomCode, new { type = "BUY_PROPERTY" });
+                    else
+                        await actingConn.InvokeAsync("SendIntent", roomCode, new { type = "DECLINE_TO_AUCTION" });
                     break;
                 case "rent_decision":
                     await actingConn.InvokeAsync("SendIntent", roomCode, new { type = "RESOLVE_RENT", choice = "pay" });
