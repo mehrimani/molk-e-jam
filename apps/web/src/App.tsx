@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { HubConnection } from '@microsoft/signalr';
 import type {
   AchievementsResponse,
+  ActiveLiveEventResponse,
   CampaignOverview,
   ChestOverviewDto,
   DailyQuestsResponse,
@@ -44,6 +45,7 @@ import {
   leaveRankedSoloQueue
 } from './services/presenceHubClient';
 import { fetchCampaignOverview, normalizeServerGameState, startCampaignChapter } from './services/campaignClient';
+import { claimLiveEventMilestone, fetchActiveLiveEvent, playLiveEvent } from './services/liveEventClient';
 import { bindMatchLifecycleEvents, createAuthenticatedGameHubConnection } from './services/gameHubClient';
 
 type ViewMode = 'dashboard' | 'board';
@@ -106,6 +108,9 @@ export const App: React.FC = () => {
   const [campaign, setCampaign] = useState<CampaignOverview | null>(null);
   const [campaignLaunching, setCampaignLaunching] = useState(false);
   const [campaignError, setCampaignError] = useState<string | null>(null);
+  const [liveEvent, setLiveEvent] = useState<ActiveLiveEventResponse | null>(null);
+  const [liveEventLaunching, setLiveEventLaunching] = useState(false);
+  const [liveEventError, setLiveEventError] = useState<string | null>(null);
   const [onlineRoomCode, setOnlineRoomCode] = useState<string | null>(null);
   const hubRef = useRef<HubConnection | null>(null);
   const [heroCatalog, setHeroCatalog] = useState<HeroCatalogEntry[]>([]);
@@ -181,6 +186,13 @@ export const App: React.FC = () => {
         })
         .catch(() => {
           // Offline fallback shows static Haft-Khan track
+        });
+      fetchActiveLiveEvent()
+        .then((loadedEvent) => {
+          if (active) setLiveEvent(loadedEvent);
+        })
+        .catch(() => {
+          // Offline fallback shows theme placeholder banner
         });
     });
     fetchLeaderboard(10)
@@ -348,6 +360,55 @@ export const App: React.FC = () => {
       setCampaignError(err instanceof Error ? err.message : 'خطا در شروع کارزارِ هفت‌خوان');
     } finally {
       setCampaignLaunching(false);
+    }
+  };
+
+  const handlePlayLiveEvent = async (eventId: string) => {
+    setLiveEventLaunching(true);
+    setLiveEventError(null);
+    try {
+      const preferredToken = profile?.starterHeroIds?.[0] ?? 'rakhsh';
+      const started = await playLiveEvent(eventId, preferredToken);
+
+      hubRef.current?.stop().catch(() => {});
+      const conn = createAuthenticatedGameHubConnection();
+      conn.on('StateUpdated', (rawState: unknown) => {
+        const normalized = normalizeServerGameState(rawState);
+        setState(normalized);
+        setSelectedTileId(currentPlayer(normalized).position);
+      });
+      bindMatchLifecycleEvents(conn, {
+        onMatchSummaryReady: () => {
+          fetchActiveLiveEvent().then(setLiveEvent).catch(() => {});
+          fetchWallet().then(setWallet).catch(() => {});
+          fetchProfile().then(setProfile).catch(() => {});
+        }
+      });
+
+      await conn.start();
+      await conn.invoke('JoinRoom', started.roomCode, profile?.displayName ?? 'پهلوان', preferredToken);
+
+      hubRef.current = conn;
+      setOnlineRoomCode(started.roomCode);
+      setState(started.state);
+      setSelectedTileId(currentPlayer(started.state).position);
+      setView('board');
+    } catch (err) {
+      setLiveEventError(err instanceof Error ? err.message : 'خطا در ورود به رَزم رویداد');
+    } finally {
+      setLiveEventLaunching(false);
+    }
+  };
+
+  const handleClaimEventMilestone = async (eventId: string, milestoneIndex: number) => {
+    setLiveEventError(null);
+    try {
+      const res = await claimLiveEventMilestone(eventId, milestoneIndex);
+      if (res.wallet) setWallet(res.wallet);
+      const refreshed = await fetchActiveLiveEvent();
+      setLiveEvent(refreshed);
+    } catch (err) {
+      setLiveEventError(err instanceof Error ? err.message : 'خطا در دریافت جایزهٔ رویداد');
     }
   };
 
@@ -537,8 +598,13 @@ export const App: React.FC = () => {
             campaign={campaign}
             campaignLaunching={campaignLaunching}
             campaignError={campaignError}
+            liveEvent={liveEvent}
+            liveEventLaunching={liveEventLaunching}
+            liveEventError={liveEventError}
             onEnterBoard={() => setView('board')}
             onStartCampaignChapter={handleStartCampaignChapter}
+            onPlayLiveEvent={handlePlayLiveEvent}
+            onClaimEventMilestone={handleClaimEventMilestone}
             onSelectHeroKey={setNavAvatarKey}
           />
         ) : (

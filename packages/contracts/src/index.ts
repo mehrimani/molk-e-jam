@@ -139,8 +139,18 @@ export interface LogEntry {
   type: 'info' | 'good' | 'warn' | 'danger' | 'epic' | 'victory' | 'system';
 }
 
+export interface EventModifier {
+  eventId?: string | null;
+  eventName?: string | null;
+  duelStakeMultiplier: number;
+  startingHaftKhan: number;
+  utilityRentMultiplier: number;
+  startingGoldBonus: number;
+}
+
 export interface RulesetFlags {
   isRanked: boolean;
+  eventModifier?: EventModifier | null;
 }
 
 export interface GameState {
@@ -591,4 +601,61 @@ export interface CampaignStartResponse {
   title: string;
   objectiveTitle: string;
   state: GameState;
+}
+
+export interface LiveEventMilestoneDto {
+  index: number;
+  requiredPoints: number;
+  titleFa: string;
+  rewardCurrency: WalletCurrency;
+  rewardAmount: number;
+  rewardCosmeticId: string | null;
+  unlocked: boolean;
+  claimed: boolean;
+}
+
+export interface LiveEventActiveDto {
+  id: string;
+  titleFa: string;
+  subtitleFa: string;
+  bannerAssetKey: string;
+  recommendedTheme: string;
+  startsAtUtc: string;
+  endsAtUtc: string;
+  remainingSeconds: number;
+  modifier: EventModifier;
+  pointsForParticipation: number;
+  pointsForVictory: number;
+  epicPoints: number;
+  maxPoints: number;
+  matchesPlayed: number;
+  matchesWon: number;
+  milestones: LiveEventMilestoneDto[];
+}
+
+export interface ActiveLiveEventResponse {
+  active: boolean;
+  serverNowUtc: string;
+  event: LiveEventActiveDto | null;
+}
+
+export interface PlayLiveEventResponse {
+  roomCode: string;
+  matchId: string;
+  eventId: string;
+  eventTitleFa: string;
+  modifier: EventModifier;
+  state: GameState;
+}
+
+export interface ClaimEventMilestoneResponse {
+  eventId: string;
+  milestoneIndex: number;
+  alreadyClaimed: boolean;
+  rewardCurrency: WalletCurrency;
+  rewardAmount: number;
+  rewardCosmeticId: string | null;
+  epicPoints: number;
+  claimedMilestoneIndices: number[];
+  wallet: WalletSnapshot;
 }

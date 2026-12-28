@@ -124,9 +124,20 @@ public sealed class LogEntry
     public string Type { get; set; } = "info";
 }
 
+public sealed class EventModifier
+{
+    public string? EventId { get; set; }
+    public string? EventName { get; set; }
+    public double DuelStakeMultiplier { get; set; } = 1.0;
+    public int StartingHaftKhan { get; set; }
+    public double UtilityRentMultiplier { get; set; } = 1.0;
+    public int StartingGoldBonus { get; set; }
+}
+
 public sealed class RulesetFlags
 {
     public bool IsRanked { get; set; }
+    public EventModifier? EventModifier { get; set; }
 }
 
 public sealed class GameState

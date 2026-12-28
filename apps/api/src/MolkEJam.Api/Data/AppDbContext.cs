@@ -193,6 +193,34 @@ public sealed class CampaignProgressEntity
     public DateTime? FirstCompletedAtUtc { get; set; }
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 }
+
+public sealed class LiveEventEntity
+{
+    public string Id { get; set; } = string.Empty;
+    public string TitleFa { get; set; } = string.Empty;
+    public string SubtitleFa { get; set; } = string.Empty;
+    public string BannerAssetKey { get; set; } = "tile_37_damavand";
+    public string RecommendedTheme { get; set; } = "atash";
+    public DateTime StartsAtUtc { get; set; }
+    public DateTime EndsAtUtc { get; set; }
+    public string EventModifierJson { get; set; } = "{}";
+    public string MilestonesJson { get; set; } = "[]";
+    public int PointsForParticipation { get; set; } = 250;
+    public int PointsForVictory { get; set; } = 500;
+    public bool IsEnabled { get; set; } = true;
+}
+
+public sealed class PlayerEventProgressEntity
+{
+    public int Id { get; set; }
+    public string UserId { get; set; } = string.Empty;
+    public string EventId { get; set; } = string.Empty;
+    public int EpicPoints { get; set; }
+    public int MatchesPlayed { get; set; }
+    public int MatchesWon { get; set; }
+    public string ClaimedMilestonesJson { get; set; } = "[]";
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+}
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<RoomSnapshotEntity> Rooms => Set<RoomSnapshotEntity>();
@@ -210,6 +238,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<PlayerChestEntity> PlayerChests => Set<PlayerChestEntity>();
     public DbSet<PlayerOwnedCosmeticEntity> PlayerOwnedCosmetics => Set<PlayerOwnedCosmeticEntity>();
     public DbSet<CampaignProgressEntity> CampaignProgress => Set<CampaignProgressEntity>();
+    public DbSet<LiveEventEntity> LiveEvents => Set<LiveEventEntity>();
+    public DbSet<PlayerEventProgressEntity> PlayerEventProgress => Set<PlayerEventProgressEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -309,6 +339,18 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         {
             e.HasKey(c => c.Id);
             e.HasIndex(c => new { c.UserId, c.Chapter }).IsUnique();
+        });
+
+        modelBuilder.Entity<LiveEventEntity>(e =>
+        {
+            e.HasKey(ev => ev.Id);
+            e.HasIndex(ev => new { ev.IsEnabled, ev.StartsAtUtc, ev.EndsAtUtc });
+        });
+
+        modelBuilder.Entity<PlayerEventProgressEntity>(e =>
+        {
+            e.HasKey(p => p.Id);
+            e.HasIndex(p => new { p.UserId, p.EventId }).IsUnique();
         });
     }
 }
