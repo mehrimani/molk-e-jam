@@ -1,18 +1,64 @@
+using System.Security.Claims;
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.IdentityModel.Tokens;
 using MolkEJam.Api.Data;
 using MolkEJam.Api.Hubs;
 using MolkEJam.Api.Services;
+using MolkEJam.Engine;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 
+var jwtOptions = new JwtOptions();
+builder.Configuration.GetSection("Jwt").Bind(jwtOptions);
+builder.Services.AddSingleton(jwtOptions);
+builder.Services.AddSingleton(TimeProvider.System);
+
 builder.Services.AddDbContext<AppDbContext>(opt =>
     opt.UseSqlite(builder.Configuration.GetConnectionString("Default") ?? "Data Source=molk-e-jam.db"));
+builder.Services.AddSingleton<IOtpProvider, DevConsoleOtpProvider>();
+builder.Services.AddSingleton<IOAuthTokenVerifier, DevOAuthTokenVerifier>();
+builder.Services.AddScoped<AuthService>();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<RoomManager>();
 builder.Services.AddHostedService<DisconnectBotMonitor>();
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtOptions.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwtOptions.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.SigningKey)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30)
+        };
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var accessToken = context.Request.Query["access_token"];
+                var path = context.HttpContext.Request.Path;
+                if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/hubs/game"))
+                {
+                    context.Token = accessToken;
+                }
+                return Task.CompletedTask;
+            }
+        };
+    });
+
+builder.Services.AddAuthorization();
+
 builder.Services.AddCors(opt =>
     opt.AddDefaultPolicy(p => p.SetIsOriginAllowed(_ => true).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
 
@@ -25,6 +71,8 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.UseCors();
+app.UseAuthentication();
+app.UseAuthorization();
 
 // Serve Remote Asset Pack (/assets/pack/manifest.json and illustrations)
 var assetPackDir = Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, "..", "..", "..", "..", "packages", "assets", "pack"));
@@ -43,7 +91,87 @@ app.MapGet("/api/rooms", (RoomManager rooms) => Results.Ok(rooms.ListPublicRooms
 app.MapGet("/api/history", async (AppDbContext db) =>
     Results.Ok(await db.MatchHistory.OrderByDescending(m => m.CompletedAtUtc).Take(20).ToListAsync()));
 
+app.MapPost("/api/auth/guest", async (GuestLoginRequest req, AuthService auth, CancellationToken ct) =>
+{
+    try
+    {
+        var result = await auth.GuestLoginAsync(req, ct);
+        return Results.Ok(result);
+    }
+    catch (ArgumentException ex)
+    {
+        return Results.BadRequest(new { error = ex.Message });
+    }
+});
+
+app.MapPost("/api/auth/refresh", async (RefreshTokenRequest req, AuthService auth, CancellationToken ct) =>
+{
+    var result = await auth.RefreshAsync(req.RefreshToken, ct);
+    return result is null ? Results.Unauthorized() : Results.Ok(result);
+});
+
+app.MapPost("/api/auth/otp/request", async (OtpRequestDto req, AuthService auth, CancellationToken ct) =>
+{
+    var (ok, error) = await auth.RequestOtpAsync(req.PhoneNumber, ct);
+    return ok ? Results.Ok(new { sent = true }) : Results.BadRequest(new { error });
+});
+
+app.MapPost("/api/auth/otp/verify", async (OtpVerifyDto req, ClaimsPrincipal user, AuthService auth, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    var result = await auth.VerifyOtpAsync(userId, req.PhoneNumber, req.Code, ct);
+    return result.Error switch
+    {
+        AuthUpgradeError.None => Results.Ok(result.Auth),
+        AuthUpgradeError.Conflict => Results.Conflict(new { error = result.ErrorMessage }),
+        AuthUpgradeError.NotFound => Results.NotFound(new { error = result.ErrorMessage }),
+        _ => Results.BadRequest(new { error = result.ErrorMessage })
+    };
+});
+
+app.MapPost("/api/auth/link/oauth", async (LinkOAuthRequest req, ClaimsPrincipal user, AuthService auth, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+
+    var result = await auth.LinkOAuthAsync(userId, req, ct);
+    return result.Error switch
+    {
+        AuthUpgradeError.None => Results.Ok(result.Auth),
+        AuthUpgradeError.Conflict => Results.Conflict(new { error = result.ErrorMessage }),
+        AuthUpgradeError.NotFound => Results.NotFound(new { error = result.ErrorMessage }),
+        _ => Results.BadRequest(new { error = result.ErrorMessage })
+    };
+}).RequireAuthorization();
+
+app.MapGet("/api/heroes", () => Results.Ok(GameDataLoader.Tokens));
+
+app.MapGet("/api/profile/me", async (ClaimsPrincipal user, AuthService auth, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var profile = await auth.GetProfileAsync(userId, ct);
+    return profile is null ? Results.NotFound() : Results.Ok(profile);
+}).RequireAuthorization();
+
+app.MapPost("/api/profile/starter-heroes", async (SelectStarterHeroesRequest req, ClaimsPrincipal user, AuthService auth, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+
+    var result = await auth.SelectStarterHeroesAsync(userId, req.HeroIds, ct);
+    return result.Error switch
+    {
+        StarterSelectionError.None => Results.Ok(result.Profile),
+        StarterSelectionError.NotFound => Results.NotFound(new { error = result.ErrorMessage }),
+        StarterSelectionError.AlreadyLocked => Results.Conflict(new { error = result.ErrorMessage }),
+        _ => Results.BadRequest(new { error = result.ErrorMessage })
+    };
+}).RequireAuthorization();
+
 app.MapDefaultEndpoints();
 app.MapHub<GameHub>("/hubs/game");
 
 app.Run();
+
+public partial class Program;

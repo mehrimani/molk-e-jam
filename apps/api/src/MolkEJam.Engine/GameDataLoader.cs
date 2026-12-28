@@ -25,7 +25,15 @@ public sealed record TokenDef(
     [property: JsonPropertyName("myth")] string Myth,
     [property: JsonPropertyName("powerName")] string PowerName,
     [property: JsonPropertyName("powerDesc")] string PowerDesc,
-    [property: JsonPropertyName("triggerType")] string TriggerType
+    [property: JsonPropertyName("triggerType")] string TriggerType,
+    [property: JsonPropertyName("secondaryColor")] string? SecondaryColor = null,
+    [property: JsonPropertyName("heroId")] string? HeroId = null,
+    [property: JsonPropertyName("heroName")] string? HeroName = null,
+    [property: JsonPropertyName("heroTitle")] string? HeroTitle = null,
+    [property: JsonPropertyName("heroAssetKey")] string? HeroAssetKey = null,
+    [property: JsonPropertyName("motifName")] string? MotifName = null,
+    [property: JsonPropertyName("heroStory")] string? HeroStory = null,
+    [property: JsonPropertyName("whyThisToken")] string? WhyThisToken = null
 );
 
 public sealed record CardDef(

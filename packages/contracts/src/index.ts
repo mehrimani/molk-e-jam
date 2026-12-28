@@ -233,3 +233,53 @@ export interface AssetManifest {
   baseUrl: string;
   assets: AssetManifestEntry[];
 }
+
+export type AuthType = 'guest' | 'otp' | 'google' | 'apple';
+
+export interface AuthTokenResponse {
+  userId: string;
+  authType: AuthType;
+  isGuest: boolean;
+  displayName: string;
+  startersLocked: boolean;
+  accessToken: string;
+  accessExpiresAtUtc: string;
+  refreshToken: string;
+  refreshExpiresAtUtc: string;
+}
+
+export interface PlayerProfile {
+  userId: string;
+  authType: AuthType;
+  isGuest: boolean;
+  phoneNumber: string | null;
+  oauthProvider: string | null;
+  displayName: string;
+  startersLocked: boolean;
+  starterHeroIds: TokenId[];
+  unlockedHeroIds: TokenId[];
+  treasuryGold: number;
+  farrahGems: number;
+  farrahXp: number;
+  level: number;
+  mmr: number;
+}
+
+export interface HeroCatalogEntry {
+  id: TokenId;
+  name: string;
+  symbol: string;
+  color: string;
+  secondaryColor?: string;
+  heroId?: string;
+  heroName?: string;
+  heroTitle?: string;
+  heroAssetKey?: string;
+  motifName?: string;
+  myth: string;
+  heroStory?: string;
+  whyThisToken?: string;
+  powerName: string;
+  powerDesc: string;
+  triggerType: string;
+}
