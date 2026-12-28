@@ -51,6 +51,14 @@ export type TokenId =
   | 'bazuband'
   | 'siavash';
 
+export interface HeroBaseStats {
+  zoorBazoo: number;
+  takht: number;
+  kherad: number;
+  paydari: number;
+  farrah: number;
+}
+
 export interface TokenDef {
   id: TokenId;
   name: string;
@@ -70,6 +78,7 @@ export interface TokenDef {
   powerName: string;
   powerDesc: string;
   triggerType: string;
+  baseStats?: HeroBaseStats;
 }
 
 export interface CardDef {

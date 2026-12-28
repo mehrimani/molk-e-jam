@@ -17,6 +17,14 @@ public sealed record TileDef(
     [property: JsonPropertyName("lore")] string Lore
 );
 
+public sealed record HeroBaseStatsDef(
+    [property: JsonPropertyName("zoorBazoo")] int ZoorBazoo,
+    [property: JsonPropertyName("takht")] int Takht,
+    [property: JsonPropertyName("kherad")] int Kherad,
+    [property: JsonPropertyName("paydari")] int Paydari,
+    [property: JsonPropertyName("farrah")] int Farrah
+);
+
 public sealed record TokenDef(
     [property: JsonPropertyName("id")] string Id,
     [property: JsonPropertyName("name")] string Name,
@@ -33,7 +41,8 @@ public sealed record TokenDef(
     [property: JsonPropertyName("heroAssetKey")] string? HeroAssetKey = null,
     [property: JsonPropertyName("motifName")] string? MotifName = null,
     [property: JsonPropertyName("heroStory")] string? HeroStory = null,
-    [property: JsonPropertyName("whyThisToken")] string? WhyThisToken = null
+    [property: JsonPropertyName("whyThisToken")] string? WhyThisToken = null,
+    [property: JsonPropertyName("baseStats")] HeroBaseStatsDef? BaseStats = null
 );
 
 public sealed record CardDef(

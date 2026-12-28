@@ -1,4 +1,6 @@
 import React from 'react';
+import type { WeeklyFarrahAnalyticsDto } from '@molk/contracts';
+import { toFa } from '@molk/theme';
 
 export const NavCrestSvg: React.FC<{ width?: number; height?: number }> = ({ width = 136, height = 22 }) => (
   <svg className="crest-top" width={width} height={height} viewBox="0 0 160 26">
@@ -145,52 +147,109 @@ export const MiniGemSvg: React.FC = () => (
   </svg>
 );
 
-export const WeeklyFarrahChartSvg: React.FC = () => (
-  <div>
-    <svg viewBox="0 0 260 115" style={{ width: '100%', height: 112, overflow: 'visible' }}>
-      <defs>
-        <linearGradient id="chartAreaGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="var(--accent-glow)" stopOpacity="0.38" />
-          <stop offset="100%" stopColor="var(--accent-glow)" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id="chartLineGrad" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="var(--gold)" />
-          <stop offset="100%" stopColor="var(--accent-glow)" />
-        </linearGradient>
-      </defs>
-      <line x1="10" y1="28" x2="250" y2="28" stroke="rgba(255,255,255,0.06)" strokeDasharray="3 3" />
-      <line x1="10" y1="62" x2="250" y2="62" stroke="rgba(255,255,255,0.06)" strokeDasharray="3 3" />
-      <line x1="10" y1="94" x2="250" y2="94" stroke="rgba(255,255,255,0.08)" />
-      <path
-        d="M16,84 C45,82 55,64 86,66 C115,68 128,44 156,52 C182,58 198,26 218,24 C232,23 242,40 248,46 L248,94 L16,94 Z"
-        fill="url(#chartAreaGrad)"
-      />
-      <path
-        d="M16,84 C45,82 55,64 86,66 C115,68 128,44 156,52 C182,58 198,26 218,24 C232,23 242,40 248,46"
-        fill="none"
-        stroke="url(#chartLineGrad)"
-        strokeWidth="2.8"
-        strokeLinecap="round"
-      />
-      <line x1="218" y1="24" x2="218" y2="94" stroke="var(--accent-glow)" strokeWidth="1.2" strokeDasharray="3 3" />
-      <circle cx="86" cy="66" r="3.5" fill="#091122" stroke="var(--gold)" strokeWidth="2" />
-      <circle cx="156" cy="52" r="3.5" fill="#091122" stroke="var(--gold)" strokeWidth="2" />
-      <circle cx="218" cy="24" r="6" fill="var(--accent-glow)" stroke="#fff" strokeWidth="2" />
-      <text x="218" y="12" textAnchor="middle" fill="#fff4cf" fontSize="11" fontWeight="800">
-        ۵٬۴۸۰ فَرّه
-      </text>
-    </svg>
-    <div className="flex-between" style={{ padding: '0 8px', fontSize: 11, color: '#94a3b8', marginTop: 4 }}>
-      <span>ش</span>
-      <span>ی</span>
-      <span>د</span>
-      <span>س</span>
-      <span>چ</span>
-      <span style={{ color: 'var(--accent-glow)', fontWeight: 900 }}>پ</span>
-      <span>ج</span>
+export const WeeklyFarrahChartSvg: React.FC<{ analytics?: WeeklyFarrahAnalyticsDto | null }> = ({ analytics }) => {
+  const days =
+    analytics?.days && analytics.days.length === 7
+      ? analytics.days
+      : [
+          { tehranDate: '', dayIndex: 0, shortLabel: 'ش', labelFa: 'شنبه', farrahXp: 0, matchesCompleted: 0, wins: 0, isPeak: false, isToday: false },
+          { tehranDate: '', dayIndex: 1, shortLabel: 'ی', labelFa: 'یکشنبه', farrahXp: 0, matchesCompleted: 0, wins: 0, isPeak: false, isToday: false },
+          { tehranDate: '', dayIndex: 2, shortLabel: 'د', labelFa: 'دوشنبه', farrahXp: 0, matchesCompleted: 0, wins: 0, isPeak: false, isToday: false },
+          { tehranDate: '', dayIndex: 3, shortLabel: 'س', labelFa: 'سه‌شنبه', farrahXp: 0, matchesCompleted: 0, wins: 0, isPeak: false, isToday: false },
+          { tehranDate: '', dayIndex: 4, shortLabel: 'چ', labelFa: 'چهارشنبه', farrahXp: 0, matchesCompleted: 0, wins: 0, isPeak: false, isToday: false },
+          { tehranDate: '', dayIndex: 5, shortLabel: 'پ', labelFa: 'پنج‌شنبه', farrahXp: 0, matchesCompleted: 0, wins: 0, isPeak: true, isToday: false },
+          { tehranDate: '', dayIndex: 6, shortLabel: 'ج', labelFa: 'جمعه', farrahXp: 0, matchesCompleted: 0, wins: 0, isPeak: false, isToday: false }
+        ];
+
+  const maxXp = Math.max(100, ...days.map((d) => d.farrahXp));
+  const xs = [16, 55, 94, 133, 172, 211, 248];
+  const points = days.map((d, i) => {
+    const ratio = Math.max(0, Math.min(1, d.farrahXp / maxXp));
+    const y = Math.round((90 - ratio * 66) * 10) / 10;
+    return { x: xs[i], y, day: d };
+  });
+
+  const lineD = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x},${p.y}`).join(' ');
+  const areaD = `${lineD} L${points[points.length - 1].x},94 L${points[0].x},94 Z`;
+  const peakPoint = points.find((p) => p.day.isPeak) ?? points[0];
+  const peakLabel = `${toFa(peakPoint.day.farrahXp.toLocaleString('en-US')).replace(/,/g, '٬')} فَرّه`;
+
+  return (
+    <div data-testid="weekly-farrah-chart">
+      <svg viewBox="0 0 260 115" style={{ width: '100%', height: 112, overflow: 'visible' }}>
+        <defs>
+          <linearGradient id="chartAreaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--accent-glow)" stopOpacity="0.38" />
+            <stop offset="100%" stopColor="var(--accent-glow)" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id="chartLineGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="var(--gold)" />
+            <stop offset="100%" stopColor="var(--accent-glow)" />
+          </linearGradient>
+        </defs>
+        <line x1="10" y1="28" x2="250" y2="28" stroke="rgba(255,255,255,0.06)" strokeDasharray="3 3" />
+        <line x1="10" y1="62" x2="250" y2="62" stroke="rgba(255,255,255,0.06)" strokeDasharray="3 3" />
+        <line x1="10" y1="94" x2="250" y2="94" stroke="rgba(255,255,255,0.08)" />
+        <path d={areaD} fill="url(#chartAreaGrad)" />
+        <path
+          d={lineD}
+          fill="none"
+          stroke="url(#chartLineGrad)"
+          strokeWidth="2.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <line
+          x1={peakPoint.x}
+          y1={peakPoint.y}
+          x2={peakPoint.x}
+          y2="94"
+          stroke="var(--accent-glow)"
+          strokeWidth="1.2"
+          strokeDasharray="3 3"
+        />
+        {points.map((p) => (
+          <circle
+            key={p.day.dayIndex}
+            cx={p.x}
+            cy={p.y}
+            r={p.day.isPeak ? 6 : 3.5}
+            fill={p.day.isPeak ? 'var(--accent-glow)' : '#091122'}
+            stroke={p.day.isPeak ? '#fff' : 'var(--gold)'}
+            strokeWidth="2"
+          >
+            <title>{`${p.day.labelFa}: ${toFa(p.day.farrahXp)} فَرّه (${toFa(p.day.matchesCompleted)} دست)`}</title>
+          </circle>
+        ))}
+        <text
+          x={Math.min(222, Math.max(42, peakPoint.x))}
+          y={Math.max(12, peakPoint.y - 10)}
+          textAnchor="middle"
+          fill="#fff4cf"
+          fontSize="11"
+          fontWeight="800"
+        >
+          {peakLabel}
+        </text>
+      </svg>
+      <div className="flex-between" style={{ padding: '0 8px', fontSize: 11, color: '#94a3b8', marginTop: 4 }}>
+        {days.map((d) => (
+          <span
+            key={d.dayIndex}
+            title={d.labelFa}
+            style={{
+              color: d.isPeak ? 'var(--accent-glow)' : d.isToday ? '#fef3c7' : '#94a3b8',
+              fontWeight: d.isPeak || d.isToday ? 900 : 500,
+              textDecoration: d.isToday ? 'underline' : 'none'
+            }}
+          >
+            {d.shortLabel}
+          </span>
+        ))}
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 export const BoltSvg: React.FC = () => (
   <svg width="13" height="13" viewBox="0 0 24 24" fill="var(--accent-glow)">

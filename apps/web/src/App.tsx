@@ -6,12 +6,14 @@ import type {
   DailyQuestsResponse,
   GameState,
   HeroCatalogEntry,
+  HeroStatsResponseDto,
   LeaderboardEntryDto,
   LeagueStatusDto,
   PlayerIntent,
   PlayerProfile,
   RankedQueueStatusDto,
-  WalletSnapshot
+  WalletSnapshot,
+  WeeklyFarrahAnalyticsDto
 } from '@molk/contracts';
 import { TILES } from '@molk/game-data';
 import { canBuildOnTile, createGame, currentPlayer, dispatchIntent, stepAI } from '@molk/engine';
@@ -36,6 +38,7 @@ import {
 } from './services/questsAchievementsClient';
 import { fetchChests } from './services/chestClient';
 import { fetchLeaderboard, fetchMyLeague } from './services/leagueClient';
+import { fetchHeroStats, fetchWeeklyFarrah } from './services/telemetryClient';
 import {
   bindPresenceQueueEvents,
   createAuthenticatedPresenceHubConnection,
@@ -93,6 +96,9 @@ export const App: React.FC = () => {
   const [achievements, setAchievements] = useState<AchievementsResponse | null>(null);
   const [showAchievements, setShowAchievements] = useState(false);
   const [chests, setChests] = useState<ChestOverviewDto | null>(null);
+  const [heroStats, setHeroStats] = useState<HeroStatsResponseDto | null>(null);
+  const [weeklyFarrah, setWeeklyFarrah] = useState<WeeklyFarrahAnalyticsDto | null>(null);
+  const [guestHeroNotice, setGuestHeroNotice] = useState<string | null>(null);
   const [league, setLeague] = useState<LeagueStatusDto | null>(null);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntryDto[]>([]);
   const [queueStatus, setQueueStatus] = useState<RankedQueueStatusDto | null>(null);
@@ -163,6 +169,20 @@ export const App: React.FC = () => {
       fetchMyLeague()
         .then((loadedLeague) => {
           if (active) setLeague(loadedLeague);
+        })
+        .catch(() => {
+          // Offline fallback
+        });
+      fetchHeroStats()
+        .then((loadedStats) => {
+          if (active) setHeroStats(loadedStats);
+        })
+        .catch(() => {
+          // Offline fallback uses local TOKENS baseStats
+        });
+      fetchWeeklyFarrah()
+        .then((loadedWeekly) => {
+          if (active) setWeeklyFarrah(loadedWeekly);
         })
         .catch(() => {
           // Offline fallback
@@ -468,6 +488,11 @@ export const App: React.FC = () => {
             queueBusy={queueBusy}
             queueError={queueError}
             matchedRoomCode={matchedRoomCode}
+            profile={profile}
+            heroStats={heroStats}
+            weeklyFarrah={weeklyFarrah}
+            guestHeroNotice={guestHeroNotice}
+            onDismissGuestHeroNotice={() => setGuestHeroNotice(null)}
             onToggleRankedQueue={handleToggleRankedQueue}
             onEnterBoard={() => setView('board')}
             onSelectHeroKey={setNavAvatarKey}
@@ -561,7 +586,12 @@ export const App: React.FC = () => {
         visible={Boolean(profile && !profile.startersLocked)}
         heroes={heroCatalog}
         assetUrls={assetUrls}
-        onCompleted={(updated) => setProfile(updated)}
+        onCompleted={(updated) => {
+          setProfile(updated);
+          fetchHeroStats()
+            .then(setHeroStats)
+            .catch(() => {});
+        }}
       />
 
       {/* Guest Account Upgrade Modal (OTP / Google / Apple) */}

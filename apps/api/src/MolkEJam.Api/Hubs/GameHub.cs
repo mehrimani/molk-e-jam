@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
+using MolkEJam.Api.Data;
 using MolkEJam.Api.Services;
 using MolkEJam.Engine;
 
@@ -11,7 +13,8 @@ public sealed class GameHub(
     RoomManager rooms,
     TurnTimerService turnTimers,
     IMatchSettlementService settlementService,
-    RankedLeagueService rankedLeague) : Hub
+    RankedLeagueService rankedLeague,
+    AppDbContext db) : Hub
 {
     private string GetAuthenticatedUserId()
     {
@@ -73,9 +76,49 @@ public sealed class GameHub(
             if (room.Started || room.Members.Count >= 6)
                 throw new HubException("اتاق پر شده یا بازی آغاز شده است.");
 
-            var chosenToken = room.Members.Any(m => m.TokenId == tokenId)
-                ? GameDataLoader.Tokens.First(t => room.Members.All(m => m.TokenId != t.Id)).Id
-                : tokenId;
+            var takenTokens = room.Members
+                .Select(m => m.TokenId)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var profile = await db.PlayerProfiles
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.UserId == userId);
+
+            var canonicalRequested = GameDataLoader.Tokens
+                .FirstOrDefault(t => string.Equals(t.Id, tokenId, StringComparison.OrdinalIgnoreCase))?.Id;
+
+            string chosenToken;
+            var isGuestHero = false;
+
+            if (profile is not null && profile.StartersLocked)
+            {
+                var owned = AuthService.DeserializeStringList(profile.UnlockedHeroesJson);
+                var ownedSet = owned.ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var availableOwned = owned.Where(h => !takenTokens.Contains(h)).ToList();
+
+                if (availableOwned.Count > 0)
+                {
+                    chosenToken = canonicalRequested is not null && ownedSet.Contains(canonicalRequested) && !takenTokens.Contains(canonicalRequested)
+                        ? canonicalRequested
+                        : availableOwned[0];
+                }
+                else
+                {
+                    // 6-player room edge case: all owned heroes are taken -> allow temporary guest hero with transparent notice
+                    chosenToken = canonicalRequested is not null && !takenTokens.Contains(canonicalRequested)
+                        ? canonicalRequested
+                        : GameDataLoader.Tokens.First(t => !takenTokens.Contains(t.Id)).Id;
+                    isGuestHero = true;
+                }
+            }
+            else
+            {
+                chosenToken = canonicalRequested is not null && !takenTokens.Contains(canonicalRequested)
+                    ? canonicalRequested
+                    : GameDataLoader.Tokens.First(t => !takenTokens.Contains(t.Id)).Id;
+            }
+
+            string? guestHeroNotice = isGuestHero ? TelemetryPolicy.GuestHeroNoticeFa : null;
 
             var member = new RoomMember
             {
@@ -83,12 +126,31 @@ public sealed class GameHub(
                 UserId = userId,
                 Name = playerName,
                 TokenId = chosenToken,
-                ConnectionId = Context.ConnectionId
+                ConnectionId = Context.ConnectionId,
+                IsGuestHero = isGuestHero
             };
             room.Members.Add(member);
             await Groups.AddToGroupAsync(Context.ConnectionId, room.RoomCode);
             await Clients.Group(room.RoomCode).SendAsync("LobbyUpdated", room.Members);
-            return new { roomCode = room.RoomCode, playerId = member.PlayerId, reconnected = false, members = room.Members };
+            if (isGuestHero)
+            {
+                await Clients.Caller.SendAsync("GuestHeroNotice", new
+                {
+                    roomCode = room.RoomCode,
+                    tokenId = chosenToken,
+                    message = guestHeroNotice
+                });
+            }
+            return new
+            {
+                roomCode = room.RoomCode,
+                playerId = member.PlayerId,
+                tokenId = chosenToken,
+                isGuestHero,
+                guestHeroNotice,
+                reconnected = false,
+                members = room.Members
+            };
         }
         finally
         {
