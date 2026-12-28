@@ -1000,3 +1000,352 @@ body,
     display: block;
   }
 }
+
+/* ================= TICKET #5: 40-TILE TAZHIB MARKERS, DEED TABLE, MODALS & BATTLE LOG ================= */
+.b-buildings {
+  position: absolute;
+  top: 7px;
+  left: 2px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.b-caravanserai-pip {
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #6ee7b7, #059669);
+  border: 1px solid #ecfdf5;
+  box-shadow: 0 0 5px rgba(16, 185, 129, 0.85);
+}
+
+.b-fortress-badge {
+  font-size: 10px;
+  line-height: 1;
+  filter: drop-shadow(0 0 6px var(--gold));
+}
+
+.b-owner-flag {
+  position: absolute;
+  top: 6px;
+  right: 2px;
+  z-index: 4;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 7.5px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+  pointer-events: none;
+}
+
+.b-mortgaged-pill {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  z-index: 6;
+  font-size: 7.5px;
+  font-weight: 900;
+  color: #fecaca;
+  background: rgba(127, 29, 29, 0.9);
+  border: 1px solid rgba(248, 113, 113, 0.7);
+  padding: 1px 4px;
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.deck-pill {
+  padding: 5px 12px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.deck-pill:disabled {
+  cursor: default;
+}
+
+.deck-pill:not(:disabled):hover {
+  transform: translateY(-1px) scale(1.04);
+}
+
+.deck-chance {
+  background: rgba(13, 148, 136, 0.26);
+  border: 1px solid rgba(45, 212, 191, 0.45);
+  color: #99f6e4;
+  box-shadow: 0 0 14px rgba(27, 228, 212, 0.22);
+}
+
+.deck-chest {
+  background: rgba(180, 83, 9, 0.26);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+  box-shadow: 0 0 14px rgba(244, 200, 91, 0.22);
+}
+
+.deed-rent-table {
+  border-radius: 12px;
+  background: rgba(4, 10, 22, 0.65);
+  border: 1px solid rgba(244, 200, 91, 0.22);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.deed-rent-title {
+  font-size: 10.5px;
+  font-weight: 900;
+  color: var(--gold);
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(244, 200, 91, 0.16);
+  margin-bottom: 2px;
+}
+
+.deed-rent-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #e2e8f0;
+  padding: 3px 6px;
+  border-radius: 6px;
+}
+
+.deed-rent-row.active-tier {
+  background: var(--accent-glow-faint);
+  border: 1px solid var(--accent-glow-soft);
+  color: #fff;
+}
+
+.deed-stat-box {
+  padding: 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(252, 211, 77, 0.2);
+}
+
+.deed-stat-box.highlight {
+  background: var(--accent-glow-faint);
+  border-color: var(--accent-glow-soft);
+}
+
+/* Collapsible Live Battle Log */
+.battle-log-panel {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.battle-log-header {
+  background: transparent;
+  border: none;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+.battle-log-filters {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.battle-log-filter-chip {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #cbd5e1;
+  cursor: pointer;
+}
+
+.battle-log-filter-chip.active {
+  background: var(--accent-glow-faint);
+  border-color: var(--accent-glow);
+  color: #fff;
+}
+
+.battle-log-list {
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 2px;
+}
+
+.battle-log-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 11px;
+  line-height: 1.55;
+  color: #e2e8f0;
+  padding: 5px 7px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.battle-log-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-top: 5px;
+  flex-shrink: 0;
+}
+
+.battle-log-cycle {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #fcd34d;
+  background: rgba(244, 200, 91, 0.14);
+  padding: 1px 5px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.battle-log-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Modal Countdown Bar & Duel / Trade layouts */
+.countdown-bar-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.countdown-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--gold), var(--accent-glow));
+  transition: width 0.25s linear;
+}
+
+.countdown-bar-fill.urgent {
+  background: linear-gradient(90deg, #f97316, #ef4444);
+}
+
+.duel-arena {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.duel-fighter {
+  padding: 12px 10px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(252, 211, 77, 0.22);
+  text-align: center;
+}
+
+.duel-fighter.leading {
+  border-color: var(--accent-glow);
+  background: var(--accent-glow-faint);
+  box-shadow: 0 0 20px -6px var(--accent-glow-soft);
+}
+
+.duel-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--gold);
+  margin-bottom: 6px;
+}
+
+.trade-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+@media (min-width: 640px) {
+  .trade-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.trade-column {
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(244, 200, 91, 0.2);
+}
+
+.tazhib-input {
+  width: 100%;
+  margin-top: 4px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(244, 200, 91, 0.35);
+  background: rgba(4, 8, 20, 0.8);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.trade-tile-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 160px;
+  overflow-y: auto;
+  margin-top: 8px;
+}
+
+.trade-tile-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 9px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.trade-tile-chip.selected {
+  background: var(--accent-glow-faint);
+  border-color: var(--accent-glow);
+  color: #fff;
+}
+
+@media (max-width: 639px) {
+  .board-outer {
+    padding: 6px;
+    border-radius: 18px;
+    overflow-x: auto;
+  }
+  .board-grid-11 {
+    min-width: 520px;
+  }
+  .duel-arena {
+    grid-template-columns: 1fr;
+  }
+}
