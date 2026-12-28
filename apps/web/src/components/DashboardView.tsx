@@ -75,6 +75,8 @@ interface DashboardViewProps {
   queueError?: string | null;
   matchedRoomCode?: string | null;
   onToggleRankedQueue?: () => void;
+  quickMatchStatus?: RankedQueueStatusDto | null;
+  onToggleQuickMatchQueue?: () => void;
   campaign?: CampaignOverview | null;
   campaignLaunching?: boolean;
   campaignError?: string | null;
@@ -146,6 +148,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   queueError,
   matchedRoomCode,
   onToggleRankedQueue,
+  quickMatchStatus,
+  onToggleQuickMatchQueue,
   campaign,
   campaignLaunching = false,
   campaignError = null,
@@ -969,27 +973,46 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     ? `در صف انفرادی لیگ (${toFa(queueStatus.queueSize)} پهلوان • بازه ±${toFa(queueStatus.currentMmrRange)})`
                     : 'ورود انفرادی ۴ نفره • پیشرفته • بدون بات'}
                 </div>
-                {onToggleRankedQueue && (
-                  <button
-                    type="button"
-                    data-testid="ranked-solo-queue-btn"
-                    disabled={queueBusy || Boolean(league && league.queueBanRemainingSeconds > 0)}
-                    onClick={onToggleRankedQueue}
-                    className={queueStatus?.inQueue ? 'btn-crimson' : 'cta-luminous'}
-                    style={{
-                      padding: '6px 14px',
-                      borderRadius: 999,
-                      fontSize: 11,
-                      opacity: queueBusy || (league && league.queueBanRemainingSeconds > 0) ? 0.55 : 1
-                    }}
-                  >
-                    {queueBusy
-                      ? 'در حال اتصال...'
-                      : queueStatus?.inQueue
-                      ? 'لغو صف لیگ'
-                      : 'صف لیگِ شاهنشاهی'}
-                  </button>
-                )}
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {onToggleQuickMatchQueue && (
+                    <button
+                      type="button"
+                      data-testid="quick-match-queue-btn"
+                      disabled={queueBusy}
+                      onClick={onToggleQuickMatchQueue}
+                      className={quickMatchStatus?.inQueue ? 'btn-crimson' : 'btn-outline-gold'}
+                      style={{
+                        padding: '6px 14px',
+                        borderRadius: 999,
+                        fontSize: 11,
+                        opacity: queueBusy ? 0.55 : 1
+                      }}
+                    >
+                      {quickMatchStatus?.inQueue ? 'لغو نبردِ سریع' : 'نبردِ سریع (۲-۴ نفره)'}
+                    </button>
+                  )}
+                  {onToggleRankedQueue && (
+                    <button
+                      type="button"
+                      data-testid="ranked-solo-queue-btn"
+                      disabled={queueBusy || Boolean(league && league.queueBanRemainingSeconds > 0)}
+                      onClick={onToggleRankedQueue}
+                      className={queueStatus?.inQueue ? 'btn-crimson' : 'cta-luminous'}
+                      style={{
+                        padding: '6px 14px',
+                        borderRadius: 999,
+                        fontSize: 11,
+                        opacity: queueBusy || (league && league.queueBanRemainingSeconds > 0) ? 0.55 : 1
+                      }}
+                    >
+                      {queueBusy
+                        ? 'در حال اتصال...'
+                        : queueStatus?.inQueue
+                        ? 'لغو صف لیگ'
+                        : 'صف لیگِ شاهنشاهی'}
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </div>

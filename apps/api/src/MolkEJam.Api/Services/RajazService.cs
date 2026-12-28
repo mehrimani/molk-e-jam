@@ -49,37 +49,10 @@ public sealed record RajazBroadcastDto(
     DateTime SentAtUtc
 );
 
-public sealed class RajazRateLimiter(TimeProvider timeProvider)
-{
-    public static readonly TimeSpan Cooldown = TimeSpan.FromSeconds(2);
-    private readonly ConcurrentDictionary<string, DateTimeOffset> _lastSentByUser = new(StringComparer.Ordinal);
-    private readonly object _gate = new();
-
-    public bool TryAcquire(string userId, out TimeSpan retryAfter)
-    {
-        var now = timeProvider.GetUtcNow();
-        lock (_gate)
-        {
-            if (_lastSentByUser.TryGetValue(userId, out var lastSent))
-            {
-                var elapsed = now - lastSent;
-                if (elapsed < Cooldown)
-                {
-                    retryAfter = Cooldown - elapsed;
-                    return false;
-                }
-            }
-
-            _lastSentByUser[userId] = now;
-            retryAfter = TimeSpan.Zero;
-            return true;
-        }
-    }
-}
-
-public sealed class RajazService(AppDbContext db, TimeProvider timeProvider, RajazRateLimiter rateLimiter)
+public sealed class RajazService(AppDbContext db, TimeProvider timeProvider, IRateLimitStore rateLimitStore)
 {
     public const int MaxPinnedVerses = 3;
+    public static readonly TimeSpan Cooldown = TimeSpan.FromSeconds(2);
 
     private static readonly Dictionary<string, RajazEmojiDef> EmojiById =
         GameDataLoader.Rajaz.Emojis.ToDictionary(e => e.Id, StringComparer.Ordinal);
@@ -166,7 +139,12 @@ public sealed class RajazService(AppDbContext db, TimeProvider timeProvider, Raj
             new UpdateRajazPinsResponse(normalized));
     }
 
-    public RajazBroadcastDto CreateValidatedBroadcast(string roomCode, RoomMember sender, string kind, string itemId)
+    public async Task<RajazBroadcastDto> CreateValidatedBroadcastAsync(
+        string roomCode,
+        RoomMember sender,
+        string kind,
+        string itemId,
+        CancellationToken ct = default)
     {
         var normalizedKind = kind?.Trim().ToLowerInvariant();
         var normalizedItemId = itemId?.Trim();
@@ -203,7 +181,8 @@ public sealed class RajazService(AppDbContext db, TimeProvider timeProvider, Raj
         }
 
         var rateKey = sender.UserId ?? sender.PlayerId;
-        if (!rateLimiter.TryAcquire(rateKey, out _))
+        var decision = await rateLimitStore.TryAcquireAsync($"rajaz:{rateKey}", limit: 1, window: Cooldown, ct);
+        if (!decision.Allowed)
             throw new HubException("محدودیت ضداسپم فعال است؛ لطفاً ۲ ثانیه پیش از ارسال رجزخوانی بعدی صبر کنید.");
 
         return new RajazBroadcastDto(

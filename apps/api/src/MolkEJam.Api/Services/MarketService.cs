@@ -153,7 +153,8 @@ public sealed class MarketService(
     TimeProvider timeProvider,
     IPaymentGateway paymentGateway,
     IWalletLedgerService walletLedger,
-    ITreasuryService treasuryService) : IMarketService
+    ITreasuryService treasuryService,
+    ISeasonService seasonService) : IMarketService
 {
     public async Task<MarketOverviewDto?> GetMarketAsync(string userId, CancellationToken ct = default)
     {
@@ -233,9 +234,10 @@ public sealed class MarketService(
             ))
             .ToList();
 
-        var ownsRoyalPass = await db.PaymentReceipts
+        var activeSeason = await seasonService.EnsureActiveSeasonAsync(ct);
+        var ownsRoyalPass = await db.PlayerSeasonProgress
             .AsNoTracking()
-            .AnyAsync(r => r.UserId == userId && r.SkuId == MarketCatalog.RoyalPass.SkuId && r.Status == "verified", ct);
+            .AnyAsync(p => p.UserId == userId && p.SeasonId == activeSeason.Id && p.RoyalPassUnlocked, ct);
 
         var royalPass = new MarketRoyalPassDto(
             SkuId: MarketCatalog.RoyalPass.SkuId,
@@ -606,6 +608,11 @@ public sealed class MarketService(
                 return await BuildReplayResponseAsync(raced, userId, ct);
             }
             throw;
+        }
+
+        if (royalPassUnlocked)
+        {
+            await seasonService.UnlockRoyalPassFromIapAsync(userId, externalReceiptId, ct);
         }
 
         WalletSnapshotDto? wallet;

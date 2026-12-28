@@ -582,18 +582,19 @@ public static class GameEngine
                 var disc = state.Mode == "advanced" && player.TokenId == "kaveh" && player.PowerReady ? 25 : 0;
                 var cost = Math.Max(10, tile.BuildCost.Value - disc);
                 if (player.Money < cost) return false;
+                if (prop.Level < 4 && state.BankCaravanserais <= 0) return false;
+                if (prop.Level >= 4 && state.BankFortresses <= 0) return false;
+
                 player.Money -= cost;
                 if (disc > 0) player.PowerReady = false;
 
                 if (prop.Level < 4)
                 {
-                    if (state.BankCaravanserais <= 0) return false;
                     prop.Level++;
                     state.BankCaravanserais--;
                 }
                 else
                 {
-                    if (state.BankFortresses <= 0) return false;
                     prop.Level = 5;
                     state.BankCaravanserais += 4;
                     state.BankFortresses--;
@@ -644,6 +645,9 @@ public static class GameEngine
 
                 var offerTileIds = intent.OfferTileIds ?? [];
                 var requestTileIds = intent.RequestTileIds ?? [];
+                if (offerTileIds.Distinct().Count() != offerTileIds.Count ||
+                    requestTileIds.Distinct().Count() != requestTileIds.Count)
+                    return false;
 
                 foreach (var tileId in offerTileIds)
                 {
@@ -665,13 +669,21 @@ public static class GameEngine
                         return false;
 
                     // Anti-kingmaking: in ranked debt phase, cannot transfer property below its board base price
-                    if (state.Phase == "debt" && offerTileIds.Count > 0)
+                    // or dump net cash when offering no tiles
+                    if (state.Phase == "debt")
                     {
-                        var offerTilesBasePrice = offerTileIds.Sum(id => GameDataLoader.Tiles[id].Price ?? 0);
-                        var requestTilesBasePrice = requestTileIds.Sum(id => GameDataLoader.Tiles[id].Price ?? 0);
-                        var netValueReceived = requestMoney + requestTilesBasePrice - offerMoney;
-                        if (netValueReceived < offerTilesBasePrice)
+                        if (offerTileIds.Count > 0)
+                        {
+                            var offerTilesBasePrice = offerTileIds.Sum(id => GameDataLoader.Tiles[id].Price ?? 0);
+                            var requestTilesBasePrice = requestTileIds.Sum(id => GameDataLoader.Tiles[id].Price ?? 0);
+                            var netValueReceived = requestMoney + requestTilesBasePrice - offerMoney;
+                            if (netValueReceived < offerTilesBasePrice)
+                                return false;
+                        }
+                        else if (offerMoney > requestMoney)
+                        {
                             return false;
+                        }
                     }
 
                     state.TradeProposalsThisTurn[proposalKey] = proposalsSoFar + 1;

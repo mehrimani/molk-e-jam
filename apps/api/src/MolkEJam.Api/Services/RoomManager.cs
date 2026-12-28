@@ -120,6 +120,52 @@ public sealed class RoomManager(IServiceScopeFactory scopeFactory, TimeProvider 
         return room;
     }
 
+    public GameRoom CreateQuickMatchRoom(IReadOnlyList<(string UserId, string DisplayName, string TokenId)> players)
+    {
+        if (players.Count < 2 || players.Count > 4)
+            throw new ArgumentException("نبردِ سریع بین ۲ تا ۴ پهلوان برگزار می‌شود.");
+
+        var code = GenerateCode();
+        var room = new GameRoom
+        {
+            MatchId = Guid.NewGuid(),
+            RoomCode = code,
+            HostName = players[0].DisplayName,
+            Mode = "advanced",
+            IsPublic = true,
+            IsRanked = false,
+            Started = true
+        };
+
+        var usedTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (var i = 0; i < players.Count; i++)
+        {
+            var (userId, displayName, requestedToken) = players[i];
+            var chosenToken = !string.IsNullOrWhiteSpace(requestedToken) &&
+                              GameDataLoader.Tokens.Any(t => t.Id == requestedToken) &&
+                              usedTokens.Add(requestedToken)
+                ? requestedToken
+                : GameDataLoader.Tokens.First(t => usedTokens.Add(t.Id)).Id;
+
+            room.Members.Add(new RoomMember
+            {
+                PlayerId = $"p{i + 1}",
+                UserId = userId,
+                Name = displayName,
+                TokenId = chosenToken,
+                Cosmetics = ResolvePublicCosmeticsSync(userId, chosenToken),
+                IsAI = false
+            });
+        }
+
+        var setups = room.Members.Select(m => new PlayerSetupInput(m.PlayerId, m.Name, m.TokenId, IsAI: false, Cosmetics: m.Cosmetics)).ToList();
+        room.State = GameEngine.CreateGame(setups, "advanced");
+
+        _rooms[code] = room;
+        _ = PersistRoomAsync(room);
+        return room;
+    }
+
     public async Task<GameRoom> CreateCampaignRoomAsync(int chapter, string userId, string playerName, string tokenId)
     {
         var code = GenerateCode();
@@ -201,12 +247,17 @@ public sealed class RoomManager(IServiceScopeFactory scopeFactory, TimeProvider 
 
         foreach (var player in state.Players)
         {
+            var cosmetics = player.IsAI
+                ? new PlayerCosmeticLoadout { TokenMotif = player.TokenId }
+                : ResolvePublicCosmeticsSync(userId, player.TokenId);
+            player.Cosmetics = cosmetics;
             room.Members.Add(new RoomMember
             {
                 PlayerId = player.Id,
                 UserId = player.IsAI ? null : userId,
                 Name = player.Name,
                 TokenId = player.TokenId,
+                Cosmetics = cosmetics,
                 IsAI = player.IsAI
             });
         }
@@ -272,18 +323,26 @@ public sealed class RoomManager(IServiceScopeFactory scopeFactory, TimeProvider 
         }
     }
 
-    public (GameRoom? Room, RoomMember? Member) MarkDisconnected(string connectionId)
+    public async Task<(GameRoom? Room, RoomMember? Member)> MarkDisconnectedAsync(string connectionId, CancellationToken ct = default)
     {
         foreach (var room in _rooms.Values)
         {
-            var member = room.Members.FirstOrDefault(m => m.ConnectionId == connectionId);
-            if (member is not null)
+            await room.Gate.WaitAsync(ct);
+            try
             {
-                member.ConnectionId = null;
-                member.DisconnectedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
-                var statePlayer = room.State?.Players.FirstOrDefault(p => p.Id == member.PlayerId);
-                if (statePlayer is not null) statePlayer.Connected = false;
-                return (room, member);
+                var member = room.Members.FirstOrDefault(m => m.ConnectionId == connectionId);
+                if (member is not null)
+                {
+                    member.ConnectionId = null;
+                    member.DisconnectedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
+                    var statePlayer = room.State?.Players.FirstOrDefault(p => p.Id == member.PlayerId);
+                    if (statePlayer is not null) statePlayer.Connected = false;
+                    return (room, member);
+                }
+            }
+            finally
+            {
+                room.Gate.Release();
             }
         }
         return (null, null);
@@ -406,7 +465,7 @@ public sealed class DisconnectBotMonitor(
                     if (changed)
                     {
                         await roomManager.PersistRoomAsync(room);
-                        await hubContext.Clients.Group(room.RoomCode).SendAsync("StateUpdated", room.State, stoppingToken);
+                        await GameStateProjection.BroadcastStateAsync(hubContext.Clients, room, stoppingToken);
                         spectatorBroadcast.ScheduleSpectatorState(room, room.State);
 
                         if (room.State.Phase == "game_over")

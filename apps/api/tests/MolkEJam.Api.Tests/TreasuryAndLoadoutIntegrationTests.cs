@@ -67,13 +67,15 @@ public sealed class TreasuryAndLoadoutIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
         var treasury = await resp.Content.ReadFromJsonAsync<JsonElement>(JsonOpts);
 
-        Assert.Equal(80, treasury.GetProperty("totalCount").GetInt32());
+        var expectedCount = MolkEJam.Api.Services.TreasuryCatalog.All.Count;
+        Assert.True(expectedCount >= 80);
+        Assert.Equal(expectedCount, treasury.GetProperty("totalCount").GetInt32());
         var items = treasury.GetProperty("items").EnumerateArray().ToList();
-        Assert.Equal(80, items.Count);
+        Assert.Equal(expectedCount, items.Count);
 
         // Distinct IDs across expected categories
         var ids = items.Select(i => i.GetProperty("id").GetString()!).ToHashSet(StringComparer.Ordinal);
-        Assert.Equal(80, ids.Count);
+        Assert.Equal(expectedCount, ids.Count);
 
         var categories = items.Select(i => i.GetProperty("category").GetString()!).ToHashSet(StringComparer.Ordinal);
         Assert.Contains("board_theme", categories);

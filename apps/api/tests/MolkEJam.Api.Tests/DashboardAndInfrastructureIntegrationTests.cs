@@ -170,6 +170,7 @@ public sealed class DashboardAndInfrastructureIntegrationTests
         await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Production");
+            builder.UseSetting("Jwt:SigningKey", "Test-Production-Signing-Key-With-At-Least-32-Characters-2026!");
             builder.UseSetting("Database:Provider", explicitProvider);
             builder.UseSetting("Database:AutoMigrateOnStartup", "false");
             builder.UseSetting("ConnectionStrings:Default", connectionString);

@@ -169,4 +169,98 @@ public sealed class RankedAntiKingmakingTests
             }));
         }
     }
+
+    [Fact]
+    public void Trade_RejectsDuplicateTileIds_InOfferOrRequest()
+    {
+        var state = CreateTwoOrThreePlayerGame(isRanked: true);
+        state.Phase = "post_action";
+        state.Properties[1].OwnerId = "p1";
+        state.Properties[3].OwnerId = "p2";
+
+        var dupOffer = GameEngine.Dispatch(state, new PlayerIntentDto
+        {
+            Type = "TRADE",
+            ToId = "p2",
+            OfferMoney = 0,
+            RequestMoney = 0,
+            OfferTileIds = [1, 1],
+            RequestTileIds = []
+        });
+        Assert.False(dupOffer);
+
+        var dupRequest = GameEngine.Dispatch(state, new PlayerIntentDto
+        {
+            Type = "TRADE",
+            ToId = "p2",
+            OfferMoney = 0,
+            RequestMoney = 0,
+            OfferTileIds = [],
+            RequestTileIds = [3, 3]
+        });
+        Assert.False(dupRequest);
+    }
+
+    [Fact]
+    public void RankedMode_BlocksCashOnlyKingmakingDuringDebtPhase()
+    {
+        var state = CreateTwoOrThreePlayerGame(isRanked: true);
+        state.Players[0].Money = 200;
+        state.Players[1].Money = 500;
+        state.Phase = "debt";
+        state.PendingDebt = new PendingDebtState
+        {
+            DebtorId = "p1",
+            CreditorId = "p3",
+            Amount = 400,
+            Reason = "راهداری"
+        };
+
+        var cashDump = GameEngine.Dispatch(state, new PlayerIntentDto
+        {
+            Type = "TRADE",
+            ToId = "p2",
+            OfferMoney = 150,
+            RequestMoney = 0,
+            OfferTileIds = [],
+            RequestTileIds = []
+        });
+
+        Assert.False(cashDump);
+        Assert.Equal(200, state.Players[0].Money);
+        Assert.Equal(500, state.Players[1].Money);
+    }
+
+    [Fact]
+    public void Build_DoesNotDeductMoneyOrConsumePower_WhenBankStockIsEmpty()
+    {
+        var setups = new List<PlayerSetupInput>
+        {
+            new("p1", "کاوه", "kaveh"),
+            new("p2", "رستم", "gorz")
+        };
+        var state = GameEngine.CreateGame(setups, "advanced");
+        state.Phase = "post_action";
+        // Give p1 monopoly on brown group (tiles 1 and 3)
+        state.Properties[1].OwnerId = "p1";
+        state.Properties[3].OwnerId = "p1";
+        state.Players[0].Money = 500;
+        state.Players[0].PowerReady = true;
+
+        // 1. Empty BankCaravanserais
+        state.BankCaravanserais = 0;
+        var builtCaravanserai = GameEngine.Dispatch(state, new PlayerIntentDto { Type = "BUILD", TileId = 1 });
+        Assert.False(builtCaravanserai);
+        Assert.Equal(500, state.Players[0].Money);
+        Assert.True(state.Players[0].PowerReady);
+
+        // 2. Empty BankFortresses (tiles at level 4)
+        state.Properties[1].Level = 4;
+        state.Properties[3].Level = 4;
+        state.BankFortresses = 0;
+        var builtFortress = GameEngine.Dispatch(state, new PlayerIntentDto { Type = "BUILD", TileId = 1 });
+        Assert.False(builtFortress);
+        Assert.Equal(500, state.Players[0].Money);
+        Assert.True(state.Players[0].PowerReady);
+    }
 }

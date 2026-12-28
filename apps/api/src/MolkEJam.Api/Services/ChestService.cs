@@ -175,7 +175,8 @@ public static class RoyalChestCatalog
 public sealed class ChestService(
     AppDbContext db,
     TimeProvider timeProvider,
-    IWalletLedgerService walletLedger) : IChestService
+    IWalletLedgerService walletLedger,
+    INotificationService notificationService) : IChestService
 {
     public async Task<ChestOverviewDto> GetOverviewAsync(string userId, CancellationToken ct = default)
     {
@@ -187,18 +188,29 @@ public sealed class ChestService(
             .OrderBy(c => c.SlotIndex)
             .ToListAsync(ct);
 
-        var updatedAny = false;
+        var newlyReady = new List<PlayerChestEntity>();
         foreach (var chest in activeChests)
         {
             if (chest.Status == "unlocking" && chest.UnlocksAtUtc.HasValue && now >= chest.UnlocksAtUtc.Value)
             {
                 chest.Status = "ready";
-                updatedAny = true;
+                newlyReady.Add(chest);
             }
         }
-        if (updatedAny)
+        if (newlyReady.Count > 0)
         {
             await db.SaveChangesAsync(ct);
+            foreach (var chest in newlyReady)
+            {
+                var spec = RoyalChestCatalog.GetTierSpec(chest.Tier);
+                await notificationService.SendAsync(
+                    userId,
+                    "chest_ready",
+                    "صندوقِ گنج‌نامه آمادهٔ گشودن است!",
+                    $"{spec.NameFa} شما آماده شد؛ برای دریافت زرِ خزانه و قلم تزئینی آن را بگشایید.",
+                    System.Text.Json.JsonSerializer.Serialize(new { chestId = chest.Id, tier = chest.Tier }),
+                    ct);
+            }
         }
 
         return BuildOverview(now, freeState, activeChests);
@@ -364,6 +376,15 @@ public sealed class ChestService(
         chest.SpeedupUsed = true;
         chest.Status = "ready";
         await db.SaveChangesAsync(ct);
+
+        var spec = RoyalChestCatalog.GetTierSpec(chest.Tier);
+        await notificationService.SendAsync(
+            userId,
+            "chest_ready",
+            "صندوقِ گنج‌نامه آمادهٔ گشودن است!",
+            $"{spec.NameFa} شما با تسریع آماده شد؛ هم‌اکنون می‌توانید آن را بگشایید.",
+            System.Text.Json.JsonSerializer.Serialize(new { chestId = chest.Id, tier = chest.Tier }),
+            ct);
 
         var overview = await GetOverviewAsync(userId, ct);
         return Ok(new SpeedupChestResponseDto(MapChest(chest, now), gemCost, debit.Wallet, overview));
@@ -602,7 +623,7 @@ public sealed class ChestSettlementHook(IServiceScopeFactory scopeFactory) : IMa
 
     public async Task OnMatchSettledAsync(MatchSettlementContext context, CancellationToken ct = default)
     {
-        if (!context.Room.IsPublic || context.Summary.CyclesPlayed < MinimumValidCycles)
+        if (!MatchEligibility.IsEligibleForMetaProgression(context.Room) || context.Summary.CyclesPlayed < MatchEligibility.MinValidCycles)
             return;
 
         var winnerStanding = context.Summary.Standings

@@ -67,7 +67,9 @@ import {
   bindPresenceQueueEvents,
   createAuthenticatedPresenceHubConnection,
   ensurePresenceConnected,
+  joinQuickMatchQueue,
   joinRankedSoloQueue,
+  leaveQuickMatchQueue,
   leaveRankedSoloQueue,
   sendMatchInvite
 } from './services/presenceHubClient';
@@ -154,6 +156,7 @@ export const App: React.FC = () => {
   const [league, setLeague] = useState<LeagueStatusDto | null>(null);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntryDto[]>([]);
   const [queueStatus, setQueueStatus] = useState<RankedQueueStatusDto | null>(null);
+  const [quickMatchStatus, setQuickMatchStatus] = useState<RankedQueueStatusDto | null>(null);
   const [queueBusy, setQueueBusy] = useState(false);
   const [queueError, setQueueError] = useState<string | null>(null);
   const [matchedRoomCode, setMatchedRoomCode] = useState<string | null>(null);
@@ -316,6 +319,42 @@ export const App: React.FC = () => {
       presenceHubRef.current?.stop().catch(() => {});
     };
   }, []);
+
+  const handleToggleQuickMatchQueue = async () => {
+    setQueueBusy(true);
+    setQueueError(null);
+    try {
+      let conn = presenceHubRef.current;
+      if (!conn) {
+        conn = createAuthenticatedPresenceHubConnection();
+        bindPresenceQueueEvents(conn, {
+          onQueueStatusUpdated: (status) => setQueueStatus(status),
+          onQuickMatchQueueStatusUpdated: (status) => setQuickMatchStatus(status),
+          onMatchFound: (evt) => {
+            setQueueStatus(null);
+            setQuickMatchStatus(null);
+            setMatchedRoomCode(evt.roomCode);
+            setView('board');
+          }
+        });
+        presenceHubRef.current = conn;
+      }
+
+      if (quickMatchStatus?.inQueue) {
+        const next = await leaveQuickMatchQueue(conn);
+        setQuickMatchStatus(next);
+      } else {
+        setMatchedRoomCode(null);
+        const preferredToken = profile?.unlockedHeroIds?.[0] ?? 'rakhsh';
+        const next = await joinQuickMatchQueue(conn, preferredToken);
+        setQuickMatchStatus(next);
+      }
+    } catch (err) {
+      setQueueError(err instanceof Error ? err.message : 'خطا در اتصال به صف نبردِ سریع');
+    } finally {
+      setQueueBusy(false);
+    }
+  };
 
   const handleToggleRankedQueue = async () => {
     setQueueBusy(true);
@@ -1028,6 +1067,8 @@ export const App: React.FC = () => {
             guestHeroNotice={guestHeroNotice}
             onDismissGuestHeroNotice={() => setGuestHeroNotice(null)}
             onToggleRankedQueue={handleToggleRankedQueue}
+            quickMatchStatus={quickMatchStatus}
+            onToggleQuickMatchQueue={handleToggleQuickMatchQueue}
             campaign={campaign}
             campaignLaunching={campaignLaunching}
             campaignError={campaignError}

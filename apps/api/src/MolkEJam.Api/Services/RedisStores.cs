@@ -160,6 +160,13 @@ return 1
             ? JsonSerializer.Deserialize<RankedQueueEntry>(existingRaw.ToString(), JsonOpts)
             : null;
 
+        if (existing is null || !string.Equals(existing.ConnectionId, connectionId, StringComparison.Ordinal))
+        {
+            // Stale connectionId mapping: remove only the stale ConnKey entry and preserve the active queue entry
+            await db.HashDeleteAsync(ConnKey, connectionId);
+            return null;
+        }
+
         var batch = db.CreateBatch();
         var t1 = batch.HashDeleteAsync(EntriesKey, userId);
         var t2 = batch.SortedSetRemoveAsync(OrderKey, userId);

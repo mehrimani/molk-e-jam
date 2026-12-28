@@ -38,11 +38,15 @@ public sealed class RankedMatchmakingService(
     TimeProvider timeProvider)
 {
     public const int RankedPlayersPerMatch = 4;
+    public const int QuickMatchMinPlayers = 2;
+    public const int QuickMatchMaxPlayers = 4;
     public const int BaseMmrSpread = 150;
     public const int MmrSpreadExpansionStep = 100;
     public const int MmrExpansionIntervalSeconds = 15;
 
     private readonly SemaphoreSlim _matchGate = new(1, 1);
+    private readonly SemaphoreSlim _quickGate = new(1, 1);
+    private readonly List<RankedQueueEntry> _quickQueue = [];
 
     public static int ComputeAllowedMmrSpread(double waitedSeconds)
     {
@@ -72,9 +76,11 @@ public sealed class RankedMatchmakingService(
             throw new HubException($"به دلیل ترک بازی در لیگِ شاهنشاهی، تا {mins} دقیقهٔ دیگر امکان ورود به صف وجود ندارد.");
         }
 
-        var chosenToken = !string.IsNullOrWhiteSpace(tokenId) && GameDataLoader.Tokens.Any(t => t.Id == tokenId)
-            ? tokenId
-            : "rakhsh";
+        var heroAccess = HeroAccessPolicy.Resolve(profile, tokenId, takenTokens: null, allowGuestFallback: false);
+        if (!heroAccess.Allowed)
+            throw new HubException(heroAccess.ErrorMessage ?? HeroAccessPolicy.HeroNotOwnedMessageFa);
+
+        var chosenToken = heroAccess.TokenId;
 
         var existing = await queueStore.GetAsync(userId, ct);
         var enqueuedAt = existing?.EnqueuedAtUtc ?? now;
@@ -108,8 +114,109 @@ public sealed class RankedMatchmakingService(
         return status;
     }
 
-    public Task HandleDisconnectAsync(string connectionId, CancellationToken ct = default) =>
-        queueStore.RemoveByConnectionIdAsync(connectionId, ct);
+    public async Task<RankedQueueStatusDto> JoinQuickMatchQueueAsync(
+        string userId,
+        string connectionId,
+        string? tokenId,
+        CancellationToken ct = default)
+    {
+        using var scope = scopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var profile = await db.PlayerProfiles.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == userId, ct)
+            ?? throw new HubException("پروفایل بازیکن پیدا نشد.");
+
+        var heroAccess = HeroAccessPolicy.Resolve(profile, tokenId, takenTokens: null, allowGuestFallback: false);
+        if (!heroAccess.Allowed)
+            throw new HubException(heroAccess.ErrorMessage ?? HeroAccessPolicy.HeroNotOwnedMessageFa);
+
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        List<RankedQueueEntry>? matchedGroup = null;
+        int queueSize;
+        DateTime? enqueuedAt = null;
+        bool inQueue;
+
+        await _quickGate.WaitAsync(ct);
+        try
+        {
+            _quickQueue.RemoveAll(e => string.Equals(e.UserId, userId, StringComparison.Ordinal));
+            var entry = new RankedQueueEntry(userId, profile.DisplayName, heroAccess.TokenId, profile.Mmr, connectionId, now);
+            _quickQueue.Add(entry);
+
+            if (_quickQueue.Count >= QuickMatchMinPlayers)
+            {
+                var takeCount = Math.Min(QuickMatchMaxPlayers, _quickQueue.Count);
+                matchedGroup = _quickQueue.Take(takeCount).ToList();
+                _quickQueue.RemoveRange(0, takeCount);
+            }
+
+            var still = _quickQueue.FirstOrDefault(e => string.Equals(e.UserId, userId, StringComparison.Ordinal));
+            inQueue = still is not null;
+            enqueuedAt = still?.EnqueuedAtUtc;
+            queueSize = _quickQueue.Count;
+        }
+        finally
+        {
+            _quickGate.Release();
+        }
+
+        if (matchedGroup is not null)
+        {
+            var room = roomManager.CreateQuickMatchRoom(
+                matchedGroup.Select(e => (e.UserId, e.DisplayName, e.TokenId)).ToList());
+
+            await turnTimers.ScheduleAndBroadcastAsync(room, ct);
+
+            var matchEvent = new MatchFoundEventDto(
+                RoomCode: room.RoomCode,
+                MatchId: room.MatchId,
+                Mode: room.Mode,
+                IsRanked: false,
+                Players: room.Members.Select(m => new MatchFoundPlayerDto(m.PlayerId, m.UserId!, m.Name, m.TokenId)).ToList()
+            );
+
+            foreach (var entry in matchedGroup)
+            {
+                await presenceHub.Clients.Client(entry.ConnectionId).SendAsync("MatchFound", matchEvent, ct);
+            }
+        }
+
+        var status = new RankedQueueStatusDto(inQueue, queueSize, profile.Mmr, 0, enqueuedAt);
+        await presenceHub.Clients.Client(connectionId).SendAsync("QuickMatchQueueStatusUpdated", status, ct);
+        return status;
+    }
+
+    public async Task<RankedQueueStatusDto> LeaveQuickMatchQueueAsync(string userId, string connectionId, CancellationToken ct = default)
+    {
+        int queueSize;
+        await _quickGate.WaitAsync(ct);
+        try
+        {
+            _quickQueue.RemoveAll(e => string.Equals(e.UserId, userId, StringComparison.Ordinal));
+            queueSize = _quickQueue.Count;
+        }
+        finally
+        {
+            _quickGate.Release();
+        }
+
+        var status = new RankedQueueStatusDto(false, queueSize, 0, 0, null);
+        await presenceHub.Clients.Client(connectionId).SendAsync("QuickMatchQueueStatusUpdated", status, ct);
+        return status;
+    }
+
+    public async Task HandleDisconnectAsync(string connectionId, CancellationToken ct = default)
+    {
+        await queueStore.RemoveByConnectionIdAsync(connectionId, ct);
+        await _quickGate.WaitAsync(ct);
+        try
+        {
+            _quickQueue.RemoveAll(e => string.Equals(e.ConnectionId, connectionId, StringComparison.Ordinal));
+        }
+        finally
+        {
+            _quickGate.Release();
+        }
+    }
 
     public async Task<int> TryFormMatchesAsync(CancellationToken ct = default)
     {

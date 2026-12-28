@@ -20,8 +20,12 @@ builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddMolkEJamPersistence(builder.Configuration);
 builder.Services.AddMolkEJamRealtimeStores(builder.Configuration);
-builder.Services.AddSingleton<IOtpProvider, DevConsoleOtpProvider>();
-builder.Services.AddSingleton<IOAuthTokenVerifier, DevOAuthTokenVerifier>();
+if (ProductionSecurityGuard.IsDevOrTest(builder.Environment))
+{
+    builder.Services.AddSingleton<IOtpProvider, DevConsoleOtpProvider>();
+    builder.Services.AddSingleton<IOAuthTokenVerifier, DevOAuthTokenVerifier>();
+    builder.Services.AddSingleton<IPaymentGateway, DevPaymentGateway>();
+}
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddSingleton<WalletConcurrencyGate>();
 builder.Services.AddScoped<IWalletLedgerService, WalletLedgerService>();
@@ -30,11 +34,9 @@ builder.Services.AddSingleton<IMatchSettlementHook, QuestsAndAchievementsSettlem
 builder.Services.AddScoped<IChestService, ChestService>();
 builder.Services.AddSingleton<IMatchSettlementHook, ChestSettlementHook>();
 builder.Services.AddScoped<ITreasuryService, TreasuryService>();
-builder.Services.AddSingleton<IPaymentGateway, DevPaymentGateway>();
 builder.Services.AddScoped<IMarketService, MarketService>();
 builder.Services.AddScoped<CampaignService>();
 builder.Services.AddSingleton<IMatchSettlementHook, CampaignSettlementHook>();
-builder.Services.AddSingleton<RajazRateLimiter>();
 builder.Services.AddScoped<RajazService>();
 builder.Services.AddScoped<LiveEventService>();
 builder.Services.AddSingleton<IMatchSettlementHook, LiveEventSettlementHook>();
@@ -93,6 +95,13 @@ builder.Services.AddCors(opt =>
 
 var app = builder.Build();
 
+ProductionSecurityGuard.ValidateOrThrow(
+    app.Environment,
+    jwtOptions,
+    app.Services.GetService<IOtpProvider>(),
+    app.Services.GetService<IOAuthTokenVerifier>(),
+    app.Services.GetService<IPaymentGateway>());
+
 if (app.Configuration.GetValue("Database:AutoMigrateOnStartup", true))
 {
     using var scope = app.Services.CreateScope();
@@ -149,7 +158,8 @@ app.MapPost("/api/auth/refresh", async (RefreshTokenRequest req, AuthService aut
 
 app.MapPost("/api/auth/otp/request", async (OtpRequestDto req, AuthService auth, CancellationToken ct) =>
 {
-    var (ok, error) = await auth.RequestOtpAsync(req.PhoneNumber, ct);
+    var (ok, error, rateLimited) = await auth.RequestOtpAsync(req.PhoneNumber, ct);
+    if (rateLimited) return Results.Json(new { error }, statusCode: StatusCodes.Status429TooManyRequests);
     return ok ? Results.Ok(new { sent = true }) : Results.BadRequest(new { error });
 });
 
@@ -160,6 +170,7 @@ app.MapPost("/api/auth/otp/verify", async (OtpVerifyDto req, ClaimsPrincipal use
     return result.Error switch
     {
         AuthUpgradeError.None => Results.Ok(result.Auth),
+        AuthUpgradeError.RateLimited => Results.Json(new { error = result.ErrorMessage }, statusCode: StatusCodes.Status429TooManyRequests),
         AuthUpgradeError.Conflict => Results.Conflict(new { error = result.ErrorMessage }),
         AuthUpgradeError.NotFound => Results.NotFound(new { error = result.ErrorMessage }),
         _ => Results.BadRequest(new { error = result.ErrorMessage })
@@ -303,6 +314,7 @@ app.MapPost("/api/campaign/{chapter:int}/start", async (int chapter, StartCampai
     {
         CampaignStartError.None => Results.Ok(result.Response),
         CampaignStartError.ChapterLocked => Results.Json(new { error = result.ErrorMessage, code = "chapter_locked" }, statusCode: StatusCodes.Status403Forbidden),
+        CampaignStartError.HeroNotOwned => Results.Json(new { error = result.ErrorMessage, code = "hero_not_owned" }, statusCode: StatusCodes.Status403Forbidden),
         CampaignStartError.UserNotFound => Results.NotFound(new { error = result.ErrorMessage, code = "user_not_found" }),
         _ => Results.BadRequest(new { error = result.ErrorMessage, code = "invalid_chapter" })
     };
@@ -425,8 +437,11 @@ app.MapPost("/api/chests/{id}/speedup", async (string id, ClaimsPrincipal user, 
     return MapChestActionResult(result);
 }).RequireAuthorization();
 
-app.MapGet("/api/leaderboard", async (int? limit, RankedLeagueService rankedLeague, CancellationToken ct) =>
-    Results.Ok(await rankedLeague.GetLeaderboardAsync(limit ?? 50, ct)));
+app.MapGet("/api/leaderboard", async (int? limit, string? scope, ClaimsPrincipal user, RankedLeagueService rankedLeague, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    return Results.Ok(await rankedLeague.GetLeaderboardAsync(limit ?? 50, scope ?? "global", userId, ct));
+});
 
 app.MapGet("/api/league/me", async (ClaimsPrincipal user, RankedLeagueService rankedLeague, CancellationToken ct) =>
 {
@@ -607,6 +622,7 @@ static IResult MapLiveEventActionResult<T>(LiveEventActionResult<T> result) =>
         LiveEventActionError.None => Results.Ok(result.Value),
         LiveEventActionError.NotFound or LiveEventActionError.UserNotFound => Results.NotFound(new { error = result.ErrorMessage }),
         LiveEventActionError.Inactive => Results.Conflict(new { error = result.ErrorMessage }),
+        LiveEventActionError.HeroNotOwned => Results.Json(new { error = result.ErrorMessage, code = "hero_not_owned" }, statusCode: StatusCodes.Status403Forbidden),
         _ => Results.BadRequest(new { error = result.ErrorMessage })
     };
 

@@ -68,7 +68,7 @@ public sealed class DashboardService(
             ?? new WalletSnapshotDto(userId, profile.TreasuryGold, profile.FarrahGems, 0, timeProvider.GetUtcNow().UtcDateTime);
 
         var league = await rankedLeague.GetLeagueMeAsync(userId, ct);
-        var leaderboard = await rankedLeague.GetLeaderboardAsync(DefaultLeaderboardTopCount, ct);
+        var leaderboard = await rankedLeague.GetLeaderboardAsync(DefaultLeaderboardTopCount, "global", userId, ct);
         var season = await seasonService.GetCurrentSeasonAsync(userId, ct);
         var dailyQuests = await questsAndAchievements.GetDailyQuestsAsync(userId, ct);
 

@@ -99,6 +99,10 @@ public interface ISeasonService
     Task<SeasonActionResult<UnlockRoyalPassResponse>> UnlockRoyalPassAsync(
         string userId,
         CancellationToken ct = default);
+    Task<bool> UnlockRoyalPassFromIapAsync(
+        string userId,
+        string externalReceiptId,
+        CancellationToken ct = default);
 }
 
 public sealed class SeasonService(
@@ -373,8 +377,8 @@ public sealed class SeasonService(
 
     public async Task RecordMatchSeasonXpAsync(MatchSettlementContext context, CancellationToken ct = default)
     {
-        // Anti-farming rule: strictly valid public online matches with Cycle >= 4
-        if (!context.Room.IsPublic || context.Summary.CyclesPlayed < MinimumValidCycle)
+        // Anti-farming rule: only eligible matches (Public, Ranked, Campaign, Live Event) with Cycle >= 4
+        if (!MatchEligibility.IsEligibleForMetaProgression(context.Room) || context.Summary.CyclesPlayed < MatchEligibility.MinValidCycles)
             return;
 
         var season = await EnsureActiveSeasonAsync(ct);
@@ -580,6 +584,26 @@ public sealed class SeasonService(
             GemsSpent: season.RoyalPassGemCost,
             Wallet: debit.Wallet,
             Season: MapOverview(season, trackedProgress, now)));
+    }
+
+    public async Task<bool> UnlockRoyalPassFromIapAsync(
+        string userId,
+        string externalReceiptId,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(userId)) return false;
+        var profile = await db.PlayerProfiles.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == userId, ct);
+        if (profile is null) return false;
+
+        var season = await EnsureActiveSeasonAsync(ct);
+        var progress = await EnsurePlayerProgressAsync(userId, season, profile.Mmr, ct);
+        if (progress.RoyalPassUnlocked)
+            return true;
+
+        progress.RoyalPassUnlocked = true;
+        progress.UpdatedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
+        await db.SaveChangesAsync(ct);
+        return true;
     }
 
     private async Task<PlayerSeasonProgressEntity> EnsurePlayerProgressAsync(

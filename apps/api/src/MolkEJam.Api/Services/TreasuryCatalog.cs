@@ -190,6 +190,8 @@ public static class TreasuryCatalog
             "نقش برجستهٔ نوروز در تخت جمشید", "token_derafsh", "#f59e0b"),
         new("crest_nowruz_coin", "سکهٔ یادبودِ نوروز", TreasuryCategories.RelicCrest, "یادگار", "common",
             "سکهٔ تشریفاتی آغاز چرخهٔ بهاری", "token_jam", "#f4c85b"),
+        new("event_damavand_crest", "تاجِ فاتحِ دیوِ سپید", TreasuryCategories.RelicCrest, "یادگار", "legendary",
+            "نشان افتخار رویداد حماسی شبِ دیوِ سپید و قلهٔ دماوند", "tile_37_damavand", "#facc15"),
 
         // ================= 6. RAJAZ PACKS (8) — Shahnameh Battle Verse Packs =================
         new("rajaz_pack_classic", "بستهٔ رجزِ پهلوانیِ پایه", TreasuryCategories.RajazPack, "بسته رجزخوانی", "common",

@@ -54,7 +54,8 @@ public sealed class MatchSettlementService(
     IServiceScopeFactory scopeFactory,
     IHubContext<GameHub> hubContext,
     TimeProvider timeProvider,
-    IEnumerable<IMatchSettlementHook> hooks) : IMatchSettlementService
+    IEnumerable<IMatchSettlementHook> hooks,
+    ILogger<MatchSettlementService> logger) : IMatchSettlementService
 {
     public async Task<MatchSummaryDto?> SettleIfGameOverAsync(GameRoom room, CancellationToken ct = default)
     {
@@ -109,7 +110,14 @@ public sealed class MatchSettlementService(
         var context = new MatchSettlementContext(room.MatchId, room, summary);
         foreach (var hook in hooks)
         {
-            await hook.OnMatchSettledAsync(context, ct);
+            try
+            {
+                await hook.OnMatchSettledAsync(context, ct);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Settlement hook {HookType} failed for match {MatchId}", hook.GetType().Name, room.MatchId);
+            }
         }
 
         await hubContext.Clients.Group(room.RoomCode).SendAsync("MatchSummaryReady", summary, ct);

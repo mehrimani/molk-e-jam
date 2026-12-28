@@ -13,9 +13,11 @@ namespace MolkEJam.Api.Services;
 
 public sealed class JwtOptions
 {
+    public const string DefaultDevSigningKey = "MolkEJam-Dev-SigningKey-ChangeInProduction-2026-Shahnameh!";
+
     public string Issuer { get; set; } = "MolkEJam.Api";
     public string Audience { get; set; } = "MolkEJam.Clients";
-    public string SigningKey { get; set; } = "MolkEJam-Dev-SigningKey-ChangeInProduction-2026-Shahnameh!";
+    public string SigningKey { get; set; } = DefaultDevSigningKey;
     public int AccessTokenMinutes { get; set; } = 15;
     public int RefreshTokenDays { get; set; } = 30;
 }
@@ -32,7 +34,8 @@ public enum AuthUpgradeError
     None,
     InvalidInput,
     NotFound,
-    Conflict
+    Conflict,
+    RateLimited
 }
 
 public sealed record AuthUpgradeResult(
@@ -91,7 +94,8 @@ public sealed class AuthService(
     JwtOptions jwtOptions,
     TimeProvider timeProvider,
     IOtpProvider otpProvider,
-    IOAuthTokenVerifier oauthVerifier)
+    IOAuthTokenVerifier oauthVerifier,
+    IRateLimitStore rateLimitStore)
 {
     public async Task<AuthTokenResponse> GuestLoginAsync(GuestLoginRequest request, CancellationToken ct = default)
     {
@@ -245,11 +249,15 @@ public sealed class AuthService(
         return new StarterSelectionResult(StarterSelectionError.None, null, MapProfile(user, user.Profile));
     }
 
-    public async Task<(bool Ok, string? Error)> RequestOtpAsync(string phoneNumber, CancellationToken ct = default)
+    public async Task<(bool Ok, string? Error, bool RateLimited)> RequestOtpAsync(string phoneNumber, CancellationToken ct = default)
     {
         var normalized = NormalizePhone(phoneNumber);
         if (normalized is null)
-            return (false, "شماره موبایل نامعتبر است.");
+            return (false, "شماره موبایل نامعتبر است.", false);
+
+        var rateDecision = await rateLimitStore.TryAcquireAsync($"otp:req:{normalized}", limit: 3, window: TimeSpan.FromMinutes(1), ct);
+        if (!rateDecision.Allowed)
+            return (false, "تعداد درخواست‌های کد تأیید بیش از حد مجاز است؛ لطفاً کمی صبر کنید.", true);
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var code = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
@@ -265,7 +273,7 @@ public sealed class AuthService(
         await db.SaveChangesAsync(ct);
 
         await otpProvider.SendOtpAsync(normalized, code, ct);
-        return (true, null);
+        return (true, null, false);
     }
 
     public async Task<AuthUpgradeResult> VerifyOtpAsync(
@@ -277,6 +285,10 @@ public sealed class AuthService(
         var normalized = NormalizePhone(phoneNumber);
         if (normalized is null || string.IsNullOrWhiteSpace(code))
             return new AuthUpgradeResult(AuthUpgradeError.InvalidInput, "شماره موبایل یا کد تأیید نامعتبر است.", null);
+
+        var rateDecision = await rateLimitStore.TryAcquireAsync($"otp:verify:{normalized}", limit: 5, window: TimeSpan.FromMinutes(5), ct);
+        if (!rateDecision.Allowed)
+            return new AuthUpgradeResult(AuthUpgradeError.RateLimited, "تعداد تلاش‌های بررسی کد تأیید بیش از حد مجاز است؛ لطفاً چند دقیقه صبر کنید.", null);
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var expectedHash = HashToken($"{normalized}:{code.Trim()}");

@@ -45,7 +45,8 @@ public enum CampaignStartError
     None,
     InvalidChapter,
     UserNotFound,
-    ChapterLocked
+    ChapterLocked,
+    HeroNotOwned
 }
 
 public sealed record CampaignStartResult(
@@ -150,7 +151,16 @@ public sealed class CampaignService(
             }
         }
 
-        var chosenToken = ResolveHeroToken(profile, tokenId);
+        var heroAccess = HeroAccessPolicy.Resolve(profile, tokenId, takenTokens: null, allowGuestFallback: false);
+        if (!heroAccess.Allowed)
+        {
+            return new CampaignStartResult(
+                CampaignStartError.HeroNotOwned,
+                heroAccess.ErrorMessage ?? HeroAccessPolicy.HeroNotOwnedMessageFa,
+                null);
+        }
+
+        var chosenToken = heroAccess.TokenId;
         var now = timeProvider.GetUtcNow().UtcDateTime;
 
         var progress = await db.CampaignProgress
@@ -183,7 +193,7 @@ public sealed class CampaignService(
             Chapter: chapter,
             Title: def.Title,
             ObjectiveTitle: def.ObjectiveTitle,
-            State: room.State!
+            State: GameStateProjection.ProjectForPlayer(room.State, "p1")!
         );
 
         return new CampaignStartResult(CampaignStartError.None, null, response);
@@ -246,7 +256,7 @@ public sealed class CampaignService(
         if (profile is not null)
         {
             profile.FarrahXp += def.RewardFarrahXp;
-            profile.Level = Math.Max(profile.Level, 1 + profile.FarrahXp / 500);
+            profile.Level = PlayerLevelCurve.ApplyMonotonic(profile.Level, profile.FarrahXp);
             profile.UpdatedAtUtc = now;
             await db.SaveChangesAsync(ct);
         }

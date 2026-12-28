@@ -20,6 +20,7 @@ export function createAuthenticatedPresenceHubConnection(hubUrl = '/hubs/presenc
 
 export interface PresenceQueueHandlers {
   onQueueStatusUpdated?: (status: RankedQueueStatusDto) => void;
+  onQuickMatchQueueStatusUpdated?: (status: RankedQueueStatusDto) => void;
   onMatchFound?: (evt: MatchFoundEventDto) => void;
   onNotificationReceived?: (evt: NotificationReceivedEventDto) => void;
   onMatchInviteReceived?: (evt: MatchInviteEventDto) => void;
@@ -29,6 +30,9 @@ export interface PresenceQueueHandlers {
 export function bindPresenceQueueEvents(connection: HubConnection, handlers: PresenceQueueHandlers): () => void {
   if (handlers.onQueueStatusUpdated) {
     connection.on('QueueStatusUpdated', handlers.onQueueStatusUpdated);
+  }
+  if (handlers.onQuickMatchQueueStatusUpdated) {
+    connection.on('QuickMatchQueueStatusUpdated', handlers.onQuickMatchQueueStatusUpdated);
   }
   if (handlers.onMatchFound) {
     connection.on('MatchFound', handlers.onMatchFound);
@@ -46,6 +50,9 @@ export function bindPresenceQueueEvents(connection: HubConnection, handlers: Pre
   return () => {
     if (handlers.onQueueStatusUpdated) {
       connection.off('QueueStatusUpdated', handlers.onQueueStatusUpdated);
+    }
+    if (handlers.onQuickMatchQueueStatusUpdated) {
+      connection.off('QuickMatchQueueStatusUpdated', handlers.onQuickMatchQueueStatusUpdated);
     }
     if (handlers.onMatchFound) {
       connection.off('MatchFound', handlers.onMatchFound);
@@ -79,6 +86,19 @@ export async function joinRankedSoloQueue(
 export async function leaveRankedSoloQueue(connection: HubConnection): Promise<RankedQueueStatusDto> {
   await ensurePresenceConnected(connection);
   return connection.invoke<RankedQueueStatusDto>('LeaveRankedQueue');
+}
+
+export async function joinQuickMatchQueue(
+  connection: HubConnection,
+  tokenId?: string
+): Promise<RankedQueueStatusDto> {
+  await ensurePresenceConnected(connection);
+  return connection.invoke<RankedQueueStatusDto>('JoinQuickMatchQueue', tokenId ?? null);
+}
+
+export async function leaveQuickMatchQueue(connection: HubConnection): Promise<RankedQueueStatusDto> {
+  await ensurePresenceConnected(connection);
+  return connection.invoke<RankedQueueStatusDto>('LeaveQuickMatchQueue');
 }
 
 export async function sendMatchInvite(

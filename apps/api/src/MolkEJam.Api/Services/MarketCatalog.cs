@@ -84,10 +84,14 @@ public static class MarketCatalog
             .Where(i => !i.IsDefault && (i.Rarity is "epic" or "legendary"))
             .ToList();
 
-    public static RealMoneySkuDefinition? FindRealMoneySku(string? skuId) =>
-        !string.IsNullOrWhiteSpace(skuId) && RealMoneyBySkuId.TryGetValue(skuId.Trim(), out var sku)
-            ? sku
-            : null;
+    public static RealMoneySkuDefinition? FindRealMoneySku(string? skuId)
+    {
+        if (string.IsNullOrWhiteSpace(skuId)) return null;
+        var trimmed = skuId.Trim();
+        if (string.Equals(trimmed, "royal_pass_current", StringComparison.OrdinalIgnoreCase))
+            return RoyalPass;
+        return RealMoneyBySkuId.TryGetValue(trimmed, out var sku) ? sku : null;
+    }
 
     public static bool IsHeroIdentifier(string? id)
     {

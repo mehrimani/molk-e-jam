@@ -80,7 +80,8 @@ public enum LiveEventActionError
     Inactive,
     UserNotFound,
     InvalidMilestone,
-    MilestoneLocked
+    MilestoneLocked,
+    HeroNotOwned
 }
 
 public sealed record LiveEventActionResult<T>(
@@ -250,7 +251,16 @@ public sealed class LiveEventService(
                 null);
         }
 
-        var chosenToken = ResolveHeroToken(profile, tokenId);
+        var heroAccess = HeroAccessPolicy.Resolve(profile, tokenId, takenTokens: null, allowGuestFallback: false);
+        if (!heroAccess.Allowed)
+        {
+            return new LiveEventActionResult<PlayLiveEventResponse>(
+                LiveEventActionError.HeroNotOwned,
+                heroAccess.ErrorMessage ?? HeroAccessPolicy.HeroNotOwnedMessageFa,
+                null);
+        }
+
+        var chosenToken = heroAccess.TokenId;
         var modifier = ParseModifier(ev);
 
         var room = await roomManager.CreateEventRoomAsync(ev.Id, modifier, userId, profile.DisplayName, chosenToken);
@@ -265,7 +275,7 @@ public sealed class LiveEventService(
                 EventId: ev.Id,
                 EventTitleFa: ev.TitleFa,
                 Modifier: modifier,
-                State: room.State!
+                State: GameStateProjection.ProjectForPlayer(room.State, "p1")!
             ));
     }
 
@@ -515,7 +525,8 @@ public sealed class LiveEventSettlementHook(IServiceScopeFactory scopeFactory) :
 {
     public async Task OnMatchSettledAsync(MatchSettlementContext context, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(context.Room.LiveEventId))
+        if (string.IsNullOrWhiteSpace(context.Room.LiveEventId) ||
+            !MatchEligibility.IsEligibleForMetaProgression(context.Room))
             return;
 
         using var scope = scopeFactory.CreateScope();

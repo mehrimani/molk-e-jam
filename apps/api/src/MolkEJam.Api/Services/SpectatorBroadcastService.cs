@@ -13,19 +13,8 @@ public sealed class SpectatorBroadcastService(
 
     public static string SpectatorGroup(string roomCode) => $"spectators:{roomCode.Trim().ToUpperInvariant()}";
 
-    public static GameState? RedactState(GameState? liveState)
-    {
-        if (liveState is null) return null;
-        var json = JsonSerializer.Serialize(liveState);
-        var clone = JsonSerializer.Deserialize<GameState>(json);
-        if (clone is null) return null;
-
-        // Redact hidden Jam-e-Jam PeekModal and upcoming deck order for spectators
-        clone.PeekModal = null;
-        clone.ChanceDeck = [];
-        clone.ChestDeck = [];
-        return clone;
-    }
+    public static GameState? RedactState(GameState? liveState) =>
+        GameStateProjection.ProjectForPublicOrSpectator(liveState);
 
     public void ScheduleSpectatorState(GameRoom room, GameState? liveState)
     {

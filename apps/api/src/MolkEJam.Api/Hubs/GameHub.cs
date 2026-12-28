@@ -32,12 +32,21 @@ public sealed class GameHub(
     public async Task<object> CreateRoom(string playerName, string tokenId, string mode = "advanced", bool isPublic = true)
     {
         var userId = GetAuthenticatedUserId();
-        var cosmetics = await treasury.GetPublicCosmeticsAsync(userId, tokenId, Context.ConnectionAborted);
-        var room = rooms.CreateRoom(playerName, tokenId, mode, isPublic, Context.ConnectionId, userId, cosmetics);
+        var profile = await db.PlayerProfiles
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p => p.UserId == userId, Context.ConnectionAborted);
+
+        var heroAccess = HeroAccessPolicy.Resolve(profile, tokenId, takenTokens: null, allowGuestFallback: false);
+        if (!heroAccess.Allowed)
+            throw new HubException(heroAccess.ErrorMessage ?? HeroAccessPolicy.HeroNotOwnedMessageFa);
+
+        var chosenToken = heroAccess.TokenId;
+        var cosmetics = await treasury.GetPublicCosmeticsAsync(userId, chosenToken, Context.ConnectionAborted);
+        var room = rooms.CreateRoom(playerName, chosenToken, mode, isPublic, Context.ConnectionId, userId, cosmetics);
         await Groups.AddToGroupAsync(Context.ConnectionId, room.RoomCode);
         var presence = await presenceStore.SetInMatchAsync(userId, room.RoomCode, Context.ConnectionAborted);
         await socialService.NotifyFriendsPresenceChangedAsync(presence, Context.ConnectionAborted);
-        return new { roomCode = room.RoomCode, playerId = "p1", members = room.Members };
+        return new { roomCode = room.RoomCode, playerId = "p1", tokenId = chosenToken, members = room.Members };
     }
 
     public async Task<object> JoinRoom(string roomCode, string playerName, string tokenId)
@@ -65,7 +74,7 @@ public sealed class GameHub(
                 await Groups.AddToGroupAsync(Context.ConnectionId, room.RoomCode);
                 if (room.State is not null)
                 {
-                    await Clients.Group(room.RoomCode).SendAsync("StateUpdated", room.State);
+                    await GameStateProjection.BroadcastStateAsync(Clients, room);
                     if (room.Started && room.State.Phase != "game_over")
                     {
                         if (TurnTimerPolicy.GetActingPlayerId(room.State) == existing.PlayerId && room.CurrentTurnTimer is null)
@@ -78,7 +87,7 @@ public sealed class GameHub(
                         }
                     }
                 }
-                return new { roomCode = room.RoomCode, matchId = room.MatchId, playerId = existing.PlayerId, reconnected = true, members = room.Members, state = room.State };
+                return new { roomCode = room.RoomCode, matchId = room.MatchId, playerId = existing.PlayerId, reconnected = true, members = room.Members, state = GameStateProjection.ProjectForPlayer(room.State, existing.PlayerId) };
             }
 
             if (room.Started || room.Members.Count >= 6)
@@ -92,39 +101,12 @@ public sealed class GameHub(
                 .AsNoTracking()
                 .FirstOrDefaultAsync(p => p.UserId == userId);
 
-            var canonicalRequested = GameDataLoader.Tokens
-                .FirstOrDefault(t => string.Equals(t.Id, tokenId, StringComparison.OrdinalIgnoreCase))?.Id;
+            var heroAccess = HeroAccessPolicy.Resolve(profile, tokenId, takenTokens, allowGuestFallback: true);
+            if (!heroAccess.Allowed)
+                throw new HubException(heroAccess.ErrorMessage ?? HeroAccessPolicy.HeroNotOwnedMessageFa);
 
-            string chosenToken;
-            var isGuestHero = false;
-
-            if (profile is not null && profile.StartersLocked)
-            {
-                var owned = AuthService.DeserializeStringList(profile.UnlockedHeroesJson);
-                var ownedSet = owned.ToHashSet(StringComparer.OrdinalIgnoreCase);
-                var availableOwned = owned.Where(h => !takenTokens.Contains(h)).ToList();
-
-                if (availableOwned.Count > 0)
-                {
-                    chosenToken = canonicalRequested is not null && ownedSet.Contains(canonicalRequested) && !takenTokens.Contains(canonicalRequested)
-                        ? canonicalRequested
-                        : availableOwned[0];
-                }
-                else
-                {
-                    // 6-player room edge case: all owned heroes are taken -> allow temporary guest hero with transparent notice
-                    chosenToken = canonicalRequested is not null && !takenTokens.Contains(canonicalRequested)
-                        ? canonicalRequested
-                        : GameDataLoader.Tokens.First(t => !takenTokens.Contains(t.Id)).Id;
-                    isGuestHero = true;
-                }
-            }
-            else
-            {
-                chosenToken = canonicalRequested is not null && !takenTokens.Contains(canonicalRequested)
-                    ? canonicalRequested
-                    : GameDataLoader.Tokens.First(t => !takenTokens.Contains(t.Id)).Id;
-            }
+            var chosenToken = heroAccess.TokenId;
+            var isGuestHero = heroAccess.IsGuestHero;
 
             string? guestHeroNotice = isGuestHero ? TelemetryPolicy.GuestHeroNoticeFa : null;
 
@@ -202,7 +184,7 @@ public sealed class GameHub(
             room.State = GameEngine.CreateGame(setups, room.Mode);
             room.Started = true;
             await rooms.PersistRoomAsync(room);
-            await Clients.Group(room.RoomCode).SendAsync("StateUpdated", room.State);
+            await GameStateProjection.BroadcastStateAsync(Clients, room);
             spectatorBroadcast.ScheduleSpectatorState(room, room.State);
             await turnTimers.ScheduleAndBroadcastAsync(room);
         }
@@ -222,7 +204,9 @@ public sealed class GameHub(
             var member = room.Members.FirstOrDefault(m => string.Equals(m.UserId, userId, StringComparison.Ordinal))
                 ?? throw new HubException("شما عضو این اتاق نیستید.");
 
-            if (room.State is null) return;
+            if (room.State is null || room.State.Phase == "game_over") return;
+
+            AuthorizeAndNormalizeIntent(room.State, member, intent);
 
             member.ConsecutiveTimeouts = 0;
             if (member.BotTakeoverActive)
@@ -240,7 +224,7 @@ public sealed class GameHub(
             if (GameEngine.Dispatch(room.State, intent))
             {
                 await rooms.PersistRoomAsync(room);
-                await Clients.Group(room.RoomCode).SendAsync("StateUpdated", room.State);
+                await GameStateProjection.BroadcastStateAsync(Clients, room);
                 spectatorBroadcast.ScheduleSpectatorState(room, room.State);
                 if (room.State.Phase == "game_over")
                 {
@@ -287,7 +271,7 @@ public sealed class GameHub(
             if (room.State is not null)
             {
                 await rooms.PersistRoomAsync(room);
-                await Clients.Group(room.RoomCode).SendAsync("StateUpdated", room.State);
+                await GameStateProjection.BroadcastStateAsync(Clients, room);
                 spectatorBroadcast.ScheduleSpectatorState(room, room.State);
                 if (room.Started && room.State.Phase != "game_over" &&
                     TurnTimerPolicy.GetActingPlayerId(room.State) == member.PlayerId)
@@ -343,7 +327,7 @@ public sealed class GameHub(
                     name = member.Name,
                     reason = "abandoned"
                 });
-                await Clients.Group(room.RoomCode).SendAsync("StateUpdated", room.State);
+                await GameStateProjection.BroadcastStateAsync(Clients, room);
                 spectatorBroadcast.ScheduleSpectatorState(room, room.State);
             }
         }
@@ -370,7 +354,7 @@ public sealed class GameHub(
             room.Gate.Release();
         }
 
-        var broadcast = rajazService.CreateValidatedBroadcast(room.RoomCode, member, kind, itemId);
+        var broadcast = await rajazService.CreateValidatedBroadcastAsync(room.RoomCode, member, kind, itemId, Context.ConnectionAborted);
         await Clients.Group(room.RoomCode).SendAsync("RajazBroadcast", broadcast);
         return broadcast;
     }
@@ -410,10 +394,54 @@ public sealed class GameHub(
         }
     }
 
+    private static void AuthorizeAndNormalizeIntent(GameState state, RoomMember member, PlayerIntentDto intent)
+    {
+        if (state.Phase == "game_over")
+            throw new HubException("بازی به پایان رسیده است.");
+
+        switch (intent.Type)
+        {
+            case "PLACE_BID":
+            case "PASS_BID":
+            {
+                if (state.Phase != "auction" || state.Auction is null)
+                    throw new HubException("در حال حاضر مزایده‌ای فعال نیست.");
+                if (!state.Auction.EligibleIds.Contains(member.PlayerId) ||
+                    state.Auction.PassedIds.Contains(member.PlayerId))
+                {
+                    throw new HubException("شما مجاز به شرکت در این مزایده نیستید.");
+                }
+                intent.PlayerId = member.PlayerId;
+                return;
+            }
+            case "DUEL_FARRAH_REROLL":
+            {
+                if (state.Phase != "duel_resolve" || state.ActiveDuel is null)
+                    throw new HubException("در حال حاضر رَزمِ پهلوانی فعالی وجود ندارد.");
+                if (!string.Equals(state.ActiveDuel.ChallengerId, member.PlayerId, StringComparison.Ordinal) &&
+                    !string.Equals(state.ActiveDuel.OpponentId, member.PlayerId, StringComparison.Ordinal))
+                {
+                    throw new HubException("شما در این رَزمِ پهلوانی حضور ندارید.");
+                }
+                intent.PlayerId = member.PlayerId;
+                return;
+            }
+            default:
+            {
+                var actingPlayerId = TurnTimerPolicy.GetActingPlayerId(state);
+                if (!string.Equals(member.PlayerId, actingPlayerId, StringComparison.Ordinal))
+                {
+                    throw new HubException("اکنون نوبت شما برای انجام این حرکت نیست.");
+                }
+                return;
+            }
+        }
+    }
+
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
         rooms.RemoveSpectatorConnection(Context.ConnectionId);
-        var (room, member) = rooms.MarkDisconnected(Context.ConnectionId);
+        var (room, member) = await rooms.MarkDisconnectedAsync(Context.ConnectionId);
         if (room is not null && member is not null && room.State is not null)
         {
             await Clients.Group(room.RoomCode).SendAsync("PlayerDisconnected", new { member.PlayerId, member.Name, botTakeoverSeconds = 60 });

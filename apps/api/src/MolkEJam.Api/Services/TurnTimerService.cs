@@ -189,7 +189,7 @@ public sealed class TurnTimerService(
             if (changed || botTakeoverActivated)
             {
                 await roomManager.PersistRoomAsync(room);
-                await hubContext.Clients.Group(room.RoomCode).SendAsync("StateUpdated", room.State);
+                await GameStateProjection.BroadcastStateAsync(hubContext.Clients, room);
                 spectatorBroadcast.ScheduleSpectatorState(room, room.State);
             }
 

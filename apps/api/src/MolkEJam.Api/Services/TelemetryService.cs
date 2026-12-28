@@ -354,8 +354,8 @@ public sealed class TelemetrySettlementHook(
         var summary = context.Summary;
         var state = room.State;
 
-        // Anti-farming: only non-private matches that reached at least Cycle 4
-        if (!room.IsPublic || summary.CyclesPlayed < TelemetryPolicy.MinValidCycles || state is null)
+        // Anti-farming: only eligible matches (Public, Ranked, Campaign, Live Event) that reached at least Cycle 4
+        if (!MatchEligibility.IsEligibleForMetaProgression(room) || summary.CyclesPlayed < MatchEligibility.MinValidCycles || state is null)
             return;
 
         var nowUtc = timeProvider.GetUtcNow().UtcDateTime;
@@ -406,7 +406,7 @@ public sealed class TelemetrySettlementHook(
             }
 
             profile.FarrahXp += earnedXp;
-            profile.Level = Math.Max(profile.Level, 1 + (profile.FarrahXp / 500));
+            profile.Level = PlayerLevelCurve.ApplyMonotonic(profile.Level, profile.FarrahXp);
             profile.UpdatedAtUtc = nowUtc;
 
             // 2. Update PlayerHeroStats (skip guest heroes & unowned heroes when starters are locked)

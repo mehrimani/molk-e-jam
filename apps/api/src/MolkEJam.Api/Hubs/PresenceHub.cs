@@ -42,6 +42,18 @@ public sealed class PresenceHub(
         return matchmaking.LeaveQueueAsync(userId, Context.ConnectionId, Context.ConnectionAborted);
     }
 
+    public Task<RankedQueueStatusDto> JoinQuickMatchQueue(string? tokenId = null)
+    {
+        var userId = GetAuthenticatedUserId();
+        return matchmaking.JoinQuickMatchQueueAsync(userId, Context.ConnectionId, tokenId, Context.ConnectionAborted);
+    }
+
+    public Task<RankedQueueStatusDto> LeaveQuickMatchQueue()
+    {
+        var userId = GetAuthenticatedUserId();
+        return matchmaking.LeaveQuickMatchQueueAsync(userId, Context.ConnectionId, Context.ConnectionAborted);
+    }
+
     public Task<MatchInviteEventDto> SendMatchInvite(string targetUserId, string roomCode)
     {
         var userId = GetAuthenticatedUserId();

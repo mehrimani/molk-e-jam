@@ -15,7 +15,9 @@ public sealed record LeaderboardEntryDto(
 
 public sealed record LeaderboardResponseDto(
     string SeasonId,
-    IReadOnlyList<LeaderboardEntryDto> Entries
+    IReadOnlyList<LeaderboardEntryDto> Entries,
+    string Scope = "global",
+    LeaderboardEntryDto? CurrentUserEntry = null
 );
 
 public sealed record LeagueStatusDto(
@@ -53,20 +55,29 @@ public sealed class RankedLeagueService(
         _ => TimeSpan.FromMinutes(60)
     };
 
+    public async Task<string> ResolveActiveSeasonIdAsync(CancellationToken ct = default)
+    {
+        using var scope = scopeFactory.CreateScope();
+        var seasonService = scope.ServiceProvider.GetRequiredService<ISeasonService>();
+        var season = await seasonService.EnsureActiveSeasonAsync(ct);
+        return season.Id;
+    }
+
     public async Task<LeagueStatusDto?> GetLeagueMeAsync(string userId, CancellationToken ct = default)
     {
-        await EnsureLeaderboardHydratedAsync(ct);
+        var seasonId = await ResolveActiveSeasonIdAsync(ct);
+        await EnsureLeaderboardHydratedAsync(seasonId, ct);
 
         using var scope = scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var profile = await db.PlayerProfiles.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == userId, ct);
         if (profile is null) return null;
 
-        await leaderboardStore.UpsertScoreAsync(CurrentSeasonId, new LeaderboardRecord(
+        await leaderboardStore.UpsertScoreAsync(seasonId, new LeaderboardRecord(
             profile.UserId, profile.DisplayName, profile.Mmr, profile.RankedWins, profile.RankedMatchesPlayed), ct);
 
         var tier = LeagueTierCalculator.Compute(profile.Mmr);
-        var rank = await leaderboardStore.GetRankAsync(CurrentSeasonId, userId, ct);
+        var rank = await leaderboardStore.GetRankAsync(seasonId, userId, ct);
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var remainingSeconds = profile.QueueBanUntilUtc.HasValue && profile.QueueBanUntilUtc.Value > now
             ? (int)Math.Ceiling((profile.QueueBanUntilUtc.Value - now).TotalSeconds)
@@ -92,11 +103,57 @@ public sealed class RankedLeagueService(
         );
     }
 
-    public async Task<LeaderboardResponseDto> GetLeaderboardAsync(int limit = 50, CancellationToken ct = default)
+    public Task<LeaderboardResponseDto> GetLeaderboardAsync(int limit, CancellationToken ct) =>
+        GetLeaderboardAsync(limit, "global", null, ct);
+
+    public async Task<LeaderboardResponseDto> GetLeaderboardAsync(
+        int limit = 50,
+        string? scope = "global",
+        string? currentUserId = null,
+        CancellationToken ct = default)
     {
-        await EnsureLeaderboardHydratedAsync(ct);
-        var top = await leaderboardStore.GetTopAsync(CurrentSeasonId, limit, ct);
-        var entries = top.Select((r, i) => new LeaderboardEntryDto(
+        var normalizedScope = string.Equals(scope, "friends", StringComparison.OrdinalIgnoreCase)
+            ? "friends"
+            : "global";
+        var seasonId = await ResolveActiveSeasonIdAsync(ct);
+
+        if (normalizedScope == "friends" && !string.IsNullOrWhiteSpace(currentUserId))
+        {
+            using var dbScope = scopeFactory.CreateScope();
+            var db = dbScope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var friendIds = await db.Friendships
+                .AsNoTracking()
+                .Where(f => f.Status == "accepted" && (f.RequesterUserId == currentUserId || f.AddresseeUserId == currentUserId))
+                .Select(f => f.RequesterUserId == currentUserId ? f.AddresseeUserId : f.RequesterUserId)
+                .ToListAsync(ct);
+
+            var allowedIds = friendIds.Append(currentUserId).Distinct(StringComparer.Ordinal).ToList();
+            var profiles = await db.PlayerProfiles
+                .AsNoTracking()
+                .Where(p => allowedIds.Contains(p.UserId))
+                .OrderByDescending(p => p.Mmr)
+                .ThenByDescending(p => p.RankedWins)
+                .ToListAsync(ct);
+
+            var ranked = profiles.Select((p, i) => new LeaderboardEntryDto(
+                Rank: i + 1,
+                UserId: p.UserId,
+                DisplayName: p.DisplayName,
+                Mmr: p.Mmr,
+                TierNameFa: LeagueTierCalculator.Compute(p.Mmr).TierNameFa,
+                Wins: p.RankedWins,
+                MatchesPlayed: p.RankedMatchesPlayed
+            )).ToList();
+
+            var take = Math.Clamp(limit, 1, 200);
+            var entries = ranked.Take(take).ToList();
+            var currentEntry = ranked.FirstOrDefault(e => string.Equals(e.UserId, currentUserId, StringComparison.Ordinal));
+            return new LeaderboardResponseDto(seasonId, entries, "friends", currentEntry);
+        }
+
+        await EnsureLeaderboardHydratedAsync(seasonId, ct);
+        var top = await leaderboardStore.GetTopAsync(seasonId, limit, ct);
+        var globalEntries = top.Select((r, i) => new LeaderboardEntryDto(
             Rank: i + 1,
             UserId: r.UserId,
             DisplayName: r.DisplayName,
@@ -106,11 +163,38 @@ public sealed class RankedLeagueService(
             MatchesPlayed: r.MatchesPlayed
         )).ToList();
 
-        return new LeaderboardResponseDto(CurrentSeasonId, entries);
+        LeaderboardEntryDto? currentUserEntry = null;
+        if (!string.IsNullOrWhiteSpace(currentUserId))
+        {
+            currentUserEntry = globalEntries.FirstOrDefault(e => string.Equals(e.UserId, currentUserId, StringComparison.Ordinal));
+            if (currentUserEntry is null)
+            {
+                using var dbScope = scopeFactory.CreateScope();
+                var db = dbScope.ServiceProvider.GetRequiredService<AppDbContext>();
+                var profile = await db.PlayerProfiles.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == currentUserId, ct);
+                if (profile is not null)
+                {
+                    await leaderboardStore.UpsertScoreAsync(seasonId, new LeaderboardRecord(
+                        profile.UserId, profile.DisplayName, profile.Mmr, profile.RankedWins, profile.RankedMatchesPlayed), ct);
+                    var myRank = await leaderboardStore.GetRankAsync(seasonId, currentUserId, ct) ?? (globalEntries.Count + 1);
+                    currentUserEntry = new LeaderboardEntryDto(
+                        Rank: myRank,
+                        UserId: profile.UserId,
+                        DisplayName: profile.DisplayName,
+                        Mmr: profile.Mmr,
+                        TierNameFa: LeagueTierCalculator.Compute(profile.Mmr).TierNameFa,
+                        Wins: profile.RankedWins,
+                        MatchesPlayed: profile.RankedMatchesPlayed);
+                }
+            }
+        }
+
+        return new LeaderboardResponseDto(seasonId, globalEntries, "global", currentUserEntry);
     }
 
     public async Task<(int Strikes, TimeSpan BanDuration, int NewMmr)> ApplyLeaverPenaltyAsync(string userId, CancellationToken ct = default)
     {
+        var seasonId = await ResolveActiveSeasonIdAsync(ct);
         using var scope = scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var profile = await db.PlayerProfiles.FirstOrDefaultAsync(p => p.UserId == userId, ct);
@@ -125,7 +209,7 @@ public sealed class RankedLeagueService(
         profile.UpdatedAtUtc = now;
 
         await db.SaveChangesAsync(ct);
-        await leaderboardStore.UpsertScoreAsync(CurrentSeasonId, new LeaderboardRecord(
+        await leaderboardStore.UpsertScoreAsync(seasonId, new LeaderboardRecord(
             profile.UserId, profile.DisplayName, profile.Mmr, profile.RankedWins, profile.RankedMatchesPlayed), ct);
 
         return (profile.LeaverStrikes, banDuration, profile.Mmr);
@@ -196,16 +280,17 @@ public sealed class RankedLeagueService(
 
         await db.SaveChangesAsync(ct);
 
+        var seasonId = await ResolveActiveSeasonIdAsync(ct);
         foreach (var profile in profiles.Values)
         {
-            await leaderboardStore.UpsertScoreAsync(CurrentSeasonId, new LeaderboardRecord(
+            await leaderboardStore.UpsertScoreAsync(seasonId, new LeaderboardRecord(
                 profile.UserId, profile.DisplayName, profile.Mmr, profile.RankedWins, profile.RankedMatchesPlayed), ct);
         }
     }
 
-    private async Task EnsureLeaderboardHydratedAsync(CancellationToken ct)
+    private async Task EnsureLeaderboardHydratedAsync(string seasonId, CancellationToken ct)
     {
-        if (!await leaderboardStore.IsEmptyAsync(CurrentSeasonId, ct)) return;
+        if (!await leaderboardStore.IsEmptyAsync(seasonId, ct)) return;
 
         using var scope = scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -217,7 +302,7 @@ public sealed class RankedLeagueService(
 
         foreach (var p in profiles)
         {
-            await leaderboardStore.UpsertScoreAsync(CurrentSeasonId, new LeaderboardRecord(
+            await leaderboardStore.UpsertScoreAsync(seasonId, new LeaderboardRecord(
                 p.UserId, p.DisplayName, p.Mmr, p.RankedWins, p.RankedMatchesPlayed), ct);
         }
     }

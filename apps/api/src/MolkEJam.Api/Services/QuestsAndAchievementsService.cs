@@ -300,7 +300,7 @@ public sealed class QuestsAndAchievementsService(
             if (def.RewardFarrahXp > 0)
             {
                 trackedProfile.FarrahXp += def.RewardFarrahXp;
-                trackedProfile.Level = ComputeLevel(trackedProfile.FarrahXp);
+                trackedProfile.Level = PlayerLevelCurve.ApplyMonotonic(trackedProfile.Level, trackedProfile.FarrahXp);
                 trackedProfile.UpdatedAtUtc = now;
             }
 
@@ -442,7 +442,7 @@ public sealed class QuestsAndAchievementsService(
             if (def.RewardFarrahXp > 0)
             {
                 trackedProfile.FarrahXp += def.RewardFarrahXp;
-                trackedProfile.Level = ComputeLevel(trackedProfile.FarrahXp);
+                trackedProfile.Level = PlayerLevelCurve.ApplyMonotonic(trackedProfile.Level, trackedProfile.FarrahXp);
                 trackedProfile.UpdatedAtUtc = now;
             }
 
@@ -523,8 +523,8 @@ public sealed class QuestsAndAchievementsService(
         // Private rooms (اتاق دوستان) NEVER count.
         // Public online matches ending before Cycle 4 (سپهر ۴) NEVER count.
         // Only valid public online matches with Cycle >= 4 OR Campaign matches (کارزارِ هفت‌خوان) advance quests & achievements.
-        var isCampaign = string.Equals(context.Room.Mode, "campaign", StringComparison.OrdinalIgnoreCase);
-        var isValidOnline = context.Room.IsPublic && context.Summary.CyclesPlayed >= MinValidOnlineCycle;
+        var isCampaign = MatchEligibility.IsCampaignMatch(context.Room);
+        var isValidOnline = MatchEligibility.IsEligibleForMetaProgression(context.Room) && context.Summary.CyclesPlayed >= MatchEligibility.MinValidCycles;
         if (!isCampaign && !isValidOnline)
             return;
 
@@ -756,8 +756,6 @@ public sealed class QuestsAndAchievementsService(
         var value = BitConverter.ToUInt32(hash, 0);
         return (int)(value % (uint)count);
     }
-
-    private static int ComputeLevel(int farrahXp) => 1 + Math.Max(0, farrahXp) / 1000;
 
     private static DailyQuestDto MapQuestDto(PlayerQuestEntity q)
     {
