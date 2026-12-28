@@ -18,8 +18,8 @@ builder.Configuration.GetSection("Jwt").Bind(jwtOptions);
 builder.Services.AddSingleton(jwtOptions);
 builder.Services.AddSingleton(TimeProvider.System);
 
-builder.Services.AddDbContext<AppDbContext>(opt =>
-    opt.UseSqlite(builder.Configuration.GetConnectionString("Default") ?? "Data Source=molk-e-jam.db"));
+builder.Services.AddMolkEJamPersistence(builder.Configuration);
+builder.Services.AddMolkEJamRealtimeStores(builder.Configuration);
 builder.Services.AddSingleton<IOtpProvider, DevConsoleOtpProvider>();
 builder.Services.AddSingleton<IOAuthTokenVerifier, DevOAuthTokenVerifier>();
 builder.Services.AddScoped<AuthService>();
@@ -42,16 +42,14 @@ builder.Services.AddSignalR();
 builder.Services.AddSingleton<RoomManager>();
 builder.Services.AddSingleton<SpectatorBroadcastService>();
 builder.Services.AddSingleton<INotificationService, NotificationService>();
-builder.Services.AddSingleton<IPresenceStore, InMemoryPresenceStore>();
 builder.Services.AddSingleton<SocialService>();
-builder.Services.AddSingleton<ILeaderboardStore, InMemoryLeaderboardStore>();
-builder.Services.AddSingleton<IMatchmakingQueueStore, InMemoryMatchmakingQueueStore>();
 builder.Services.AddSingleton<RankedLeagueService>();
 builder.Services.AddSingleton<IMatchSettlementHook, RankedSettlementHook>();
 builder.Services.AddScoped<ISeasonService, SeasonService>();
 builder.Services.AddSingleton<IMatchSettlementHook, SeasonSettlementHook>();
 builder.Services.AddScoped<TelemetryService>();
 builder.Services.AddSingleton<IMatchSettlementHook, TelemetrySettlementHook>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddSingleton<IMatchSettlementService, MatchSettlementService>();
 builder.Services.AddSingleton<TurnTimerService>();
 builder.Services.AddSingleton<RankedMatchmakingService>();
@@ -95,8 +93,9 @@ builder.Services.AddCors(opt =>
 
 var app = builder.Build();
 
-using (var scope = app.Services.CreateScope())
+if (app.Configuration.GetValue("Database:AutoMigrateOnStartup", true))
 {
+    using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.EnsureCreated();
 }
@@ -118,6 +117,13 @@ if (Directory.Exists(assetPackDir))
 }
 
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok", service = "MolkEJam.Api", runtime = ".NET 11" }));
+app.MapGet("/api/dashboard", async (ClaimsPrincipal user, IDashboardService dashboard, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var snapshot = await dashboard.GetSnapshotAsync(userId, ct);
+    return snapshot is null ? Results.NotFound() : Results.Ok(snapshot);
+}).RequireAuthorization();
 app.MapGet("/api/rooms", (RoomManager rooms) => Results.Ok(rooms.ListPublicRooms()));
 app.MapGet("/api/history", async (AppDbContext db) =>
     Results.Ok(await db.MatchHistory.OrderByDescending(m => m.CompletedAtUtc).Take(20).ToListAsync()));

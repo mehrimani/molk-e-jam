@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type {
   AchievementsResponse,
+  AchievementsSummaryDto,
   ActiveLiveEventResponse,
   CampaignOverview,
   ChestOverviewDto,
@@ -16,6 +17,7 @@ import type {
   RankedQueueStatusDto,
   SeasonOverviewDto,
   TreasuryOverviewDto,
+  TreasurySummaryDto,
   WalletSnapshot,
   WeeklyFarrahAnalyticsDto
 } from '@molk/contracts';
@@ -53,12 +55,14 @@ interface DashboardViewProps {
   onDismissGuestHeroNotice?: () => void;
   dailyQuests?: DailyQuestsResponse | null;
   achievements?: AchievementsResponse | null;
+  achievementsSummary?: AchievementsSummaryDto | null;
   onClaimQuest?: (questId: string) => Promise<void>;
   onRerollQuest?: (questId: string) => Promise<void>;
   onOpenAchievements?: () => void;
   chests?: ChestOverviewDto | null;
   onChestsUpdated?: (overview: ChestOverviewDto) => void;
   treasury?: TreasuryOverviewDto | null;
+  treasurySummary?: TreasurySummaryDto | null;
   onOpenTreasury?: () => void;
   season?: SeasonOverviewDto | null;
   onOpenSeasonPass?: () => void;
@@ -122,12 +126,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onDismissGuestHeroNotice,
   dailyQuests,
   achievements,
+  achievementsSummary,
   onClaimQuest,
   onRerollQuest,
   onOpenAchievements,
   chests,
   onChestsUpdated,
   treasury,
+  treasurySummary,
   onOpenTreasury,
   season,
   onOpenSeasonPass,
@@ -660,16 +666,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div>
             <div style={{ fontSize: 10, fontWeight: 700, color: 'rgba(252,211,77,0.85)' }}>نشان‌های افتخار</div>
             <div data-testid="achievements-count" className="gold-text" style={{ fontSize: 24, fontWeight: 900, lineHeight: 1.2, marginTop: 2 }}>
-              {toFa(achievements?.unlockedCount ?? 0)}{' '}
+              {toFa(achievements?.unlockedCount ?? achievementsSummary?.unlockedCount ?? 0)}{' '}
               <span style={{ fontSize: 12, WebkitTextFillColor: '#94a3b8', fontWeight: 400 }}>
-                از {toFa(achievements?.totalCount ?? 140)}
+                از {toFa(achievements?.totalCount ?? achievementsSummary?.totalCount ?? 140)}
               </span>
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             {(() => {
-              const all = achievements?.achievements ?? [];
-              const pinned = (achievements?.pinnedAchievementIds ?? [])
+              const all = achievements?.achievements ?? achievementsSummary?.pinnedAchievements ?? [];
+              const pinnedIds = achievements?.pinnedAchievementIds ?? achievementsSummary?.pinnedAchievementIds ?? [];
+              const pinned = pinnedIds
                 .map((id) => all.find((a) => a.id === id))
                 .filter((a): a is NonNullable<typeof a> => Boolean(a));
               const displaySlots = pinned.length > 0
@@ -682,7 +689,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     { key: 'slot2', imgKey: 'token_arash', label: 'مرزآفرین' },
                     { key: 'slot3', imgKey: 'token_simurgh', label: 'سیمرغ‌یار' }
                   ];
-              const remaining = Math.max(0, (achievements?.totalCount ?? 140) - fallbackSlots.length);
+              const remaining = Math.max(0, (achievements?.totalCount ?? achievementsSummary?.totalCount ?? 140) - fallbackSlots.length);
 
               return (
                 <>
@@ -1584,7 +1591,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="flex-between" style={{ marginBottom: 12 }}>
               <span className="gold-text" style={{ fontSize: 12, fontWeight: 900 }}>گنجینه</span>
               <span style={{ fontSize: 10, color: '#94a3b8' }}>
-                {toFa(treasury?.ownedCount ?? 4)}/{toFa(treasury?.totalCount ?? 80)}
+                {toFa(treasury?.ownedCount ?? treasurySummary?.ownedCount ?? 4)}/{toFa(treasury?.totalCount ?? treasurySummary?.totalCount ?? 80)}
               </span>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, placeItems: 'center' }}>
@@ -1593,14 +1600,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     .map((id) => treasury.items.find((i) => i.id === id))
                     .filter((i): i is NonNullable<typeof i> => Boolean(i))
                     .map((i) => [i.previewKey, i.nameFa] as const)
-                : [
-                    ['token_rakhsh', 'رخش'],
-                    ['token_simurgh', 'پر سیمرغ'],
-                    ['token_jam', 'جام جم'],
-                    ['token_gorz', 'گرز گاوسار'],
-                    ['token_arash', 'کمان آرش'],
-                    ['token_derafsh', 'درفش کاویانی']
-                  ]
+                : treasurySummary && treasurySummary.pinnedRelics.length > 0
+                  ? treasurySummary.pinnedRelics.map((i) => [i.previewKey, i.nameFa] as const)
+                  : [
+                      ['token_rakhsh', 'رخش'],
+                      ['token_simurgh', 'پر سیمرغ'],
+                      ['token_jam', 'جام جم'],
+                      ['token_gorz', 'گرز گاوسار'],
+                      ['token_arash', 'کمان آرش'],
+                      ['token_derafsh', 'درفش کاویانی']
+                    ]
               ).map(([k, title], idx) => (
                 <div key={`${k}-${idx}`} className="relic-slot" style={{ width: 54, height: 54, cursor: 'pointer' }} title={title}>
                   {assetUrls[k] && <img src={assetUrls[k]} alt={title} />}

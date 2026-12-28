@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { HubConnection } from '@microsoft/signalr';
 import type {
   AchievementsResponse,
+  AchievementsSummaryDto,
   ActiveLiveEventResponse,
   CampaignOverview,
   ChestOverviewDto,
@@ -24,6 +25,7 @@ import type {
   SeasonOverviewDto,
   SeasonTrack,
   TreasuryOverviewDto,
+  TreasurySummaryDto,
   UpdateLoadoutRequest,
   WalletSnapshot,
   WeeklyFarrahAnalyticsDto
@@ -46,6 +48,7 @@ import type { ActiveRajazToast } from './components/RajazMatchPanel';
 import { FriendsDrawer } from './components/FriendsDrawer';
 import { BellSvg, BrandShamsehSvg, NavCrestSvg } from './components/TazhibSvgs';
 import { ensureGuestSession, fetchHeroes, fetchProfile } from './services/authClient';
+import { fetchDashboardSnapshot } from './services/dashboardClient';
 import { fetchMarket } from './services/marketClient';
 import { fetchTreasury, resolveThemeVariant, updateTreasuryLoadout } from './services/treasuryClient';
 import { fetchWallet } from './services/walletClient';
@@ -135,8 +138,10 @@ export const App: React.FC = () => {
   const [wallet, setWallet] = useState<WalletSnapshot | null>(null);
   const [dailyQuests, setDailyQuests] = useState<DailyQuestsResponse | null>(null);
   const [achievements, setAchievements] = useState<AchievementsResponse | null>(null);
+  const [achievementsSummary, setAchievementsSummary] = useState<AchievementsSummaryDto | null>(null);
   const [showAchievements, setShowAchievements] = useState(false);
   const [treasury, setTreasury] = useState<TreasuryOverviewDto | null>(null);
+  const [treasurySummary, setTreasurySummary] = useState<TreasurySummaryDto | null>(null);
   const [showTreasury, setShowTreasury] = useState(false);
   const [market, setMarket] = useState<MarketOverviewDto | null>(null);
   const [showMarket, setShowMarket] = useState(false);
@@ -224,116 +229,54 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  // Auto-login guest session & load 10-hero catalog + live wallet
+  // Auto-login guest session & hydrate entire Command Hall from a single GET /api/dashboard call
   useEffect(() => {
     let active = true;
     ensureGuestSession().then((loadedProfile) => {
       if (!active || !loadedProfile) return;
       setProfile(loadedProfile);
-      fetchWallet()
-        .then((loadedWallet) => {
-          if (active) setWallet(loadedWallet);
-        })
-        .catch(() => {
-          // Offline fallback keeps zero/profile balances
-        });
-      fetchDailyQuests()
-        .then((loadedQuests) => {
-          if (active) setDailyQuests(loadedQuests);
-        })
-        .catch(() => {});
-      fetchAchievements()
-        .then((loadedAchievements) => {
-          if (active) setAchievements(loadedAchievements);
-        })
-        .catch(() => {});
-      fetchChests()
-        .then((loadedChests) => {
-          if (active) setChests(loadedChests);
-        })
-        .catch(() => {
-          // Offline fallback keeps placeholder timer
-        });
-      fetchTreasury()
-        .then((loadedTreasury) => {
+
+      fetchDashboardSnapshot()
+        .then((snapshot) => {
           if (!active) return;
-          setTreasury(loadedTreasury);
-          const persistedTheme = resolveThemeVariant(loadedTreasury.loadout.equippedThemeId, loadedTreasury);
-          setThemeId(persistedTheme);
-          try {
-            window.localStorage.setItem('molk_theme', persistedTheme);
-          } catch {
-            // ignore storage errors
+          setProfile(snapshot.profile);
+          setWallet(snapshot.wallet);
+          if (snapshot.league) setLeague(snapshot.league);
+          if (snapshot.leaderboardTop) setLeaderboard(snapshot.leaderboardTop);
+          if (snapshot.season) setSeason(snapshot.season);
+          if (snapshot.dailyQuests) setDailyQuests(snapshot.dailyQuests);
+          if (snapshot.achievementsSummary) setAchievementsSummary(snapshot.achievementsSummary);
+          setChests(snapshot.chests);
+          setLiveEvent(snapshot.activeEvent);
+          setCampaign(snapshot.campaign);
+          if (snapshot.heroStats) setHeroStats(snapshot.heroStats);
+          setWeeklyFarrah(snapshot.weeklyFarrah);
+          if (snapshot.treasurySummary) {
+            setTreasurySummary(snapshot.treasurySummary);
+            const persistedTheme: ThemeId =
+              snapshot.treasurySummary.equippedThemeVariant === 'atash' ? 'atash' : 'lapis';
+            setThemeId(persistedTheme);
+            try {
+              window.localStorage.setItem('molk_theme', persistedTheme);
+            } catch {
+              // ignore storage errors
+            }
           }
+          setUnreadNotifications(snapshot.unreadNotificationCount);
         })
         .catch(() => {
-          // Offline fallback keeps local theme
+          // Offline fallback keeps local defaults
         });
-      fetchMarket()
-        .then((loadedMarket) => {
-          if (active) setMarket(loadedMarket);
-        })
-        .catch(() => {});
-      fetchMyLeague()
-        .then((loadedLeague) => {
-          if (active) setLeague(loadedLeague);
-        })
-        .catch(() => {
-          // Offline fallback
-        });
-      fetchHeroStats()
-        .then((loadedStats) => {
-          if (active) setHeroStats(loadedStats);
-        })
-        .catch(() => {
-          // Offline fallback uses local TOKENS baseStats
-        });
-      fetchWeeklyFarrah()
-        .then((loadedWeekly) => {
-          if (active) setWeeklyFarrah(loadedWeekly);
-        })
-        .catch(() => {
-          // Offline fallback
-        });
-      fetchCampaignOverview()
-        .then((loadedCampaign) => {
-          if (active) setCampaign(loadedCampaign);
-        })
-        .catch(() => {
-          // Offline fallback shows static Haft-Khan track
-        });
-      fetchRajazCatalog()
-        .then((loadedRajaz) => {
-          if (active) setRajazCatalog(loadedRajaz);
-        })
-        .catch(() => {
-          // Offline fallback uses local RAJAZ_EMOJIS / RAJAZ_VERSES
-        });
-      fetchActiveLiveEvent()
-        .then((loadedEvent) => {
-          if (active) setLiveEvent(loadedEvent);
-        })
-        .catch(() => {
-          // Offline fallback shows theme placeholder banner
-        });
-      fetchCurrentSeason()
-        .then((loadedSeason) => {
-          if (active) setSeason(loadedSeason);
-        })
-        .catch(() => {});
-      fetchNotifications()
-        .then((res) => {
-          if (active) {
-            setNotifications(res.notifications);
-            setUnreadNotifications(res.unreadCount);
-          }
-        })
-        .catch(() => {});
-      fetchFriends()
-        .then((res) => {
-          if (active) setFriendsOverview(res);
-        })
-        .catch(() => {});
+
+      if (!loadedProfile.startersLocked) {
+        fetchHeroes()
+          .then((heroes) => {
+            if (active) setHeroCatalog(heroes);
+          })
+          .catch(() => {
+            // Offline fallback uses local TOKENS in StarterHeroOnboardingModal
+          });
+      }
 
       const presenceConn = createAuthenticatedPresenceHubConnection();
       bindPresenceQueueEvents(presenceConn, {
@@ -368,20 +311,6 @@ export const App: React.FC = () => {
       presenceHubRef.current = presenceConn;
       ensurePresenceConnected(presenceConn).catch(() => {});
     });
-    fetchLeaderboard(10)
-      .then((lb) => {
-        if (active) setLeaderboard(lb.entries);
-      })
-      .catch(() => {
-        // Offline fallback
-      });
-    fetchHeroes()
-      .then((heroes) => {
-        if (active) setHeroCatalog(heroes);
-      })
-      .catch(() => {
-        // Offline fallback uses local TOKENS in StarterHeroOnboardingModal
-      });
     return () => {
       active = false;
       presenceHubRef.current?.stop().catch(() => {});
@@ -869,7 +798,10 @@ export const App: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => setShowTreasury(true)}
+              onClick={() => {
+                setShowTreasury(true);
+                if (!treasury) fetchTreasury().then(setTreasury).catch(() => {});
+              }}
               className={`nav-tab ${showTreasury ? 'active' : ''}`}
             >
               گنجینه
@@ -887,7 +819,14 @@ export const App: React.FC = () => {
             <button type="button" onClick={() => setView('dashboard')} className="nav-tab">
               هفت‌خوان
             </button>
-            <button type="button" onClick={() => setShowRajazBrowser(true)} className="nav-tab">
+            <button
+              type="button"
+              onClick={() => {
+                setShowRajazBrowser(true);
+                if (!rajazCatalog) fetchRajazCatalog().then(setRajazCatalog).catch(() => {});
+              }}
+              className="nav-tab"
+            >
               رجزخوانی
             </button>
             <button type="button" onClick={() => setShowEncyclopedia(true)} className="nav-tab">
@@ -932,7 +871,20 @@ export const App: React.FC = () => {
               <button
                 type="button"
                 className="bell-btn"
-                onClick={() => setShowNotifications((v) => !v)}
+                onClick={() => {
+                  setShowNotifications((prev) => {
+                    const next = !prev;
+                    if (next) {
+                      fetchNotifications()
+                        .then((res) => {
+                          setNotifications(res.notifications);
+                          setUnreadNotifications(res.unreadCount);
+                        })
+                        .catch(() => {});
+                    }
+                    return next;
+                  });
+                }}
                 aria-label="اعلان‌ها"
               >
                 <BellSvg />
@@ -1042,16 +994,24 @@ export const App: React.FC = () => {
             wallet={wallet}
             dailyQuests={dailyQuests}
             achievements={achievements}
+            achievementsSummary={achievementsSummary}
             onClaimQuest={handleClaimQuest}
             onRerollQuest={handleRerollQuest}
-            onOpenAchievements={() => setShowAchievements(true)}
+            onOpenAchievements={() => {
+              setShowAchievements(true);
+              fetchAchievements().then(setAchievements).catch(() => {});
+            }}
             chests={chests}
             onChestsUpdated={(overview) => {
               setChests(overview);
               fetchTreasury().then(setTreasury).catch(() => {});
             }}
             treasury={treasury}
-            onOpenTreasury={() => setShowTreasury(true)}
+            treasurySummary={treasurySummary}
+            onOpenTreasury={() => {
+              setShowTreasury(true);
+              fetchTreasury().then(setTreasury).catch(() => {});
+            }}
             season={season}
             onOpenSeasonPass={() => setShowSeasonPass(true)}
             onWalletUpdated={setWallet}

@@ -1086,3 +1086,37 @@ export interface UnlockRoyalPassResponse {
   wallet: WalletSnapshot;
   season: SeasonOverviewDto;
 }
+
+export interface AchievementsSummaryDto {
+  totalCount: number;
+  unlockedCount: number;
+  claimedCount: number;
+  pinnedAchievementIds: string[];
+  pinnedAchievements: AchievementItemDto[];
+}
+
+export interface TreasurySummaryDto {
+  totalCount: number;
+  ownedCount: number;
+  loadout: PlayerLoadoutDto;
+  equippedThemeVariant: 'lapis' | 'atash';
+  pinnedRelics: TreasuryItemDto[];
+}
+
+export interface DashboardSnapshotDto {
+  serverNowUtc: string;
+  profile: PlayerProfile;
+  wallet: WalletSnapshot;
+  league: LeagueStatusDto | null;
+  leaderboardTop: LeaderboardEntryDto[];
+  season: SeasonOverviewDto | null;
+  dailyQuests: DailyQuestsResponse | null;
+  achievementsSummary: AchievementsSummaryDto | null;
+  chests: ChestOverviewDto;
+  activeEvent: ActiveLiveEventResponse;
+  campaign: CampaignOverview;
+  heroStats: HeroStatsResponseDto | null;
+  weeklyFarrah: WeeklyFarrahAnalyticsDto;
+  treasurySummary: TreasurySummaryDto | null;
+  unreadNotificationCount: number;
+}
