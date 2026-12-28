@@ -100,6 +100,42 @@ public sealed class WalletTransactionEntity
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }
 
+public sealed class FreeChestStateEntity
+{
+    public string UserId { get; set; } = string.Empty;
+    public int Charges { get; set; } = 1;
+    public DateTime LastRechargeAtUtc { get; set; } = DateTime.UtcNow;
+    public int FreeOpensCount { get; set; }
+    public int VictoryChestsGrantedCount { get; set; }
+}
+
+public sealed class PlayerChestEntity
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string UserId { get; set; } = string.Empty;
+    public string Tier { get; set; } = "bronze";
+    public int SlotIndex { get; set; }
+    public string Status { get; set; } = "locked";
+    public int UnlockDurationSeconds { get; set; }
+    public DateTime GrantedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime? UnlockStartedAtUtc { get; set; }
+    public DateTime? UnlocksAtUtc { get; set; }
+    public DateTime? OpenedAtUtc { get; set; }
+    public bool SpeedupUsed { get; set; }
+    public Guid? SourceMatchId { get; set; }
+}
+
+public sealed class PlayerOwnedCosmeticEntity
+{
+    public long Id { get; set; }
+    public string UserId { get; set; } = string.Empty;
+    public string CosmeticId { get; set; } = string.Empty;
+    public string Category { get; set; } = string.Empty;
+    public string Rarity { get; set; } = "common";
+    public DateTime AcquiredAtUtc { get; set; } = DateTime.UtcNow;
+    public string Source { get; set; } = "royal_chest";
+}
+
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<RoomSnapshotEntity> Rooms => Set<RoomSnapshotEntity>();
@@ -110,6 +146,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<OtpChallengeEntity> OtpChallenges => Set<OtpChallengeEntity>();
     public DbSet<WalletEntity> Wallets => Set<WalletEntity>();
     public DbSet<WalletTransactionEntity> WalletTransactions => Set<WalletTransactionEntity>();
+    public DbSet<FreeChestStateEntity> FreeChestStates => Set<FreeChestStateEntity>();
+    public DbSet<PlayerChestEntity> PlayerChests => Set<PlayerChestEntity>();
+    public DbSet<PlayerOwnedCosmeticEntity> PlayerOwnedCosmetics => Set<PlayerOwnedCosmeticEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -165,6 +204,24 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.HasKey(t => t.Id);
             e.HasIndex(t => t.IdempotencyKey).IsUnique();
             e.HasIndex(t => new { t.UserId, t.CreatedAtUtc });
+        });
+
+        modelBuilder.Entity<FreeChestStateEntity>(e =>
+        {
+            e.HasKey(f => f.UserId);
+        });
+
+        modelBuilder.Entity<PlayerChestEntity>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.HasIndex(c => new { c.UserId, c.Status });
+            e.HasIndex(c => new { c.UserId, c.SourceMatchId });
+        });
+
+        modelBuilder.Entity<PlayerOwnedCosmeticEntity>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.HasIndex(c => new { c.UserId, c.CosmeticId }).IsUnique();
         });
     }
 }
