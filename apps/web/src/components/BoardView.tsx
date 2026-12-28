@@ -1,10 +1,19 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import type { GameState, LogEntry, PlayerIntent, PlayerState, TurnTimerEvent } from '@molk/contracts';
+import type {
+  GameState,
+  LogEntry,
+  PlayerIntent,
+  PlayerState,
+  RajazCatalogResponse,
+  RajazKind,
+  TurnTimerEvent
+} from '@molk/contracts';
 import { COLOR_GROUPS, TILES, TOKENS, type TileDef } from '@molk/game-data';
 import { MAX_CYCLES, RAILROAD_TILES, canBuildOnTile, currentPlayer } from '@molk/engine';
 import { HERO_ASSET_KEYS, TILE_ASSET_KEYS, TOKEN_ASSET_KEYS } from '@molk/assets';
 import { toFa } from '@molk/theme';
 import { BoardModals } from './BoardModals';
+import { RajazMatchPanel, type ActiveRajazToast } from './RajazMatchPanel';
 import {
   computeTurnCountdown,
   filterBattleLogs,
@@ -18,6 +27,12 @@ interface BoardViewProps {
   selectedTileId: number;
   assetUrls: Record<string, string>;
   turnTimer?: TurnTimerEvent | null;
+  rajazCatalog?: RajazCatalogResponse | null;
+  rajazToasts?: ActiveRajazToast[];
+  rajazCooldownRemainingMs?: number;
+  rajazError?: string | null;
+  onSendRajaz?: (kind: RajazKind, itemId: string) => void;
+  onOpenRajazBrowser?: () => void;
   onSelectTile: (id: number) => void;
   onSendIntent: (intent: PlayerIntent) => void;
   onReclaimControl?: () => void;
@@ -105,6 +120,12 @@ export const BoardView: React.FC<BoardViewProps> = ({
   selectedTileId,
   assetUrls,
   turnTimer,
+  rajazCatalog,
+  rajazToasts = [],
+  rajazCooldownRemainingMs = 0,
+  rajazError,
+  onSendRajaz,
+  onOpenRajazBrowser,
   onSelectTile,
   onSendIntent,
   onReclaimControl,
@@ -117,6 +138,11 @@ export const BoardView: React.FC<BoardViewProps> = ({
   const [showTradeModal, setShowTradeModal] = useState(false);
   const [logExpanded, setLogExpanded] = useState(true);
   const [logFilter, setLogFilter] = useState<BattleLogFilter>('all');
+  const [mutedPlayerIds, setMutedPlayerIds] = useState<Record<string, boolean>>({});
+
+  const toggleMutePlayer = (playerId: string) => {
+    setMutedPlayerIds((prev) => ({ ...prev, [playerId]: !prev[playerId] }));
+  };
 
   const active = currentPlayer(state);
   const human = state.players.find((p) => !p.isAI || p.botTakeover) || state.players[0];
@@ -407,9 +433,32 @@ export const BoardView: React.FC<BoardViewProps> = ({
                       </div>
                     </div>
                   </div>
-                  <span style={{ fontSize: 12, fontWeight: 900, color: '#fde68a', flexShrink: 0 }}>
-                    {toFa(p.money)}
-                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                    {p.id !== human.id && (
+                      <button
+                        type="button"
+                        onClick={() => toggleMutePlayer(p.id)}
+                        title={mutedPlayerIds[p.id] ? 'رفع سکوت رجزخوانی' : 'سکوت رجزخوانی این حریف'}
+                        aria-label={mutedPlayerIds[p.id] ? 'رفع سکوت' : 'سکوت'}
+                        style={{
+                          background: mutedPlayerIds[p.id] ? 'rgba(239,68,68,0.18)' : 'rgba(255,255,255,0.06)',
+                          border: mutedPlayerIds[p.id]
+                            ? '1px solid rgba(239,68,68,0.5)'
+                            : '1px solid rgba(255,255,255,0.14)',
+                          borderRadius: 999,
+                          padding: '2px 6px',
+                          fontSize: 11,
+                          cursor: 'pointer',
+                          color: mutedPlayerIds[p.id] ? '#fca5a5' : '#cbd5e1'
+                        }}
+                      >
+                        {mutedPlayerIds[p.id] ? '🔇' : '🔊'}
+                      </button>
+                    )}
+                    <span style={{ fontSize: 12, fontWeight: 900, color: '#fde68a' }}>
+                      {toFa(p.money)}
+                    </span>
+                  </div>
                 </div>
               );
             })}
@@ -1166,6 +1215,22 @@ export const BoardView: React.FC<BoardViewProps> = ({
         onOpenManage={onOpenManage}
         onNewMatch={onNewMatch}
       />
+
+      {/* RAJAZ-KHANI & MYTHOLOGICAL EMOJI WHEEL + ANIMATED TOASTS */}
+      {onSendRajaz && (
+        <RajazMatchPanel
+          players={state.players}
+          localPlayerId={human.id}
+          catalog={rajazCatalog ?? null}
+          toasts={rajazToasts}
+          mutedPlayerIds={mutedPlayerIds}
+          cooldownRemainingMs={rajazCooldownRemainingMs}
+          errorMessage={rajazError}
+          onToggleMute={toggleMutePlayer}
+          onSendRajaz={onSendRajaz}
+          onOpenBrowser={onOpenRajazBrowser}
+        />
+      )}
     </>
   );
 };

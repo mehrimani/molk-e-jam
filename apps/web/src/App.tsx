@@ -11,10 +11,13 @@ import type {
   LeagueStatusDto,
   PlayerIntent,
   PlayerProfile,
+  RajazBroadcastEvent,
+  RajazCatalogResponse,
+  RajazKind,
   RankedQueueStatusDto,
   WalletSnapshot
 } from '@molk/contracts';
-import { TILES } from '@molk/game-data';
+import { RAJAZ_EMOJIS, RAJAZ_VERSES, TILES } from '@molk/game-data';
 import { canBuildOnTile, createGame, currentPlayer, dispatchIntent, stepAI } from '@molk/engine';
 import { syncRemoteAssetPack, type AssetPackProgress } from '@molk/assets';
 import { getTheme, toFa, type ThemeId } from '@molk/theme';
@@ -24,6 +27,8 @@ import { BoardView } from './components/BoardView';
 import { StarterHeroOnboardingModal } from './components/StarterHeroOnboardingModal';
 import { AccountUpgradeModal } from './components/AccountUpgradeModal';
 import { AchievementsModal } from './components/AchievementsModal';
+import { RajazBrowserModal } from './components/RajazBrowserModal';
+import type { ActiveRajazToast } from './components/RajazMatchPanel';
 import { BellSvg, BrandShamsehSvg, NavCrestSvg } from './components/TazhibSvgs';
 import { ensureGuestSession, fetchHeroes, fetchProfile } from './services/authClient';
 import { fetchWallet } from './services/walletClient';
@@ -44,7 +49,12 @@ import {
   leaveRankedSoloQueue
 } from './services/presenceHubClient';
 import { fetchCampaignOverview, normalizeServerGameState, startCampaignChapter } from './services/campaignClient';
-import { bindMatchLifecycleEvents, createAuthenticatedGameHubConnection } from './services/gameHubClient';
+import {
+  bindMatchLifecycleEvents,
+  createAuthenticatedGameHubConnection,
+  sendRajaz as sendRajazOverHub
+} from './services/gameHubClient';
+import { fetchRajazCatalog, updatePinnedRajaz } from './services/rajazClient';
 
 type ViewMode = 'dashboard' | 'board';
 
@@ -110,6 +120,12 @@ export const App: React.FC = () => {
   const hubRef = useRef<HubConnection | null>(null);
   const [heroCatalog, setHeroCatalog] = useState<HeroCatalogEntry[]>([]);
   const [showAccountUpgrade, setShowAccountUpgrade] = useState(false);
+  const [rajazCatalog, setRajazCatalog] = useState<RajazCatalogResponse | null>(null);
+  const [showRajazBrowser, setShowRajazBrowser] = useState(false);
+  const [rajazToasts, setRajazToasts] = useState<ActiveRajazToast[]>([]);
+  const [rajazCooldownUntilMs, setRajazCooldownUntilMs] = useState<number>(0);
+  const [rajazCooldownRemainingMs, setRajazCooldownRemainingMs] = useState<number>(0);
+  const [rajazError, setRajazError] = useState<string | null>(null);
 
   const theme = getTheme(themeId);
 
@@ -182,6 +198,13 @@ export const App: React.FC = () => {
         .catch(() => {
           // Offline fallback shows static Haft-Khan track
         });
+      fetchRajazCatalog()
+        .then((loadedRajaz) => {
+          if (active) setRajazCatalog(loadedRajaz);
+        })
+        .catch(() => {
+          // Offline fallback uses local RAJAZ_EMOJIS / RAJAZ_VERSES
+        });
     });
     fetchLeaderboard(10)
       .then((lb) => {
@@ -242,6 +265,95 @@ export const App: React.FC = () => {
       hubRef.current?.stop().catch(() => {});
     };
   }, []);
+
+  useEffect(() => {
+    if (rajazCooldownUntilMs <= Date.now()) {
+      setRajazCooldownRemainingMs(0);
+      return;
+    }
+    const id = window.setInterval(() => {
+      const remaining = Math.max(0, rajazCooldownUntilMs - Date.now());
+      setRajazCooldownRemainingMs(remaining);
+      if (remaining === 0) {
+        window.clearInterval(id);
+      }
+    }, 150);
+    return () => window.clearInterval(id);
+  }, [rajazCooldownUntilMs]);
+
+  const enqueueRajazToast = (event: RajazBroadcastEvent) => {
+    const toastId = `${event.itemId}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setRajazToasts((prev) => [...prev.slice(-2), { toastId, event }]);
+    window.setTimeout(() => {
+      setRajazToasts((prev) => prev.filter((t) => t.toastId !== toastId));
+    }, 4500);
+  };
+
+  const handleSavePinnedRajaz = async (verseIds: string[]) => {
+    const res = await updatePinnedRajaz(verseIds);
+    setRajazCatalog((prev) =>
+      prev
+        ? { ...prev, pinnedVerseIds: res.pinnedVerseIds }
+        : { emojis: RAJAZ_EMOJIS, verses: RAJAZ_VERSES, pinnedVerseIds: res.pinnedVerseIds, maxPins: 3 }
+    );
+  };
+
+  const handleSendRajaz = (kind: RajazKind, itemId: string) => {
+    setRajazError(null);
+    if (rajazCooldownUntilMs > Date.now()) return;
+
+    if (onlineRoomCode && hubRef.current) {
+      setRajazCooldownUntilMs(Date.now() + 2000);
+      setRajazCooldownRemainingMs(2000);
+      sendRajazOverHub(hubRef.current, onlineRoomCode, kind, itemId).catch((err) => {
+        setRajazError(err instanceof Error ? err.message : 'ارسال رجزخوانی ناموفق بود.');
+      });
+      return;
+    }
+
+    // Local/offline preview broadcast
+    const emojis = rajazCatalog?.emojis?.length ? rajazCatalog.emojis : RAJAZ_EMOJIS;
+    const verses = rajazCatalog?.verses?.length ? rajazCatalog.verses : RAJAZ_VERSES;
+    const sender = state.players.find((p) => !p.isAI) || state.players[0];
+
+    if (kind === 'emoji') {
+      const emoji = emojis.find((e) => e.id === itemId);
+      if (!emoji) return;
+      enqueueRajazToast({
+        roomCode: 'LOCAL',
+        senderPlayerId: sender.id,
+        senderUserId: profile?.userId ?? 'local',
+        senderName: sender.name,
+        senderTokenId: sender.tokenId,
+        kind: 'emoji',
+        itemId: emoji.id,
+        displayText: emoji.nameFa,
+        symbol: emoji.symbol,
+        heroFa: null,
+        situation: emoji.situation,
+        sentAtUtc: new Date().toISOString()
+      });
+    } else {
+      const verse = verses.find((v) => v.id === itemId);
+      if (!verse) return;
+      enqueueRajazToast({
+        roomCode: 'LOCAL',
+        senderPlayerId: sender.id,
+        senderUserId: profile?.userId ?? 'local',
+        senderName: sender.name,
+        senderTokenId: sender.tokenId,
+        kind: 'verse',
+        itemId: verse.id,
+        displayText: verse.fullText,
+        symbol: null,
+        heroFa: verse.heroFa,
+        situation: verse.situation,
+        sentAtUtc: new Date().toISOString()
+      });
+    }
+    setRajazCooldownUntilMs(Date.now() + 2000);
+    setRajazCooldownRemainingMs(2000);
+  };
 
   const sendIntent = (intent: PlayerIntent) => {
     if (onlineRoomCode && hubRef.current) {
@@ -333,6 +445,9 @@ export const App: React.FC = () => {
           fetchCampaignOverview().then(setCampaign).catch(() => {});
           fetchWallet().then(setWallet).catch(() => {});
           fetchProfile().then(setProfile).catch(() => {});
+        },
+        onRajazBroadcast: (evt) => {
+          enqueueRajazToast(evt);
         }
       });
 
@@ -460,6 +575,9 @@ export const App: React.FC = () => {
             <button type="button" onClick={() => setView('dashboard')} className="nav-tab">
               هفت‌خوان
             </button>
+            <button type="button" onClick={() => setShowRajazBrowser(true)} className="nav-tab">
+              رجزخوانی
+            </button>
             <button type="button" onClick={() => setShowEncyclopedia(true)} className="nav-tab">
               آموزشگاه
             </button>
@@ -546,6 +664,12 @@ export const App: React.FC = () => {
             state={state}
             selectedTileId={selectedTileId}
             assetUrls={assetUrls}
+            rajazCatalog={rajazCatalog}
+            rajazToasts={rajazToasts}
+            rajazCooldownRemainingMs={rajazCooldownRemainingMs}
+            rajazError={rajazError}
+            onSendRajaz={handleSendRajaz}
+            onOpenRajazBrowser={() => setShowRajazBrowser(true)}
             onSelectTile={setSelectedTileId}
             onSendIntent={sendIntent}
             onNewMatch={handleNewMatch}
@@ -654,6 +778,14 @@ export const App: React.FC = () => {
         onClose={() => setShowAchievements(false)}
         onClaim={handleClaimAchievement}
         onPinChange={handlePinAchievements}
+      />
+
+      {/* Shahnameh Rajaz-Khani Browser & 3-Slot Verse Pinning Modal */}
+      <RajazBrowserModal
+        visible={showRajazBrowser}
+        catalog={rajazCatalog}
+        onClose={() => setShowRajazBrowser(false)}
+        onSavePins={handleSavePinnedRajaz}
       />
     </div>
   );

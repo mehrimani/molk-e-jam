@@ -56,6 +56,7 @@ public sealed class PlayerProfileEntity
     public DateTime? LastLeaverStrikeAtUtc { get; set; }
     public DateTime? QueueBanUntilUtc { get; set; }
     public string PinnedAchievementsJson { get; set; } = "[]";
+    public string PinnedRajazJson { get; set; } = "[]";
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
     public UserEntity? User { get; set; }
 }

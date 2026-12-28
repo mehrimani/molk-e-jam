@@ -1,4 +1,4 @@
-import type { CardDef, TokenId } from '@molk/game-data';
+import type { CardDef, RajazEmojiDef, RajazSituation, RajazVerseDef, TokenId } from '@molk/game-data';
 
 export type GameMode = 'advanced' | 'classic';
 export type DifficultyLevel = 'easy' | 'normal' | 'master';
@@ -591,4 +591,32 @@ export interface CampaignStartResponse {
   title: string;
   objectiveTitle: string;
   state: GameState;
+}
+
+export type RajazKind = 'emoji' | 'verse';
+
+export interface RajazCatalogResponse {
+  emojis: RajazEmojiDef[];
+  verses: RajazVerseDef[];
+  pinnedVerseIds: string[];
+  maxPins: number;
+}
+
+export interface UpdateRajazPinsResponse {
+  pinnedVerseIds: string[];
+}
+
+export interface RajazBroadcastEvent {
+  roomCode: string;
+  senderPlayerId: string;
+  senderUserId: string;
+  senderName: string;
+  senderTokenId: TokenId | string;
+  kind: RajazKind;
+  itemId: string;
+  displayText: string;
+  symbol: string | null;
+  heroFa: string | null;
+  situation: RajazSituation | string | null;
+  sentAtUtc: string;
 }
