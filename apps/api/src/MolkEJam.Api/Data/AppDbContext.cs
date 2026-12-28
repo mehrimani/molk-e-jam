@@ -199,6 +199,33 @@ public sealed class PlayerOwnedCosmeticEntity
     public string Source { get; set; } = "royal_chest";
 }
 
+public sealed class PlayerHeroStatsEntity
+{
+    public long Id { get; set; }
+    public string UserId { get; set; } = string.Empty;
+    public string HeroId { get; set; } = string.Empty;
+    public int MatchesPlayed { get; set; }
+    public int Wins { get; set; }
+    public int ZoorBazooBonus { get; set; }
+    public int TakhtBonus { get; set; }
+    public int KheradBonus { get; set; }
+    public int PaydariBonus { get; set; }
+    public int FarrahBonus { get; set; }
+    public string RecentSamplesJson { get; set; } = "[]";
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public sealed class PlayerDailyMetricEntity
+{
+    public long Id { get; set; }
+    public string UserId { get; set; } = string.Empty;
+    public string TehranDate { get; set; } = string.Empty;
+    public int FarrahXpEarned { get; set; }
+    public int MatchesCompleted { get; set; }
+    public int Wins { get; set; }
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
 public sealed class CampaignProgressEntity
 {
     public int Id { get; set; }
@@ -311,6 +338,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<FreeChestStateEntity> FreeChestStates => Set<FreeChestStateEntity>();
     public DbSet<PlayerChestEntity> PlayerChests => Set<PlayerChestEntity>();
     public DbSet<PlayerOwnedCosmeticEntity> PlayerOwnedCosmetics => Set<PlayerOwnedCosmeticEntity>();
+    public DbSet<PlayerHeroStatsEntity> PlayerHeroStats => Set<PlayerHeroStatsEntity>();
+    public DbSet<PlayerDailyMetricEntity> PlayerDailyMetrics => Set<PlayerDailyMetricEntity>();
     public DbSet<CampaignProgressEntity> CampaignProgress => Set<CampaignProgressEntity>();
     public DbSet<NotificationEntity> Notifications => Set<NotificationEntity>();
     public DbSet<FriendshipEntity> Friendships => Set<FriendshipEntity>();
@@ -412,6 +441,18 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         {
             e.HasKey(c => c.Id);
             e.HasIndex(c => new { c.UserId, c.CosmeticId }).IsUnique();
+        });
+
+        modelBuilder.Entity<PlayerHeroStatsEntity>(e =>
+        {
+            e.HasKey(s => s.Id);
+            e.HasIndex(s => new { s.UserId, s.HeroId }).IsUnique();
+        });
+
+        modelBuilder.Entity<PlayerDailyMetricEntity>(e =>
+        {
+            e.HasKey(m => m.Id);
+            e.HasIndex(m => new { m.UserId, m.TehranDate }).IsUnique();
         });
 
         modelBuilder.Entity<CampaignProgressEntity>(e =>

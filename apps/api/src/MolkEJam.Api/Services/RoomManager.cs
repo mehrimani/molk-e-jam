@@ -15,6 +15,7 @@ public sealed class RoomMember
     public PlayerCosmeticLoadout Cosmetics { get; set; } = new();
     public string? ConnectionId { get; set; }
     public bool IsAI { get; set; }
+    public bool IsGuestHero { get; set; }
     public bool BotTakeoverActive { get; set; }
     public bool Abandoned { get; set; }
     public bool LeaverPenaltyApplied { get; set; }

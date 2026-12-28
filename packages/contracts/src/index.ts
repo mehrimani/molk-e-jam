@@ -577,6 +577,84 @@ export interface MatchFoundEventDto {
   players: MatchFoundPlayerDto[];
 }
 
+export interface HeroAttributeVectorDto {
+  zoorBazoo: number;
+  takht: number;
+  kherad: number;
+  paydari: number;
+  farrah: number;
+}
+
+export interface HeroTelemetryStatsDto {
+  heroId: TokenId;
+  heroSlug: string;
+  heroName: string;
+  heroTitle: string;
+  heroAssetKey: string;
+  isOwned: boolean;
+  statsHiddenUntilPurchased: boolean;
+  matchesPlayed: number;
+  recentSampleCount: number;
+  wins: number;
+  baseStats: HeroAttributeVectorDto;
+  telemetryBonus: HeroAttributeVectorDto;
+  totalStats: HeroAttributeVectorDto;
+}
+
+export interface HeroStatsResponseDto {
+  windowSize: number;
+  heroes: HeroTelemetryStatsDto[];
+}
+
+export interface DailyFarrahPointDto {
+  tehranDate: string;
+  dayIndex: number;
+  shortLabel: string;
+  labelFa: string;
+  farrahXp: number;
+  matchesCompleted: number;
+  wins: number;
+  isPeak: boolean;
+  isToday: boolean;
+}
+
+export interface WeeklyFarrahAnalyticsDto {
+  weekStartTehranDate: string;
+  weekEndTehranDate: string;
+  totalFarrahXp: number;
+  previousWeekFarrahXp: number;
+  growthPercent: number;
+  peakDay: DailyFarrahPointDto;
+  days: DailyFarrahPointDto[];
+}
+
+export interface RoomMemberDto {
+  playerId: string;
+  userId: string | null;
+  name: string;
+  tokenId: TokenId;
+  isAI: boolean;
+  isGuestHero: boolean;
+  botTakeoverActive: boolean;
+}
+
+export interface JoinRoomResponseDto {
+  roomCode: string;
+  playerId: string;
+  tokenId?: TokenId;
+  isGuestHero?: boolean;
+  guestHeroNotice?: string | null;
+  reconnected: boolean;
+  members: RoomMemberDto[];
+  state?: GameState | null;
+}
+
+export interface GuestHeroNoticeEventDto {
+  roomCode: string;
+  tokenId: TokenId;
+  message: string;
+}
+
 export type CampaignChapterStatusKind = 'completed' | 'unlocked' | 'locked';
 
 export interface CampaignChapterStatus {

@@ -1,6 +1,8 @@
 import { HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
 import type {
   BotTakeoverEvent,
+  GuestHeroNoticeEventDto,
+  JoinRoomResponseDto,
   MatchSummaryDto,
   RajazBroadcastEvent,
   RajazKind,
@@ -23,6 +25,7 @@ export interface MatchHubEventHandlers {
   onTurnTimerStarted?: (evt: TurnTimerEvent) => void;
   onBotTakeoverActivated?: (evt: BotTakeoverEvent) => void;
   onMatchSummaryReady?: (summary: MatchSummaryDto) => void;
+  onGuestHeroNotice?: (evt: GuestHeroNoticeEventDto) => void;
   onRajazBroadcast?: (evt: RajazBroadcastEvent) => void;
 }
 
@@ -35,6 +38,9 @@ export function bindMatchLifecycleEvents(connection: HubConnection, handlers: Ma
   }
   if (handlers.onMatchSummaryReady) {
     connection.on('MatchSummaryReady', handlers.onMatchSummaryReady);
+  }
+  if (handlers.onGuestHeroNotice) {
+    connection.on('GuestHeroNotice', handlers.onGuestHeroNotice);
   }
   if (handlers.onRajazBroadcast) {
     connection.on('RajazBroadcast', handlers.onRajazBroadcast);
@@ -50,10 +56,22 @@ export function bindMatchLifecycleEvents(connection: HubConnection, handlers: Ma
     if (handlers.onMatchSummaryReady) {
       connection.off('MatchSummaryReady', handlers.onMatchSummaryReady);
     }
+    if (handlers.onGuestHeroNotice) {
+      connection.off('GuestHeroNotice', handlers.onGuestHeroNotice);
+    }
     if (handlers.onRajazBroadcast) {
       connection.off('RajazBroadcast', handlers.onRajazBroadcast);
     }
   };
+}
+
+export function joinGameRoom(
+  connection: HubConnection,
+  roomCode: string,
+  playerName: string,
+  tokenId: string
+): Promise<JoinRoomResponseDto> {
+  return connection.invoke<JoinRoomResponseDto>('JoinRoom', roomCode, playerName, tokenId);
 }
 
 export function reclaimMatchControl(connection: HubConnection, roomCode: string): Promise<void> {
