@@ -12,7 +12,8 @@ public sealed class GameHub(
     TurnTimerService turnTimers,
     IMatchSettlementService settlementService,
     RankedLeagueService rankedLeague,
-    ITreasuryService treasury) : Hub
+    ITreasuryService treasury,
+    RajazService rajazService) : Hub
 {
     private string GetAuthenticatedUserId()
     {
@@ -275,6 +276,28 @@ public sealed class GameHub(
         {
             room.Gate.Release();
         }
+    }
+
+    public async Task<RajazBroadcastDto> SendRajaz(string roomCode, string kind, string itemId)
+    {
+        var userId = GetAuthenticatedUserId();
+        var room = rooms.GetRoom(roomCode) ?? throw new HubException("اتاق مورد نظر پیدا نشد.");
+
+        RoomMember member;
+        await room.Gate.WaitAsync();
+        try
+        {
+            member = room.Members.FirstOrDefault(m => string.Equals(m.UserId, userId, StringComparison.Ordinal))
+                ?? throw new HubException("شما عضو این اتاق نیستید.");
+        }
+        finally
+        {
+            room.Gate.Release();
+        }
+
+        var broadcast = rajazService.CreateValidatedBroadcast(room.RoomCode, member, kind, itemId);
+        await Clients.Group(room.RoomCode).SendAsync("RajazBroadcast", broadcast);
+        return broadcast;
     }
 
     public override async Task OnDisconnectedAsync(Exception? exception)

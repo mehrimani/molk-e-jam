@@ -32,6 +32,8 @@ builder.Services.AddSingleton<IMatchSettlementHook, ChestSettlementHook>();
 builder.Services.AddScoped<ITreasuryService, TreasuryService>();
 builder.Services.AddScoped<CampaignService>();
 builder.Services.AddSingleton<IMatchSettlementHook, CampaignSettlementHook>();
+builder.Services.AddSingleton<RajazRateLimiter>();
+builder.Services.AddScoped<RajazService>();
 builder.Services.AddScoped<LiveEventService>();
 builder.Services.AddSingleton<IMatchSettlementHook, LiveEventSettlementHook>();
 builder.Services.AddSignalR();
@@ -368,6 +370,27 @@ app.MapGet("/api/league/me", async (ClaimsPrincipal user, RankedLeagueService ra
     if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
     var status = await rankedLeague.GetLeagueMeAsync(userId, ct);
     return status is null ? Results.NotFound() : Results.Ok(status);
+}).RequireAuthorization();
+
+app.MapGet("/api/rajaz", async (ClaimsPrincipal user, RajazService rajaz, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var catalog = await rajaz.GetCatalogAsync(userId, ct);
+    return catalog is null ? Results.NotFound() : Results.Ok(catalog);
+}).RequireAuthorization();
+
+app.MapPut("/api/rajaz/pins", async (UpdateRajazPinsRequest req, ClaimsPrincipal user, RajazService rajaz, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var result = await rajaz.UpdatePinsAsync(userId, req.VerseIds, ct);
+    return result.Error switch
+    {
+        RajazPinError.None => Results.Ok(result.Response),
+        RajazPinError.UserNotFound => Results.NotFound(new { error = result.ErrorMessage, code = result.ErrorCode }),
+        _ => Results.BadRequest(new { error = result.ErrorMessage, code = result.ErrorCode })
+    };
 }).RequireAuthorization();
 
 app.MapGet("/api/events/active", async (ClaimsPrincipal user, LiveEventService liveEvents, CancellationToken ct) =>

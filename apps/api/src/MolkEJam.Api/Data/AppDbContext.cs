@@ -60,6 +60,7 @@ public sealed class PlayerProfileEntity
     public string EquippedDiceId { get; set; } = "dice_default_ivory";
     public string EquippedFrameId { get; set; } = "frame_default_gold";
     public string PinnedRelicIdsJson { get; set; } = "[]";
+    public string PinnedRajazJson { get; set; } = "[]";
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
     public UserEntity? User { get; set; }
 }

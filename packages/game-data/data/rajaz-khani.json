@@ -1,0 +1,510 @@
+{
+  "emojis": [
+    {
+      "id": "emoji_rakhsh",
+      "nameFa": "رخشِ تیزتک",
+      "symbol": "🐎",
+      "motifFa": "تازشِ بادپایِ رستم در میدان",
+      "situation": "duel",
+      "accentColor": "#f59e0b"
+    },
+    {
+      "id": "emoji_simurgh",
+      "nameFa": "پرِ سیمرغ",
+      "symbol": "🪶",
+      "motifFa": "پناهِ ایزدی و یاری در تنگنا",
+      "situation": "escape",
+      "accentColor": "#ec4899"
+    },
+    {
+      "id": "emoji_jam",
+      "nameFa": "جامِ جم",
+      "symbol": "🏆",
+      "motifFa": "جهان‌بینی و آشکار شدنِ رازها",
+      "situation": "victory",
+      "accentColor": "#eab308"
+    },
+    {
+      "id": "emoji_gorz",
+      "nameFa": "گرزِ گاوسار",
+      "symbol": "⚒️",
+      "motifFa": "ضربتِ کوبندهٔ فریدون و رستم",
+      "situation": "duel",
+      "accentColor": "#ef4444"
+    },
+    {
+      "id": "emoji_derafsh",
+      "nameFa": "درفشِ کاویانی",
+      "symbol": "🚩",
+      "motifFa": "پرچمِ دادگری و همبستگیِ ایران",
+      "situation": "greeting",
+      "accentColor": "#a855f7"
+    },
+    {
+      "id": "emoji_chah",
+      "nameFa": "چاهِ بیژن",
+      "symbol": "⛓️",
+      "motifFa": "بندِ ژرف و آزمونِ شکیبایی",
+      "situation": "escape",
+      "accentColor": "#64748b"
+    },
+    {
+      "id": "emoji_div",
+      "nameFa": "دیوِ سپید",
+      "symbol": "👹",
+      "motifFa": "توفانِ مازندران و نبردِ سهمگین",
+      "situation": "taunt",
+      "accentColor": "#94a3b8"
+    },
+    {
+      "id": "emoji_atashkadeh",
+      "nameFa": "آتشکدهٔ آذرگشنسب",
+      "symbol": "🔥",
+      "motifFa": "فروغِ جاودانِ آتشِ شاهان و پهلوانان",
+      "situation": "fortress",
+      "accentColor": "#f97316"
+    },
+    {
+      "id": "emoji_arash",
+      "nameFa": "کمانِ آرش",
+      "symbol": "🏹",
+      "motifFa": "تیرِ مرزآفرین از فرازِ البرز",
+      "situation": "duel",
+      "accentColor": "#22c55e"
+    },
+    {
+      "id": "emoji_taj",
+      "nameFa": "تاجِ کیانی",
+      "symbol": "👑",
+      "motifFa": "شکوهِ پادشاهی و فَرّهٔ ایزدی",
+      "situation": "victory",
+      "accentColor": "#facc15"
+    },
+    {
+      "id": "emoji_dezh",
+      "nameFa": "دژِ شاهی",
+      "symbol": "🏰",
+      "motifFa": "باروی استوار و شکوهِ آبادی",
+      "situation": "fortress",
+      "accentColor": "#38bdf8"
+    },
+    {
+      "id": "emoji_khan",
+      "nameFa": "خوانِ رستم",
+      "symbol": "🛡️",
+      "motifFa": "آسایشگاهِ امنِ پهلوانان در گذرِ هفت‌خوان",
+      "situation": "greeting",
+      "accentColor": "#14b8a6"
+    },
+    {
+      "id": "emoji_nushdaru",
+      "nameFa": "نوشدارو",
+      "symbol": "🧪",
+      "motifFa": "درمانِ کارساز و بازگشتِ امید",
+      "situation": "escape",
+      "accentColor": "#10b981"
+    },
+    {
+      "id": "emoji_toofan",
+      "nameFa": "طوفانِ کویر",
+      "symbol": "🌪️",
+      "motifFa": "گردبادِ سهمگینِ دشتِ نبرد",
+      "situation": "taunt",
+      "accentColor": "#d97706"
+    },
+    {
+      "id": "emoji_nowruz",
+      "nameFa": "درگاهِ نوروز",
+      "symbol": "☀️",
+      "motifFa": "آغازِ بهارِ نو و برکتِ زرِ کیانی",
+      "situation": "greeting",
+      "accentColor": "#fbbf24"
+    },
+    {
+      "id": "emoji_peyman",
+      "nameFa": "پیمانِ صلح",
+      "symbol": "🕊️",
+      "motifFa": "درفشِ صلح و آشتی میانِ دو پهلوان",
+      "situation": "greeting",
+      "accentColor": "#60a5fa"
+    },
+    {
+      "id": "emoji_babar",
+      "nameFa": "ببرِ بیان",
+      "symbol": "🐅",
+      "motifFa": "جوشنِ رویینِ تهمتن در کارزار",
+      "situation": "taunt",
+      "accentColor": "#fb923c"
+    },
+    {
+      "id": "emoji_farrah",
+      "nameFa": "نشانِ فَرّه",
+      "symbol": "✨",
+      "motifFa": "تابشِ فَرّهٔ ایزدی بر پیشانیِ برنده",
+      "situation": "victory",
+      "accentColor": "#fde047"
+    }
+  ],
+  "verses": [
+    {
+      "id": "rajaz_duel_01",
+      "firstHemistich": "چو شیرِ ژیانم به روزِ نبرد",
+      "secondHemistich": "برآرم ز هامون به خورشید گرد",
+      "fullText": "چو شیرِ ژیانم به روزِ نبرد / برآرم ز هامون به خورشید گرد",
+      "heroFa": "رستمِ دستان",
+      "situation": "duel",
+      "situationFa": "رَزمِ پهلوانی",
+      "tags": ["نبرد", "رستم", "شیر", "رزم"]
+    },
+    {
+      "id": "rajaz_duel_02",
+      "firstHemistich": "اگر تندبادی برآید ز کنج",
+      "secondHemistich": "به خاک افکند نارسیده ترنج",
+      "fullText": "اگر تندبادی برآید ز کنج / به خاک افکند نارسیده ترنج",
+      "heroFa": "فردوسی (داستان رستم و سهراب)",
+      "situation": "duel",
+      "situationFa": "رَزمِ پهلوانی",
+      "tags": ["سهراب", "تندباد", "نبرد", "رزم"]
+    },
+    {
+      "id": "rajaz_duel_03",
+      "firstHemistich": "بیا تا در این دشتِ آوردگاه",
+      "secondHemistich": "ببینیم تا بر که گردد تباه",
+      "fullText": "بیا تا در این دشتِ آوردگاه / ببینیم تا بر که گردد تباه",
+      "heroFa": "سهرابِ یل",
+      "situation": "duel",
+      "situationFa": "رَزمِ پهلوانی",
+      "tags": ["آوردگاه", "سهراب", "مبارزه", "رزم"]
+    },
+    {
+      "id": "rajaz_duel_04",
+      "firstHemistich": "چو فردا برآید بلند آفتاب",
+      "secondHemistich": "من و گرز و میدان و افراسیاب",
+      "fullText": "چو فردا برآید بلند آفتاب / من و گرز و میدان و افراسیاب",
+      "heroFa": "رستمِ دستان",
+      "situation": "duel",
+      "situationFa": "رَزمِ پهلوانی",
+      "tags": ["گرز", "میدان", "افراسیاب", "رستم"]
+    },
+    {
+      "id": "rajaz_duel_05",
+      "firstHemistich": "به گرزِ گران دست بردم دلیر",
+      "secondHemistich": "که نَندیشد از تیغِ برّان هژیر",
+      "fullText": "به گرزِ گران دست بردم دلیر / که نَندیشد از تیغِ برّان هژیر",
+      "heroFa": "گردآفرید",
+      "situation": "duel",
+      "situationFa": "رَزمِ پهلوانی",
+      "tags": ["گردآفرید", "گرز", "تیغ", "دلیر"]
+    },
+    {
+      "id": "rajaz_duel_06",
+      "firstHemistich": "نبردِ دلیران به میدانِ کین",
+      "secondHemistich": "بلرزاند از بیم پشتِ زمین",
+      "fullText": "نبردِ دلیران به میدانِ کین / بلرزاند از بیم پشتِ زمین",
+      "heroFa": "اسفندیارِ رویین‌تن",
+      "situation": "duel",
+      "situationFa": "رَزمِ پهلوانی",
+      "tags": ["اسفندیار", "میدان", "دلیران", "رزم"]
+    },
+    {
+      "id": "rajaz_duel_07",
+      "firstHemistich": "کمان را به زه کرد و تیری گزید",
+      "secondHemistich": "که از بیمِ آن کوه و دریا رمید",
+      "fullText": "کمان را به زه کرد و تیری گزید / که از بیمِ آن کوه و دریا رمید",
+      "heroFa": "آرشِ کمانگیر",
+      "situation": "duel",
+      "situationFa": "رَزمِ پهلوانی",
+      "tags": ["آرش", "کمان", "تیر", "رزم"]
+    },
+    {
+      "id": "rajaz_victory_01",
+      "firstHemistich": "که پیروزگر شد به نامِ بلند",
+      "secondHemistich": "به گیتی ندید از بداندیش بند",
+      "fullText": "که پیروزگر شد به نامِ بلند / به گیتی ندید از بداندیش بند",
+      "heroFa": "کیخسروِ کیانی",
+      "situation": "victory",
+      "situationFa": "پیروزی",
+      "tags": ["پیروزی", "کیخسرو", "نام", "بلند"]
+    },
+    {
+      "id": "rajaz_victory_02",
+      "firstHemistich": "جهان سر به سر گشت روشن به داد",
+      "secondHemistich": "دلِ نیک‌خواهان ز پیروزی شاد",
+      "fullText": "جهان سر به سر گشت روشن به داد / دلِ نیک‌خواهان ز پیروزی شاد",
+      "heroFa": "فریدونِ فرخ",
+      "situation": "victory",
+      "situationFa": "پیروزی",
+      "tags": ["فریدون", "داد", "پیروزی", "شادی"]
+    },
+    {
+      "id": "rajaz_victory_03",
+      "firstHemistich": "برآمد خروشِ تبیره ز دشت",
+      "secondHemistich": "که خورشیدِ پیروزی از کوه گشت",
+      "fullText": "برآمد خروشِ تبیره ز دشت / که خورشیدِ پیروزی از کوه گشت",
+      "heroFa": "رستمِ دستان",
+      "situation": "victory",
+      "situationFa": "پیروزی",
+      "tags": ["تبیره", "خورشید", "پیروزی", "رستم"]
+    },
+    {
+      "id": "rajaz_victory_04",
+      "firstHemistich": "برافراختم کاویانی درفش",
+      "secondHemistich": "که تابان شد از فَرّهٔ او بنفش",
+      "fullText": "برافراختم کاویانی درفش / که تابان شد از فَرّهٔ او بنفش",
+      "heroFa": "کاوهٔ آهنگر",
+      "situation": "victory",
+      "situationFa": "پیروزی",
+      "tags": ["کاوه", "درفش", "فَرّه", "پیروزی"]
+    },
+    {
+      "id": "rajaz_victory_05",
+      "firstHemistich": "چو فَرّهٔ ایزدی یارِ پهلوان گردد",
+      "secondHemistich": "همه تاج و تختِ جهان آنِ اوست",
+      "fullText": "چو فَرّهٔ ایزدی یارِ پهلوان گردد / همه تاج و تختِ جهان آنِ اوست",
+      "heroFa": "جمشیدِ پیشدادی",
+      "situation": "victory",
+      "situationFa": "پیروزی",
+      "tags": ["جمشید", "فَرّه", "تاج", "پیروزی"]
+    },
+    {
+      "id": "rajaz_victory_06",
+      "firstHemistich": "ز پیروزیِ ما جهان گشت شاد",
+      "secondHemistich": "بماند این سخن تا ابد در به یاد",
+      "fullText": "ز پیروزیِ ما جهان گشت شاد / بماند این سخن تا ابد در به یاد",
+      "heroFa": "زالِ زر",
+      "situation": "victory",
+      "situationFa": "پیروزی",
+      "tags": ["زال", "پیروزی", "جاودان", "شاد"]
+    },
+    {
+      "id": "rajaz_fortress_01",
+      "firstHemistich": "برآورد دژ بر فرازِ بلند",
+      "secondHemistich": "که هرگز نیابد ز دشمن گزند",
+      "fullText": "برآورد دژ بر فرازِ بلند / که هرگز نیابد ز دشمن گزند",
+      "heroFa": "سیاوشِ پاک",
+      "situation": "fortress",
+      "situationFa": "ساخت دژ شاهی",
+      "tags": ["دژ", "سیاوش", "آبادی", "بارو"]
+    },
+    {
+      "id": "rajaz_fortress_02",
+      "firstHemistich": "بنا کرد شهری چو خرم بهشت",
+      "secondHemistich": "که ایوان و باروش از زر نوشت",
+      "fullText": "بنا کرد شهری چو خرم بهشت / که ایوان و باروش از زر نوشت",
+      "heroFa": "سیاوشِ پاک (سیاوشگرد)",
+      "situation": "fortress",
+      "situationFa": "ساخت دژ شاهی",
+      "tags": ["سیاوشگرد", "ایوان", "زر", "دژ"]
+    },
+    {
+      "id": "rajaz_fortress_03",
+      "firstHemistich": "چو دیوارِ این دژ به کیوان رسید",
+      "secondHemistich": "دلِ دشمن از بیمِ آن بررمید",
+      "fullText": "چو دیوارِ این دژ به کیوان رسید / دلِ دشمن از بیمِ آن بررمید",
+      "heroFa": "گردآفریدِ دژسپید",
+      "situation": "fortress",
+      "situationFa": "ساخت دژ شاهی",
+      "tags": ["دژسپید", "گردآفرید", "کیوان", "دژ"]
+    },
+    {
+      "id": "rajaz_fortress_04",
+      "firstHemistich": "از این بارهٔ سخت و برجِ بلند",
+      "secondHemistich": "نگردد کمندِ حریفان پسند",
+      "fullText": "از این بارهٔ سخت و برجِ بلند / نگردد کمندِ حریفان پسند",
+      "heroFa": "گودرزِ کشوادگان",
+      "situation": "fortress",
+      "situationFa": "ساخت دژ شاهی",
+      "tags": ["گودرز", "برج", "باره", "دژ"]
+    },
+    {
+      "id": "rajaz_fortress_05",
+      "firstHemistich": "بیاراست گنج و سرای و حصار",
+      "secondHemistich": "که ماند از او نام در روزگار",
+      "fullText": "بیاراست گنج و سرای و حصار / که ماند از او نام در روزگار",
+      "heroFa": "جمشیدِ پیشدادی",
+      "situation": "fortress",
+      "situationFa": "ساخت دژ شاهی",
+      "tags": ["جمشید", "حصار", "گنج", "دژ"]
+    },
+    {
+      "id": "rajaz_escape_01",
+      "firstHemistich": "برآوردش از چاهِ تاریک و ژرف",
+      "secondHemistich": "تهمتن به نیروی بازوی شگرف",
+      "fullText": "برآوردش از چاهِ تاریک و ژرف / تهمتن به نیروی بازوی شگرف",
+      "heroFa": "بیژنِ گیو",
+      "situation": "escape",
+      "situationFa": "رهایی از چاه",
+      "tags": ["بیژن", "چاه", "رهایی", "تهمتن"]
+    },
+    {
+      "id": "rajaz_escape_02",
+      "firstHemistich": "ز بندِ گران رَستم و شادمان",
+      "secondHemistich": "دگرباره برگشتم اندر جهان",
+      "fullText": "ز بندِ گران رَستم و شادمان / دگرباره برگشتم اندر جهان",
+      "heroFa": "بیژنِ گیو",
+      "situation": "escape",
+      "situationFa": "رهایی از چاه",
+      "tags": ["بند", "رهایی", "چاه", "بیژن"]
+    },
+    {
+      "id": "rajaz_escape_03",
+      "firstHemistich": "چو سیمرغ بگشود پر بر فراز",
+      "secondHemistich": "شد از تنگنا راهِ امید باز",
+      "fullText": "چو سیمرغ بگشود پر بر فراز / شد از تنگنا راهِ امید باز",
+      "heroFa": "زالِ زر",
+      "situation": "escape",
+      "situationFa": "رهایی از چاه",
+      "tags": ["سیمرغ", "زال", "امید", "رهایی"]
+    },
+    {
+      "id": "rajaz_escape_04",
+      "firstHemistich": "به هر سختی ار دل بدارد شکیب",
+      "secondHemistich": "برآید ز چاه و نشیب و فراز",
+      "fullText": "به هر سختی ار دل بدارد شکیب / برآید ز چاه و نشیب و فراز",
+      "heroFa": "منیژه و بیژن",
+      "situation": "escape",
+      "situationFa": "رهایی از چاه",
+      "tags": ["منیژه", "شکیب", "چاه", "رهایی"]
+    },
+    {
+      "id": "rajaz_escape_05",
+      "firstHemistich": "گسستم کمند و رها شد رَهم",
+      "secondHemistich": "که آزادمردم نه در چاهِ غم",
+      "fullText": "گسستم کمند و رها شد رَهم / که آزادمردم نه در چاهِ غم",
+      "heroFa": "گیوِ گودرز",
+      "situation": "escape",
+      "situationFa": "رهایی از چاه",
+      "tags": ["گیو", "آزادمرد", "کمند", "رهایی"]
+    },
+    {
+      "id": "rajaz_greeting_01",
+      "firstHemistich": "به نامِ خداوندِ جان و خرد",
+      "secondHemistich": "کزین برتر اندیشه برنگذرد",
+      "fullText": "به نامِ خداوندِ جان و خرد / کزین برتر اندیشه برنگذرد",
+      "heroFa": "حکیم ابوالقاسم فردوسی",
+      "situation": "greeting",
+      "situationFa": "آغاز نبرد",
+      "tags": ["فردوسی", "آغاز", "خرد", "درود"]
+    },
+    {
+      "id": "rajaz_greeting_02",
+      "firstHemistich": "درودِ یلان باد بر انجمن",
+      "secondHemistich": "که فرخنده بادا سرآغازِ من",
+      "fullText": "درودِ یلان باد بر انجمن / که فرخنده بادا سرآغازِ من",
+      "heroFa": "کیخسروِ کیانی",
+      "situation": "greeting",
+      "situationFa": "آغاز نبرد",
+      "tags": ["درود", "انجمن", "کیخسرو", "آغاز"]
+    },
+    {
+      "id": "rajaz_greeting_03",
+      "firstHemistich": "نیایش کنم ایزدِ پاک را",
+      "secondHemistich": "که روشن کند جانِ بی‌باک را",
+      "fullText": "نیایش کنم ایزدِ پاک را / که روشن کند جانِ بی‌باک را",
+      "heroFa": "سیاوشِ پاک",
+      "situation": "greeting",
+      "situationFa": "آغاز نبرد",
+      "tags": ["سیاوش", "نیایش", "آغاز", "درود"]
+    },
+    {
+      "id": "rajaz_greeting_04",
+      "firstHemistich": "توانا بود هر که دانا بود",
+      "secondHemistich": "ز دانش دلِ پیر برنا بود",
+      "fullText": "توانا بود هر که دانا بود / ز دانش دلِ پیر برنا بود",
+      "heroFa": "حکیم ابوالقاسم فردوسی",
+      "situation": "greeting",
+      "situationFa": "آغاز نبرد",
+      "tags": ["دانش", "توانا", "فردوسی", "خرد"]
+    },
+    {
+      "id": "rajaz_greeting_05",
+      "firstHemistich": "بیا تا جهان را به بد نسپریم",
+      "secondHemistich": "به کوشش همه دستِ نیکی بریم",
+      "fullText": "بیا تا جهان را به بد نسپریم / به کوشش همه دستِ نیکی بریم",
+      "heroFa": "فریدونِ فرخ",
+      "situation": "greeting",
+      "situationFa": "آغاز نبرد",
+      "tags": ["نیکی", "فریدون", "پیمان", "آغاز"]
+    },
+    {
+      "id": "rajaz_taunt_01",
+      "firstHemistich": "مرا نام رستم، پسرِ زالِ زر",
+      "secondHemistich": "نترسم ز شیر و پلنگ و تبر",
+      "fullText": "مرا نام رستم، پسرِ زالِ زر / نترسم ز شیر و پلنگ و تبر",
+      "heroFa": "رستمِ دستان",
+      "situation": "taunt",
+      "situationFa": "رجزخوانی",
+      "tags": ["رستم", "زال", "رجز", "پهلوان"]
+    },
+    {
+      "id": "rajaz_taunt_02",
+      "firstHemistich": "چو رخشِ مرا در میدان ببینی",
+      "secondHemistich": "ز بیمِ کمندم به خاک اندر آیی",
+      "fullText": "چو رخشِ مرا در میدان ببینی / ز بیمِ کمندم به خاک اندر آیی",
+      "heroFa": "رستمِ دستان",
+      "situation": "taunt",
+      "situationFa": "رجزخوانی",
+      "tags": ["رخش", "کمند", "رجز", "میدان"]
+    },
+    {
+      "id": "rajaz_taunt_03",
+      "firstHemistich": "منم شیرِ جنگی و گردِ دلیر",
+      "secondHemistich": "ز چنگالِ من کی رهد نرّه‌شیر",
+      "fullText": "منم شیرِ جنگی و گردِ دلیر / ز چنگالِ من کی رهد نرّه‌شیر",
+      "heroFa": "سهرابِ یل",
+      "situation": "taunt",
+      "situationFa": "رجزخوانی",
+      "tags": ["سهراب", "شیر", "دلیر", "رجز"]
+    },
+    {
+      "id": "rajaz_taunt_04",
+      "firstHemistich": "زنی نیستم کو بترسد ز جنگ",
+      "secondHemistich": "که نیزه بگیرم چو شیر و پلنگ",
+      "fullText": "زنی نیستم کو بترسد ز جنگ / که نیزه بگیرم چو شیر و پلنگ",
+      "heroFa": "گردآفرید",
+      "situation": "taunt",
+      "situationFa": "رجزخوانی",
+      "tags": ["گردآفرید", "نیزه", "جنگ", "رجز"]
+    },
+    {
+      "id": "rajaz_taunt_05",
+      "firstHemistich": "مکن تکیه بر گنج و بر خواسته",
+      "secondHemistich": "که یک ضربتِ گرز گیرد همه",
+      "fullText": "مکن تکیه بر گنج و بر خواسته / که یک ضربتِ گرز گیرد همه",
+      "heroFa": "کاوهٔ آهنگر",
+      "situation": "taunt",
+      "situationFa": "رجزخوانی",
+      "tags": ["کاوه", "گنج", "گرز", "رجز"]
+    },
+    {
+      "id": "rajaz_taunt_06",
+      "firstHemistich": "اگر کوهِ آهن بود پیشِ من",
+      "secondHemistich": "به تیرِ کمانم شود ریز و خُرد",
+      "fullText": "اگر کوهِ آهن بود پیشِ من / به تیرِ کمانم شود ریز و خُرد",
+      "heroFa": "آرشِ کمانگیر",
+      "situation": "taunt",
+      "situationFa": "رجزخوانی",
+      "tags": ["آرش", "کمان", "تیر", "رجز"]
+    },
+    {
+      "id": "rajaz_taunt_07",
+      "firstHemistich": "همه سر به سر تن به کشتن دهیم",
+      "secondHemistich": "از آن به که کشور به دشمن دهیم",
+      "fullText": "همه سر به سر تن به کشتن دهیم / از آن به که کشور به دشمن دهیم",
+      "heroFa": "رستمِ دستان",
+      "situation": "taunt",
+      "situationFa": "رجزخوانی",
+      "tags": ["ایران", "کشور", "رستم", "رجز"]
+    },
+    {
+      "id": "rajaz_taunt_08",
+      "firstHemistich": "چو ایران نباشد تنِ من مباد",
+      "secondHemistich": "بدین بوم و بر زنده یک تن مباد",
+      "fullText": "چو ایران نباشد تنِ من مباد / بدین بوم و بر زنده یک تن مباد",
+      "heroFa": "رستمِ دستان",
+      "situation": "taunt",
+      "situationFa": "رجزخوانی",
+      "tags": ["ایران", "بوم", "رستم", "حماسه"]
+    }
+  ]
+}
