@@ -9,6 +9,7 @@ namespace MolkEJam.Api.Services;
 public sealed class RoomMember
 {
     public string PlayerId { get; set; } = string.Empty;
+    public string? UserId { get; set; }
     public string Name { get; set; } = string.Empty;
     public string TokenId { get; set; } = "gorz";
     public string? ConnectionId { get; set; }
@@ -24,6 +25,7 @@ public sealed class GameRoom
     public string Mode { get; init; } = "advanced";
     public bool IsPublic { get; init; } = true;
     public bool Started { get; set; }
+    public bool HistoryRecorded { get; set; }
     public List<RoomMember> Members { get; } = [];
     public GameState? State { get; set; }
     public SemaphoreSlim Gate { get; } = new(1, 1);
@@ -33,7 +35,7 @@ public sealed class RoomManager(IServiceScopeFactory scopeFactory)
 {
     private readonly ConcurrentDictionary<string, GameRoom> _rooms = new();
 
-    public GameRoom CreateRoom(string hostName, string tokenId, string mode, bool isPublic, string connectionId)
+    public GameRoom CreateRoom(string hostName, string tokenId, string mode, bool isPublic, string connectionId, string userId)
     {
         var code = GenerateCode();
         var room = new GameRoom
@@ -46,6 +48,7 @@ public sealed class RoomManager(IServiceScopeFactory scopeFactory)
         room.Members.Add(new RoomMember
         {
             PlayerId = "p1",
+            UserId = userId,
             Name = hostName,
             TokenId = tokenId,
             ConnectionId = connectionId
@@ -102,8 +105,9 @@ public sealed class RoomManager(IServiceScopeFactory scopeFactory)
                 existing.UpdatedAtUtc = DateTime.UtcNow;
             }
 
-            if (room.State?.Phase == "game_over" && room.State.Winner is not null)
+            if (room.State?.Phase == "game_over" && room.State.Winner is not null && !room.HistoryRecorded)
             {
+                room.HistoryRecorded = true;
                 var winnerName = room.State.Players.FirstOrDefault(p => p.Id == room.State.Winner.PlayerId)?.Name ?? "نامشخص";
                 db.MatchHistory.Add(new MatchHistoryEntity
                 {

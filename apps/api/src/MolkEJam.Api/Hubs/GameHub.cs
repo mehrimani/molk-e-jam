@@ -1,26 +1,39 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using MolkEJam.Api.Services;
 using MolkEJam.Engine;
 
 namespace MolkEJam.Api.Hubs;
 
+[Authorize]
 public sealed class GameHub(RoomManager rooms) : Hub
 {
+    private string GetAuthenticatedUserId()
+    {
+        var userId = Context.UserIdentifier ?? Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId))
+            throw new HubException("احراز هویت معتبر برای اتصال به اتاق الزامی است.");
+        return userId;
+    }
+
     public async Task<object> CreateRoom(string playerName, string tokenId, string mode = "advanced", bool isPublic = true)
     {
-        var room = rooms.CreateRoom(playerName, tokenId, mode, isPublic, Context.ConnectionId);
+        var userId = GetAuthenticatedUserId();
+        var room = rooms.CreateRoom(playerName, tokenId, mode, isPublic, Context.ConnectionId, userId);
         await Groups.AddToGroupAsync(Context.ConnectionId, room.RoomCode);
         return new { roomCode = room.RoomCode, playerId = "p1", members = room.Members };
     }
 
     public async Task<object> JoinRoom(string roomCode, string playerName, string tokenId)
     {
+        var userId = GetAuthenticatedUserId();
         var room = rooms.GetRoom(roomCode) ?? throw new HubException("اتاق مورد نظر پیدا نشد.");
         await room.Gate.WaitAsync();
         try
         {
-            // Check reconnect by player name
-            var existing = room.Members.FirstOrDefault(m => m.Name == playerName && m.ConnectionId is null);
+            // Reconnect strictly by authenticated UserId (never by display name)
+            var existing = room.Members.FirstOrDefault(m => string.Equals(m.UserId, userId, StringComparison.Ordinal));
             if (existing is not null)
             {
                 existing.ConnectionId = Context.ConnectionId;
@@ -44,6 +57,7 @@ public sealed class GameHub(RoomManager rooms) : Hub
             var member = new RoomMember
             {
                 PlayerId = $"p{room.Members.Count + 1}",
+                UserId = userId,
                 Name = playerName,
                 TokenId = chosenToken,
                 ConnectionId = Context.ConnectionId
@@ -61,10 +75,15 @@ public sealed class GameHub(RoomManager rooms) : Hub
 
     public async Task StartMatch(string roomCode, int fillWithBotsTo = 0)
     {
+        var userId = GetAuthenticatedUserId();
         var room = rooms.GetRoom(roomCode) ?? throw new HubException("اتاق پیدا نشد.");
         await room.Gate.WaitAsync();
         try
         {
+            var host = room.Members.FirstOrDefault(m => m.PlayerId == "p1");
+            if (host is not null && !string.Equals(host.UserId, userId, StringComparison.Ordinal))
+                throw new HubException("تنها میزبان اتاق می‌تواند بازی را آغاز کند.");
+
             if (room.Started) return;
             while (room.Members.Count < Math.Clamp(fillWithBotsTo, 2, 6))
             {
@@ -92,10 +111,14 @@ public sealed class GameHub(RoomManager rooms) : Hub
 
     public async Task SendIntent(string roomCode, PlayerIntentDto intent)
     {
+        var userId = GetAuthenticatedUserId();
         var room = rooms.GetRoom(roomCode) ?? throw new HubException("اتاق پیدا نشد.");
         await room.Gate.WaitAsync();
         try
         {
+            if (!room.Members.Any(m => string.Equals(m.UserId, userId, StringComparison.Ordinal)))
+                throw new HubException("شما عضو این اتاق نیستید.");
+
             if (room.State is null) return;
             if (GameEngine.Dispatch(room.State, intent))
             {

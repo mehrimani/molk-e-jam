@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import type { GameState, PlayerIntent } from '@molk/contracts';
+import type { GameState, HeroCatalogEntry, PlayerIntent, PlayerProfile } from '@molk/contracts';
 import { TILES } from '@molk/game-data';
 import { canBuildOnTile, createGame, currentPlayer, dispatchIntent, stepAI } from '@molk/engine';
 import { syncRemoteAssetPack, type AssetPackProgress } from '@molk/assets';
@@ -7,7 +7,10 @@ import { getTheme, toFa, type ThemeId } from '@molk/theme';
 import { EncyclopediaModal } from '@molk/ui';
 import { DashboardView } from './components/DashboardView';
 import { BoardView } from './components/BoardView';
+import { StarterHeroOnboardingModal } from './components/StarterHeroOnboardingModal';
+import { AccountUpgradeModal } from './components/AccountUpgradeModal';
 import { BellSvg, BrandShamsehSvg, NavCrestSvg } from './components/TazhibSvgs';
+import { ensureGuestSession, fetchHeroes } from './services/authClient';
 
 type ViewMode = 'dashboard' | 'board';
 
@@ -53,6 +56,9 @@ export const App: React.FC = () => {
   const [selectedTileId, setSelectedTileId] = useState<number>(39);
   const [showManage, setShowManage] = useState(false);
   const [showEncyclopedia, setShowEncyclopedia] = useState(false);
+  const [profile, setProfile] = useState<PlayerProfile | null>(null);
+  const [heroCatalog, setHeroCatalog] = useState<HeroCatalogEntry[]>([]);
+  const [showAccountUpgrade, setShowAccountUpgrade] = useState(false);
 
   const theme = getTheme(themeId);
 
@@ -76,6 +82,26 @@ export const App: React.FC = () => {
         if (active) setAssetsReady(true);
       }, 200);
     });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Auto-login guest session & load 10-hero catalog
+  useEffect(() => {
+    let active = true;
+    ensureGuestSession().then((loadedProfile) => {
+      if (active && loadedProfile) {
+        setProfile(loadedProfile);
+      }
+    });
+    fetchHeroes()
+      .then((heroes) => {
+        if (active) setHeroCatalog(heroes);
+      })
+      .catch(() => {
+        // Offline fallback uses local TOKENS in StarterHeroOnboardingModal
+      });
     return () => {
       active = false;
     };
@@ -239,7 +265,16 @@ export const App: React.FC = () => {
               <span className="bell-dot" />
             </button>
 
-            <div className="avatar-ring">
+            <button
+              type="button"
+              className="btn-ghost-gold hide-mobile"
+              onClick={() => setShowAccountUpgrade(true)}
+              style={{ padding: '6px 12px', borderRadius: 999, fontSize: 11 }}
+            >
+              {profile ? (profile.isGuest ? 'مهمان • اتصال اکانت' : 'حساب متصل ✓') : 'حساب کاربری'}
+            </button>
+
+            <div className="avatar-ring" onClick={() => setShowAccountUpgrade(true)} style={{ cursor: 'pointer' }}>
               {assetUrls[navAvatarKey] && <img src={assetUrls[navAvatarKey]} alt="پهلوان" />}
             </div>
           </div>
@@ -502,6 +537,22 @@ export const App: React.FC = () => {
         visible={showEncyclopedia}
         onClose={() => setShowEncyclopedia(false)}
         assetUrls={assetUrls}
+      />
+
+      {/* 10-Hero Preview & Permanent 4-Starter Selection Modal */}
+      <StarterHeroOnboardingModal
+        visible={Boolean(profile && !profile.startersLocked)}
+        heroes={heroCatalog}
+        assetUrls={assetUrls}
+        onCompleted={(updated) => setProfile(updated)}
+      />
+
+      {/* Guest Account Upgrade Modal (OTP / Google / Apple) */}
+      <AccountUpgradeModal
+        visible={showAccountUpgrade}
+        profile={profile}
+        onClose={() => setShowAccountUpgrade(false)}
+        onUpgraded={(updated) => setProfile(updated)}
       />
     </div>
   );
