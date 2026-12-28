@@ -48,6 +48,8 @@ builder.Services.AddSingleton<ILeaderboardStore, InMemoryLeaderboardStore>();
 builder.Services.AddSingleton<IMatchmakingQueueStore, InMemoryMatchmakingQueueStore>();
 builder.Services.AddSingleton<RankedLeagueService>();
 builder.Services.AddSingleton<IMatchSettlementHook, RankedSettlementHook>();
+builder.Services.AddScoped<ISeasonService, SeasonService>();
+builder.Services.AddSingleton<IMatchSettlementHook, SeasonSettlementHook>();
 builder.Services.AddScoped<TelemetryService>();
 builder.Services.AddSingleton<IMatchSettlementHook, TelemetrySettlementHook>();
 builder.Services.AddSingleton<IMatchSettlementService, MatchSettlementService>();
@@ -513,6 +515,30 @@ app.MapPost("/api/events/{eventId}/milestones/{milestoneIndex:int}/claim", async
     return MapLiveEventActionResult(result);
 }).RequireAuthorization();
 
+app.MapGet("/api/season/current", async (ClaimsPrincipal user, ISeasonService seasons, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var overview = await seasons.GetCurrentSeasonAsync(userId, ct);
+    return overview is null ? Results.NotFound() : Results.Ok(overview);
+}).RequireAuthorization();
+
+app.MapPost("/api/season/claim/{tier:int}", async (int tier, ClaimSeasonTierRequest? req, ClaimsPrincipal user, ISeasonService seasons, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var result = await seasons.ClaimTierRewardAsync(userId, tier, req?.Track ?? "free", ct);
+    return MapSeasonActionResult(result);
+}).RequireAuthorization();
+
+app.MapPost("/api/season/royal-pass/unlock", async (ClaimsPrincipal user, ISeasonService seasons, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var result = await seasons.UnlockRoyalPassAsync(userId, ct);
+    return MapSeasonActionResult(result);
+}).RequireAuthorization();
+
 app.MapDefaultEndpoints();
 app.MapHub<GameHub>("/hubs/game");
 app.MapHub<PresenceHub>("/hubs/presence");
@@ -599,6 +625,17 @@ static IResult MapMarketActionResult<T>(MarketActionResult<T> result) =>
             Results.UnprocessableEntity(new { error = result.ErrorMessage, code = result.Code }),
         MarketActionError.Conflict =>
             Results.Conflict(new { error = result.ErrorMessage, code = result.Code }),
+        _ => Results.BadRequest(new { error = result.ErrorMessage, code = result.Code })
+    };
+
+static IResult MapSeasonActionResult<T>(SeasonActionResult<T> result) =>
+    result.Error switch
+    {
+        SeasonActionError.None => Results.Ok(result.Data),
+        SeasonActionError.UserNotFound => Results.NotFound(new { error = result.ErrorMessage, code = result.Code }),
+        SeasonActionError.RoyalPassRequired => Results.Json(new { error = result.ErrorMessage, code = result.Code }, statusCode: StatusCodes.Status403Forbidden),
+        SeasonActionError.TierLocked or SeasonActionError.Conflict => Results.Conflict(new { error = result.ErrorMessage, code = result.Code }),
+        SeasonActionError.InsufficientGems => Results.UnprocessableEntity(new { error = result.ErrorMessage, code = result.Code }),
         _ => Results.BadRequest(new { error = result.ErrorMessage, code = result.Code })
     };
 

@@ -1023,3 +1023,66 @@ export interface IapVerifyResponse {
   royalPassUnlocked: boolean;
   wallet: WalletSnapshot | null;
 }
+
+export type SeasonTrack = 'free' | 'royal';
+export type SeasonRewardType = 'treasury_gold' | 'farrah_gems' | 'cosmetic';
+
+export interface SeasonRewardDto {
+  type: SeasonRewardType;
+  amount: number;
+  cosmeticId: string | null;
+  labelFa: string;
+  claimed: boolean;
+  canClaim: boolean;
+}
+
+export interface SeasonTierDto {
+  tier: number;
+  requiredXp: number;
+  unlocked: boolean;
+  freeReward: SeasonRewardDto;
+  royalReward: SeasonRewardDto;
+}
+
+export interface SeasonOverviewDto {
+  seasonId: string;
+  seasonNumber: number;
+  titleFa: string;
+  subtitleFa: string;
+  fullNameFa: string;
+  bannerAssetKey: string;
+  startsAtUtc: string;
+  endsAtUtc: string;
+  remainingSeconds: number;
+  totalTiers: number;
+  xpPerTier: number;
+  maxSeasonXp: number;
+  seasonXp: number;
+  currentTier: number;
+  xpInCurrentTier: number;
+  progressPercent: number;
+  royalPassUnlocked: boolean;
+  royalPassGemCost: number;
+  peakMmr: number;
+  peakLeagueTierId: string;
+  peakLeagueTierNameFa: string;
+  tiers: SeasonTierDto[];
+}
+
+export interface ClaimSeasonTierResponse {
+  seasonId: string;
+  tier: number;
+  track: SeasonTrack;
+  alreadyClaimed: boolean;
+  reward: SeasonRewardDto;
+  wallet: WalletSnapshot | null;
+  season: SeasonOverviewDto;
+}
+
+export interface UnlockRoyalPassResponse {
+  seasonId: string;
+  alreadyUnlocked: boolean;
+  gemsSpent: number;
+  wallet: WalletSnapshot;
+  season: SeasonOverviewDto;
+}

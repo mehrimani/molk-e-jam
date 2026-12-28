@@ -14,6 +14,7 @@ import type {
   OpenChestResponseDto,
   PlayerProfile,
   RankedQueueStatusDto,
+  SeasonOverviewDto,
   TreasuryOverviewDto,
   WalletSnapshot,
   WeeklyFarrahAnalyticsDto
@@ -59,6 +60,8 @@ interface DashboardViewProps {
   onChestsUpdated?: (overview: ChestOverviewDto) => void;
   treasury?: TreasuryOverviewDto | null;
   onOpenTreasury?: () => void;
+  season?: SeasonOverviewDto | null;
+  onOpenSeasonPass?: () => void;
   onWalletUpdated?: (wallet: WalletSnapshot) => void;
   league?: LeagueStatusDto | null;
   leaderboard?: LeaderboardEntryDto[];
@@ -126,6 +129,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onChestsUpdated,
   treasury,
   onOpenTreasury,
+  season,
+  onOpenSeasonPass,
   onWalletUpdated,
   league,
   leaderboard = [],
@@ -794,12 +799,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           </div>
 
-          {/* Season Card */}
-          <div className="tazhib-card" style={{ padding: 0, overflow: 'hidden', minHeight: 112 }}>
-            {assetUrls.tile_27_simurgh && (
+          {/* Season Card (گذرنامهٔ فصلی) */}
+          <div
+            data-testid="season-pass-card"
+            onClick={() => onOpenSeasonPass?.()}
+            className="tazhib-card"
+            style={{ padding: 0, overflow: 'hidden', minHeight: 112, cursor: onOpenSeasonPass ? 'pointer' : 'default' }}
+          >
+            {((season && assetUrls[season.bannerAssetKey]) || assetUrls.tile_27_simurgh) && (
               <img
-                src={assetUrls.tile_27_simurgh}
-                alt="سیمرغ"
+                src={(season && assetUrls[season.bannerAssetKey]) || assetUrls.tile_27_simurgh}
+                alt={season?.subtitleFa ?? 'سیمرغ'}
                 style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.55 }}
               />
             )}
@@ -811,17 +821,45 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               }}
             />
             <div style={{ position: 'relative', zIndex: 2, padding: 16, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-              <div>
-                <div style={{ fontSize: 10, fontWeight: 700, color: '#fcd34d' }}>فصل هفتم</div>
-                <div style={{ fontSize: 14, fontWeight: 900, color: '#fff', marginTop: 2 }}>سیمرغ و اختران</div>
+              <div className="flex-between" style={{ alignItems: 'flex-start', gap: 6 }}>
+                <div>
+                  <div style={{ fontSize: 10, fontWeight: 700, color: '#fcd34d' }}>
+                    {season?.titleFa ?? 'فصل هفتم'}
+                  </div>
+                  <div style={{ fontSize: 14, fontWeight: 900, color: '#fff', marginTop: 2 }}>
+                    {season?.subtitleFa ?? 'سیمرغ و اختران'}
+                  </div>
+                </div>
+                {season?.royalPassUnlocked && (
+                  <span
+                    style={{
+                      padding: '2px 7px',
+                      borderRadius: 999,
+                      fontSize: 9,
+                      fontWeight: 800,
+                      background: 'rgba(245,158,11,0.25)',
+                      border: '1px solid rgba(252,211,77,0.55)',
+                      color: '#fde68a'
+                    }}
+                  >
+                    👑 شاهی
+                  </span>
+                )}
               </div>
               <div style={{ marginTop: 10 }}>
                 <div className="flex-between" style={{ fontSize: 10, color: '#fde68a', marginBottom: 4 }}>
-                  <span>پله ۲۳ از ۵۰</span>
-                  <span>۴۶٪</span>
+                  <span data-testid="season-pass-tier">
+                    پله {toFa(season?.currentTier ?? 0)} از {toFa(season?.totalTiers ?? 50)}
+                  </span>
+                  <span data-testid="season-pass-percent">
+                    {toFa(season?.progressPercent ?? 0)}٪
+                  </span>
                 </div>
                 <div style={{ height: 6, borderRadius: 999, background: 'rgba(255,255,255,0.16)', overflow: 'hidden' }}>
-                  <div className="bar-fill-luminous" style={{ width: '46%', boxShadow: 'none' }} />
+                  <div
+                    className="bar-fill-luminous"
+                    style={{ width: `${season?.progressPercent ?? 0}%`, boxShadow: 'none' }}
+                  />
                 </div>
               </div>
             </div>

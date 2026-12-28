@@ -303,6 +303,40 @@ public sealed class PaymentReceiptEntity
     public string FulfillmentJson { get; set; } = "{}";
     public DateTime VerifiedAtUtc { get; set; } = DateTime.UtcNow;
 }
+
+public sealed class SeasonEntity
+{
+    public string Id { get; set; } = string.Empty;
+    public int SeasonNumber { get; set; } = 7;
+    public string TitleFa { get; set; } = string.Empty;
+    public string SubtitleFa { get; set; } = string.Empty;
+    public string BannerAssetKey { get; set; } = "tile_27_simurgh";
+    public DateTime StartsAtUtc { get; set; }
+    public DateTime EndsAtUtc { get; set; }
+    public int TotalTiers { get; set; } = 50;
+    public int XpPerTier { get; set; } = 1000;
+    public int RoyalPassGemCost { get; set; } = 500;
+    public bool IsActive { get; set; } = true;
+    public DateTime? RolledOverAtUtc { get; set; }
+}
+
+public sealed class PlayerSeasonProgressEntity
+{
+    public long Id { get; set; }
+    public string UserId { get; set; } = string.Empty;
+    public string SeasonId { get; set; } = string.Empty;
+    public int SeasonXp { get; set; }
+    public int CurrentTier { get; set; }
+    public bool RoyalPassUnlocked { get; set; }
+    public DateTime? RoyalPassUnlockedAtUtc { get; set; }
+    public string ClaimedFreeTiersJson { get; set; } = "[]";
+    public string ClaimedRoyalTiersJson { get; set; } = "[]";
+    public int PeakMmr { get; set; } = 1000;
+    public string PeakLeagueTierId { get; set; } = "marzban_3";
+    public string PeakLeagueTierNameFa { get; set; } = "مرزبانِ کیانی سوم";
+    public bool SeasonEndRewardSent { get; set; }
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+}
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<RoomSnapshotEntity> Rooms => Set<RoomSnapshotEntity>();
@@ -327,6 +361,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<LiveEventEntity> LiveEvents => Set<LiveEventEntity>();
     public DbSet<PlayerEventProgressEntity> PlayerEventProgress => Set<PlayerEventProgressEntity>();
     public DbSet<PaymentReceiptEntity> PaymentReceipts => Set<PaymentReceiptEntity>();
+    public DbSet<SeasonEntity> Seasons => Set<SeasonEntity>();
+    public DbSet<PlayerSeasonProgressEntity> PlayerSeasonProgress => Set<PlayerSeasonProgressEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -473,6 +509,20 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.HasKey(r => r.Id);
             e.HasIndex(r => r.ExternalReceiptId).IsUnique();
             e.HasIndex(r => new { r.UserId, r.SkuId });
+        });
+
+        modelBuilder.Entity<SeasonEntity>(e =>
+        {
+            e.HasKey(s => s.Id);
+            e.HasIndex(s => s.IsActive);
+            e.HasIndex(s => s.SeasonNumber).IsUnique();
+        });
+
+        modelBuilder.Entity<PlayerSeasonProgressEntity>(e =>
+        {
+            e.HasKey(p => p.Id);
+            e.HasIndex(p => new { p.UserId, p.SeasonId }).IsUnique();
+            e.HasIndex(p => p.SeasonId);
         });
     }
 }
