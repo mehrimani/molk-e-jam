@@ -8,7 +8,13 @@ public static class GameEngine
     public const int MaxCycles = 12;
     public const int TargetFarrahBadges = 3;
 
-    public static GameState CreateGame(List<PlayerSetupInput> players, string mode = "advanced", Func<double>? rng = null)
+    public const int MaxRankedTradeProposalsPerOpponentPerTurn = 2;
+
+    public static GameState CreateGame(
+        List<PlayerSetupInput> players,
+        string mode = "advanced",
+        Func<double>? rng = null,
+        RulesetFlags? ruleset = null)
     {
         if (players.Count < 2 || players.Count > 6)
             throw new ArgumentException("تعداد بازیکنان باید بین ۲ تا ۶ نفر باشد.");
@@ -17,15 +23,28 @@ public static class GameEngine
         var state = new GameState
         {
             Mode = mode,
-            Players = players.Select((p, i) => new PlayerState
+            Ruleset = ruleset ?? new RulesetFlags(),
+            Players = players.Select((p, i) =>
             {
-                Id = string.IsNullOrWhiteSpace(p.Id) ? $"p{i + 1}" : p.Id,
-                Name = string.IsNullOrWhiteSpace(p.Name) ? $"پهلوان {i + 1}" : p.Name,
-                TokenId = string.IsNullOrWhiteSpace(p.TokenId) ? GameDataLoader.Tokens[i].Id : p.TokenId,
-                IsAI = p.IsAI,
-                AiDifficulty = p.AiDifficulty,
-                FarrahRerollReady = mode == "advanced",
-                PowerReady = mode == "advanced"
+                var tokenId = string.IsNullOrWhiteSpace(p.TokenId) ? GameDataLoader.Tokens[i].Id : p.TokenId;
+                return new PlayerState
+                {
+                    Id = string.IsNullOrWhiteSpace(p.Id) ? $"p{i + 1}" : p.Id,
+                    Name = string.IsNullOrWhiteSpace(p.Name) ? $"پهلوان {i + 1}" : p.Name,
+                    TokenId = tokenId,
+                    Cosmetics = p.Cosmetics is not null
+                        ? new PlayerCosmeticLoadout
+                        {
+                            DiceSkinId = string.IsNullOrWhiteSpace(p.Cosmetics.DiceSkinId) ? "dice_default_ivory" : p.Cosmetics.DiceSkinId,
+                            FrameId = string.IsNullOrWhiteSpace(p.Cosmetics.FrameId) ? "frame_default_gold" : p.Cosmetics.FrameId,
+                            TokenMotif = string.IsNullOrWhiteSpace(p.Cosmetics.TokenMotif) ? tokenId : p.Cosmetics.TokenMotif
+                        }
+                        : new PlayerCosmeticLoadout { TokenMotif = tokenId },
+                    IsAI = p.IsAI,
+                    AiDifficulty = p.AiDifficulty,
+                    FarrahRerollReady = mode == "advanced",
+                    PowerReady = mode == "advanced"
+                };
             }).ToList(),
             ChanceDeck = Shuffle(GameDataLoader.Cards.Chance, random),
             ChestDeck = Shuffle(GameDataLoader.Cards.Chest, random)
@@ -38,8 +57,103 @@ public static class GameEngine
                 state.Properties[tile.Id] = new PropertyState();
         }
 
+        var mod = state.Ruleset.EventModifier;
+        if (mod is not null)
+        {
+            var startingHaftKhan = Math.Clamp(mod.StartingHaftKhan, 0, 7);
+            foreach (var p in state.Players)
+            {
+                if (startingHaftKhan > 0)
+                    p.HaftKhan = startingHaftKhan;
+                if (mod.StartingGoldBonus != 0)
+                    p.Money = Math.Max(0, p.Money + mod.StartingGoldBonus);
+            }
+        }
+
         AddLog(state, $"بازی «مُلکِ جَم» با {state.Players.Count} پهلوان در حالت {(mode == "advanced" ? "پیشرفته" : "کلاسیک")} آغاز شد.", "system");
+        if (mod is not null && !string.IsNullOrWhiteSpace(mod.EventName))
+        {
+            AddLog(state, $"رویداد حماسی «{mod.EventName}» با قوانین ویژه فعال شد.", "epic");
+        }
         return state;
+    }
+
+    public static GameState CreateCampaignGame(int chapter, string humanPlayerName, string humanTokenId, Func<double>? rng = null)
+    {
+        var def = CampaignScenarios.GetChapter(chapter);
+        var chosenHumanToken = GameDataLoader.Tokens.Any(t => t.Id == humanTokenId)
+            ? humanTokenId
+            : GameDataLoader.Tokens[0].Id;
+
+        var usedTokens = new HashSet<string>(StringComparer.Ordinal) { chosenHumanToken };
+        var setups = new List<PlayerSetupInput>
+        {
+            new("p1", string.IsNullOrWhiteSpace(humanPlayerName) ? "رستمِ دستان" : humanPlayerName, chosenHumanToken, IsAI: false, AiDifficulty: "normal")
+        };
+
+        for (var i = 0; i < def.Opponents.Count; i++)
+        {
+            var bot = def.Opponents[i];
+            var botToken = usedTokens.Add(bot.TokenId)
+                ? bot.TokenId
+                : GameDataLoader.Tokens.First(t => usedTokens.Add(t.Id)).Id;
+
+            setups.Add(new PlayerSetupInput(
+                Id: $"p{i + 2}",
+                Name: bot.Name,
+                TokenId: botToken,
+                IsAI: true,
+                AiDifficulty: bot.AiDifficulty
+            ));
+        }
+
+        var state = CreateGame(setups, "advanced", rng);
+        state.CampaignChapter = chapter;
+
+        var human = state.Players[0];
+        human.Money = def.PlayerStartingMoney;
+        human.Position = def.PlayerStartingPosition;
+        human.HaftKhan = def.PlayerStartingHaftKhan;
+        human.FarrahBadges = def.PlayerStartingFarrahBadges;
+        human.TaxImmunity = def.PlayerStartingTaxImmunity;
+        ApplyStartingOwnership(state, human.Id, def.PlayerOwnedTiles);
+
+        for (var i = 0; i < def.Opponents.Count; i++)
+        {
+            var botDef = def.Opponents[i];
+            var botPlayer = state.Players[i + 1];
+            botPlayer.Money = botDef.StartingMoney;
+            botPlayer.Position = botDef.StartingPosition;
+            botPlayer.HaftKhan = botDef.StartingHaftKhan;
+            botPlayer.FarrahBadges = botDef.StartingFarrahBadges;
+            ApplyStartingOwnership(state, botPlayer.Id, botDef.OwnedTiles);
+        }
+
+        AddLog(state, $"کارزارِ هفت‌خوان — {def.Title}: {def.ObjectiveTitle}", "epic");
+        return state;
+    }
+
+    private static void ApplyStartingOwnership(GameState state, string ownerId, IReadOnlyList<CampaignTileOwnership> tiles)
+    {
+        foreach (var item in tiles)
+        {
+            if (!state.Properties.TryGetValue(item.TileId, out var prop)) continue;
+            prop.OwnerId = ownerId;
+            if (item.Level > 0)
+            {
+                var clampedLevel = Math.Clamp(item.Level, 1, 5);
+                prop.Level = clampedLevel;
+                if (clampedLevel == 5)
+                {
+                    state.BankFortresses = Math.Max(0, state.BankFortresses - 1);
+                    prop.FortAwarded = true;
+                }
+                else
+                {
+                    state.BankCaravanserais = Math.Max(0, state.BankCaravanserais - clampedLevel);
+                }
+            }
+        }
     }
 
     public static PlayerState CurrentPlayer(GameState state) => state.Players[state.CurrentPlayerIndex];
@@ -68,9 +182,23 @@ public static class GameEngine
 
         if (tile.Type == "utility")
         {
-            if (utilityDiceMult > 0) return diceSum * utilityDiceMult;
-            var count = GameDataLoader.Tiles.Count(t => t.Group == "utility" && state.Properties[t.Id].OwnerId == prop.OwnerId && !state.Properties[t.Id].Mortgaged);
-            return diceSum * (count >= 2 ? 10 : 4);
+            int baseRent;
+            if (utilityDiceMult > 0)
+            {
+                baseRent = diceSum * utilityDiceMult;
+            }
+            else
+            {
+                var count = GameDataLoader.Tiles.Count(t => t.Group == "utility" && state.Properties[t.Id].OwnerId == prop.OwnerId && !state.Properties[t.Id].Mortgaged);
+                baseRent = diceSum * (count >= 2 ? 10 : 4);
+            }
+
+            var mult = state.Ruleset.EventModifier is { UtilityRentMultiplier: > 0 } evMod
+                ? evMod.UtilityRentMultiplier
+                : 1.0;
+            return Math.Abs(mult - 1.0) > 1e-9
+                ? (int)Math.Round(baseRent * mult, MidpointRounding.AwayFromZero)
+                : baseRent;
         }
 
         if (tile.Type == "property" && tile.Rents is not null)
@@ -90,6 +218,48 @@ public static class GameEngine
 
         switch (intent.Type)
         {
+            case "PEEK_CARDS":
+            {
+                if (state.Mode != "advanced" || player.TokenId != "jam" || !player.PowerReady) return false;
+                if (state.Phase is not ("pre_roll" or "post_action")) return false;
+                var deckType = string.Equals(intent.DeckType, "chest", StringComparison.OrdinalIgnoreCase) ? "chest" : "chance";
+                var deck = deckType == "chest" ? state.ChestDeck : state.ChanceDeck;
+                if (deck.Count == 0) return false;
+                state.PeekModal = new PeekModalState
+                {
+                    DeckType = deckType,
+                    Cards = deck.Take(3).ToList()
+                };
+                player.PowerReady = false;
+                AddLog(state, $"{player.Name} در جامِ جَم نگریست و ۳ کارت بالای دسته را مشاهده کرد.", "epic");
+                return true;
+            }
+
+            case "REORDER_PEEKED":
+            {
+                if (state.PeekModal is null) return false;
+                var deckType = state.PeekModal.DeckType;
+                var deck = deckType == "chest" ? state.ChestDeck : state.ChanceDeck;
+                if (intent.OrderedIds is { Count: > 0 })
+                {
+                    var topCount = Math.Min(3, deck.Count);
+                    var topCards = deck.Take(topCount).ToList();
+                    var reordered = new List<CardDef>();
+                    foreach (var id in intent.OrderedIds)
+                    {
+                        var found = topCards.FirstOrDefault(c => c.Id == id);
+                        if (found is not null && !reordered.Contains(found)) reordered.Add(found);
+                    }
+                    foreach (var c in topCards)
+                    {
+                        if (!reordered.Contains(c)) reordered.Add(c);
+                    }
+                    for (var i = 0; i < reordered.Count; i++) deck[i] = reordered[i];
+                }
+                state.PeekModal = null;
+                return true;
+            }
+
             case "START_ROLL":
             {
                 if (state.Phase != "pre_roll") return false;
@@ -318,11 +488,17 @@ public static class GameEngine
                 var c = state.Players.First(p => p.Id == d.ChallengerId);
                 var o = state.Players.First(p => p.Id == d.OpponentId);
 
+                var duelMult = state.Ruleset.EventModifier is { DuelStakeMultiplier: > 0 } duelMod
+                    ? duelMod.DuelStakeMultiplier
+                    : 1.0;
+                var duelGoldStake = (int)Math.Round(50 * duelMult, MidpointRounding.AwayFromZero);
+                var duelRentPenalty = (int)Math.Round(25 * duelMult, MidpointRounding.AwayFromZero);
+
                 if (d.ChallengerRoll > d.OpponentRoll)
                 {
                     if (d.StakeType != "rent_waiver")
                     {
-                        var prize = Math.Min(50, o.Money);
+                        var prize = Math.Min(duelGoldStake, o.Money);
                         o.Money -= prize;
                         c.Money += prize;
                     }
@@ -332,7 +508,7 @@ public static class GameEngine
                 else if (d.OpponentRoll > d.ChallengerRoll)
                 {
                     AdvanceHaftKhan(state, o, $"دفاع در رَزم برابر {c.Name}");
-                    var owed = d.StakeType == "rent_waiver" ? d.RentAmount + 25 : 50;
+                    var owed = d.StakeType == "rent_waiver" ? d.RentAmount + duelRentPenalty : duelGoldStake;
                     if (state.Phase != "game_over" && ApplyPayment(state, c, owed, o.Id, "باخت در رَزم پهلوانی"))
                         state.Phase = "post_action";
                 }
@@ -406,18 +582,19 @@ public static class GameEngine
                 var disc = state.Mode == "advanced" && player.TokenId == "kaveh" && player.PowerReady ? 25 : 0;
                 var cost = Math.Max(10, tile.BuildCost.Value - disc);
                 if (player.Money < cost) return false;
+                if (prop.Level < 4 && state.BankCaravanserais <= 0) return false;
+                if (prop.Level >= 4 && state.BankFortresses <= 0) return false;
+
                 player.Money -= cost;
                 if (disc > 0) player.PowerReady = false;
 
                 if (prop.Level < 4)
                 {
-                    if (state.BankCaravanserais <= 0) return false;
                     prop.Level++;
                     state.BankCaravanserais--;
                 }
                 else
                 {
-                    if (state.BankFortresses <= 0) return false;
                     prop.Level = 5;
                     state.BankCaravanserais += 4;
                     state.BankFortresses--;
@@ -452,6 +629,71 @@ public static class GameEngine
                 if (pact is null) return false;
                 state.Pacts.Remove(pact);
                 ApplyPayment(state, player, 100, null, "جریمه پیمان‌شکنی");
+                return true;
+            }
+
+            case "TRADE":
+            {
+                if (string.IsNullOrWhiteSpace(intent.ToId)) return false;
+                var partner = state.Players.FirstOrDefault(p => p.Id == intent.ToId);
+                if (partner is null || partner.Bankrupt || partner.Id == player.Id) return false;
+
+                var offerMoney = intent.OfferMoney ?? 0;
+                var requestMoney = intent.RequestMoney ?? 0;
+                if (offerMoney < 0 || requestMoney < 0 || player.Money < offerMoney || partner.Money < requestMoney)
+                    return false;
+
+                var offerTileIds = intent.OfferTileIds ?? [];
+                var requestTileIds = intent.RequestTileIds ?? [];
+                if (offerTileIds.Distinct().Count() != offerTileIds.Count ||
+                    requestTileIds.Distinct().Count() != requestTileIds.Count)
+                    return false;
+
+                foreach (var tileId in offerTileIds)
+                {
+                    if (!state.Properties.TryGetValue(tileId, out var prop) || prop.OwnerId != player.Id || prop.Level > 0)
+                        return false;
+                }
+
+                foreach (var tileId in requestTileIds)
+                {
+                    if (!state.Properties.TryGetValue(tileId, out var prop) || prop.OwnerId != partner.Id || prop.Level > 0)
+                        return false;
+                }
+
+                if (state.Ruleset.IsRanked)
+                {
+                    var proposalKey = $"{player.Id}->{partner.Id}";
+                    var proposalsSoFar = state.TradeProposalsThisTurn.GetValueOrDefault(proposalKey, 0);
+                    if (proposalsSoFar >= MaxRankedTradeProposalsPerOpponentPerTurn)
+                        return false;
+
+                    // Anti-kingmaking: in ranked debt phase, cannot transfer property below its board base price
+                    // or dump net cash when offering no tiles
+                    if (state.Phase == "debt")
+                    {
+                        if (offerTileIds.Count > 0)
+                        {
+                            var offerTilesBasePrice = offerTileIds.Sum(id => GameDataLoader.Tiles[id].Price ?? 0);
+                            var requestTilesBasePrice = requestTileIds.Sum(id => GameDataLoader.Tiles[id].Price ?? 0);
+                            var netValueReceived = requestMoney + requestTilesBasePrice - offerMoney;
+                            if (netValueReceived < offerTilesBasePrice)
+                                return false;
+                        }
+                        else if (offerMoney > requestMoney)
+                        {
+                            return false;
+                        }
+                    }
+
+                    state.TradeProposalsThisTurn[proposalKey] = proposalsSoFar + 1;
+                }
+
+                player.Money = player.Money - offerMoney + requestMoney;
+                partner.Money = partner.Money - requestMoney + offerMoney;
+                foreach (var tileId in offerTileIds) state.Properties[tileId].OwnerId = partner.Id;
+                foreach (var tileId in requestTileIds) state.Properties[tileId].OwnerId = player.Id;
+                AddLog(state, $"⚖️ مبادلهٔ سرزمین و زر بین {player.Name} و {partner.Name} انجام شد.", "good");
                 return true;
             }
 
@@ -727,6 +969,7 @@ public static class GameEngine
     {
         state.DoublesStreak = 0;
         state.RolledDoublesThisTurn = false;
+        state.TradeProposalsThisTurn.Clear();
         for (var step = 1; step <= state.Players.Count; step++)
         {
             var next = (state.CurrentPlayerIndex + step) % state.Players.Count;

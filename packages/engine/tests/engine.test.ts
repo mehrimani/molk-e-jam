@@ -131,3 +131,65 @@ test('Offline AI completes 300+ actions smoothly without stalling', () => {
   }
   assert.ok(steps > 20);
 });
+
+test('40-tile board parity, live auction bidding, trade, and peace pact emit transparent battle logs', () => {
+  assert.equal(TILES.length, 40);
+  const properties = TILES.filter((t) => t.type === 'property');
+  const railroads = TILES.filter((t) => t.type === 'railroad');
+  const utilities = TILES.filter((t) => t.type === 'utility');
+  assert.equal(properties.length, 22);
+  assert.equal(railroads.length, 4);
+  assert.equal(utilities.length, 2);
+  for (const prop of properties) {
+    assert.equal(prop.rents?.length, 6, `property ${prop.id} must define 6 rent tiers (base, 1..4 کاروانسرا, دژ شاهی)`);
+  }
+
+  const rng = seqRng([1, 2]); // 3 -> دشت سمنگان (id 3, unowned)
+  const state = createGame({
+    mode: 'advanced',
+    players: [
+      { id: 'p1', name: 'رستم', tokenId: 'rakhsh' },
+      { id: 'p2', name: 'کیخسرو', tokenId: 'jam' }
+    ],
+    rng
+  });
+
+  // Roll & land on unowned tile 3 -> decline to auction -> p2 bids 40, p1 passes
+  assert.equal(dispatchIntent(state, { type: 'START_ROLL' }, rng), true);
+  assert.equal(dispatchIntent(state, { type: 'CONFIRM_DICE_MOVE' }, rng), true);
+  assert.equal(state.phase, 'landed_unowned');
+  assert.equal(dispatchIntent(state, { type: 'DECLINE_TO_AUCTION' }, rng), true);
+  assert.equal(state.phase, 'auction');
+  assert.equal(state.auction?.tileId, 3);
+
+  assert.equal(dispatchIntent(state, { type: 'PLACE_BID', playerId: 'p1', amount: 30 }, rng), true);
+  assert.equal(dispatchIntent(state, { type: 'PLACE_BID', playerId: 'p2', amount: 40 }, rng), true);
+  assert.equal(dispatchIntent(state, { type: 'PASS_BID', playerId: 'p1' }, rng), true);
+  assert.equal(state.properties[3].ownerId, 'p2');
+  assert.equal(state.phase, 'post_action');
+
+  // Trade tile 3 from p2 to p1 for 50 zar + form & break Peace Pact
+  const p1Before = state.players[0].money;
+  assert.equal(
+    dispatchIntent(state, {
+      type: 'TRADE',
+      toId: 'p2',
+      offerMoney: 50,
+      requestMoney: 0,
+      offerTileIds: [],
+      requestTileIds: [3]
+    }),
+    true
+  );
+  assert.equal(state.properties[3].ownerId, 'p1');
+  assert.equal(state.players[0].money, p1Before - 50);
+
+  assert.equal(dispatchIntent(state, { type: 'FORM_PACT', partnerId: 'p2' }), true);
+  assert.equal(state.pacts.length, 1);
+  assert.equal(state.pacts[0].roundsRemaining, 3);
+
+  assert.equal(dispatchIntent(state, { type: 'BREAK_PACT', partnerId: 'p2' }), true);
+  assert.equal(state.pacts.length, 0);
+  assert.ok(state.logs.some((l) => l.text.includes('مبادلهٔ سرزمین')));
+  assert.ok(state.logs.some((l) => l.text.includes('درفشِ صلح و پیمان')));
+});

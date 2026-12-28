@@ -6,6 +6,7 @@
     <Project Path="src/MolkEJam.ServiceDefaults/MolkEJam.ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/MolkEJam.Api.Tests/MolkEJam.Api.Tests.csproj" />
     <Project Path="tests/MolkEJam.Engine.Tests/MolkEJam.Engine.Tests.csproj" />
   </Folder>
 </Solution>

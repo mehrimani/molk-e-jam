@@ -3,6 +3,7 @@ import tiles from '../data/tiles.json' with { type: 'json' };
 import tokens from '../data/tokens.json' with { type: 'json' };
 import cards from '../data/cards.json' with { type: 'json' };
 import haftKhanNames from '../data/haft-khan.json' with { type: 'json' };
+import rajazKhani from '../data/rajaz-khani.json' with { type: 'json' };
 
 export interface ColorGroupDef {
   name: string;
@@ -51,6 +52,14 @@ export type TokenId =
   | 'bazuband'
   | 'siavash';
 
+export interface HeroBaseStats {
+  zoorBazoo: number;
+  takht: number;
+  kherad: number;
+  paydari: number;
+  farrah: number;
+}
+
 export interface TokenDef {
   id: TokenId;
   name: string;
@@ -70,6 +79,7 @@ export interface TokenDef {
   powerName: string;
   powerDesc: string;
   triggerType: string;
+  baseStats?: HeroBaseStats;
 }
 
 export interface CardDef {
@@ -87,9 +97,48 @@ export interface CardDef {
   perHotel?: number;
 }
 
+export type RajazSituation = 'duel' | 'victory' | 'fortress' | 'escape' | 'greeting' | 'taunt';
+
+export interface RajazEmojiDef {
+  id: string;
+  nameFa: string;
+  symbol: string;
+  motifFa: string;
+  situation: RajazSituation;
+  accentColor: string;
+}
+
+export interface RajazVerseDef {
+  id: string;
+  firstHemistich: string;
+  secondHemistich: string;
+  fullText: string;
+  heroFa: string;
+  situation: RajazSituation;
+  situationFa: string;
+  tags: string[];
+}
+
+export interface RajazDataset {
+  emojis: RajazEmojiDef[];
+  verses: RajazVerseDef[];
+}
+
+export const RAJAZ_SITUATION_LABELS: Record<RajazSituation, string> = {
+  duel: 'رَزمِ پهلوانی',
+  victory: 'پیروزی',
+  fortress: 'ساخت دژ شاهی',
+  escape: 'رهایی از چاه',
+  greeting: 'آغاز نبرد',
+  taunt: 'رجزخوانی'
+};
+
 export const COLOR_GROUPS: Record<string, ColorGroupDef> = colorGroups;
 export const TILES: TileDef[] = tiles as TileDef[];
 export const TOKENS: TokenDef[] = tokens as TokenDef[];
 export const CHANCE_CARDS: CardDef[] = cards.chance as CardDef[];
 export const CHEST_CARDS: CardDef[] = cards.chest as CardDef[];
 export const HAFT_KHAN_NAMES: string[] = haftKhanNames;
+export const RAJAZ_DATASET: RajazDataset = rajazKhani as RajazDataset;
+export const RAJAZ_EMOJIS: RajazEmojiDef[] = RAJAZ_DATASET.emojis;
+export const RAJAZ_VERSES: RajazVerseDef[] = RAJAZ_DATASET.verses;

@@ -1,13 +1,28 @@
 namespace MolkEJam.Engine;
 
-public sealed record PlayerSetupInput(string? Id, string Name, string TokenId, bool IsAI = false, string AiDifficulty = "normal");
+public sealed class PlayerCosmeticLoadout
+{
+    public string DiceSkinId { get; set; } = "dice_default_ivory";
+    public string FrameId { get; set; } = "frame_default_gold";
+    public string TokenMotif { get; set; } = "gorz";
+}
+
+public sealed record PlayerSetupInput(
+    string? Id,
+    string Name,
+    string TokenId,
+    bool IsAI = false,
+    string AiDifficulty = "normal",
+    PlayerCosmeticLoadout? Cosmetics = null);
 
 public sealed class PlayerState
 {
     public string Id { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string TokenId { get; set; } = "gorz";
+    public PlayerCosmeticLoadout Cosmetics { get; set; } = new();
     public bool IsAI { get; set; }
+    public bool BotTakeover { get; set; }
     public string AiDifficulty { get; set; } = "normal";
     public bool Connected { get; set; } = true;
     public int Money { get; set; } = 1500;
@@ -97,6 +112,12 @@ public sealed class AuctionState
     public int TurnCursor { get; set; }
 }
 
+public sealed class PeekModalState
+{
+    public string DeckType { get; set; } = "chance";
+    public List<CardDef> Cards { get; set; } = [];
+}
+
 public sealed class StandingEntry
 {
     public string PlayerId { get; set; } = string.Empty;
@@ -123,9 +144,28 @@ public sealed class LogEntry
     public string Type { get; set; } = "info";
 }
 
+public sealed class EventModifier
+{
+    public string? EventId { get; set; }
+    public string? EventName { get; set; }
+    public double DuelStakeMultiplier { get; set; } = 1.0;
+    public int StartingHaftKhan { get; set; }
+    public double UtilityRentMultiplier { get; set; } = 1.0;
+    public int StartingGoldBonus { get; set; }
+}
+
+public sealed class RulesetFlags
+{
+    public bool IsRanked { get; set; }
+    public EventModifier? EventModifier { get; set; }
+}
+
 public sealed class GameState
 {
     public string Mode { get; set; } = "advanced";
+    public RulesetFlags Ruleset { get; set; } = new();
+    public Dictionary<string, int> TradeProposalsThisTurn { get; set; } = new();
+    public int? CampaignChapter { get; set; }
     public List<PlayerState> Players { get; set; } = [];
     public int CurrentPlayerIndex { get; set; }
     public string CycleAnchorId { get; set; } = string.Empty;
@@ -149,6 +189,7 @@ public sealed class GameState
     public ActiveDuelState? ActiveDuel { get; set; }
     public PendingDebtState? PendingDebt { get; set; }
     public AuctionState? Auction { get; set; }
+    public PeekModalState? PeekModal { get; set; }
     public WinnerState? Winner { get; set; }
     public List<LogEntry> Logs { get; set; } = [];
     public int LogCounter { get; set; }
@@ -168,4 +209,11 @@ public sealed class PlayerIntentDto
     public string? PartnerId { get; set; }
     public string? Method { get; set; }
     public int? TargetRailroadId { get; set; }
+    public string? ToId { get; set; }
+    public int? OfferMoney { get; set; }
+    public int? RequestMoney { get; set; }
+    public List<int>? OfferTileIds { get; set; }
+    public List<int>? RequestTileIds { get; set; }
+    public string? DeckType { get; set; }
+    public List<string>? OrderedIds { get; set; }
 }
