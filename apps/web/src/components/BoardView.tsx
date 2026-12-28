@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import type { GameState, PlayerIntent } from '@molk/contracts';
+import React, { useEffect, useMemo, useState } from 'react';
+import type { GameState, PlayerIntent, PlayerState, TurnTimerEvent } from '@molk/contracts';
 import { COLOR_GROUPS, TILES, TOKENS, type TileDef } from '@molk/game-data';
 import { MAX_CYCLES, RAILROAD_TILES, currentPlayer } from '@molk/engine';
 import { HERO_ASSET_KEYS, TILE_ASSET_KEYS, TOKEN_ASSET_KEYS } from '@molk/assets';
@@ -9,10 +9,53 @@ interface BoardViewProps {
   state: GameState;
   selectedTileId: number;
   assetUrls: Record<string, string>;
+  turnTimer?: TurnTimerEvent | null;
   onSelectTile: (id: number) => void;
   onSendIntent: (intent: PlayerIntent) => void;
+  onReclaimControl?: () => void;
   onNewMatch: () => void;
   onOpenManage: () => void;
+}
+
+const SUB_DECISION_PHASES = new Set([
+  'auction',
+  'duel_offer',
+  'duel_resolve',
+  'rent_decision',
+  'card_drawn'
+]);
+
+function getPlayerPresenceBadge(p: PlayerState): { label: string; dotColor: string; bg: string; color: string } {
+  if (p.botTakeover) {
+    return {
+      label: 'بات جایگزین',
+      dotColor: '#f59e0b',
+      bg: 'rgba(245,158,11,0.18)',
+      color: '#fcd34d'
+    };
+  }
+  if (!p.connected && !p.isAI) {
+    return {
+      label: 'قطع اتصال',
+      dotColor: '#ef4444',
+      bg: 'rgba(239,68,68,0.18)',
+      color: '#fca5a5'
+    };
+  }
+  if (p.isAI) {
+    return {
+      label: 'هوش مصنوعی',
+      dotColor: '#94a3b8',
+      bg: 'rgba(148,163,184,0.14)',
+      color: '#cbd5e1'
+    };
+  }
+  return {
+    label: 'آنلاین',
+    dotColor: '#22c55e',
+    bg: 'rgba(34,197,94,0.15)',
+    color: '#86efac'
+  };
 }
 
 function getTileGridPos(tileId: number): { row: number; col: number; isCorner: boolean } {
@@ -51,15 +94,60 @@ export const BoardView: React.FC<BoardViewProps> = ({
   state,
   selectedTileId,
   assetUrls,
+  turnTimer,
   onSelectTile,
   onSendIntent,
+  onReclaimControl,
   onNewMatch,
   onOpenManage
 }) => {
   const [rolling, setRolling] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [localPhaseStartMs, setLocalPhaseStartMs] = useState(() => Date.now());
 
   const active = currentPlayer(state);
-  const human = state.players.find((p) => !p.isAI) || state.players[0];
+  const human = state.players.find((p) => !p.isAI || p.botTakeover) || state.players[0];
+
+  useEffect(() => {
+    setLocalPhaseStartMs(Date.now());
+  }, [active.id, state.phase, state.cycle, state.logCounter]);
+
+  useEffect(() => {
+    if (state.phase === 'game_over') return;
+    const id = window.setInterval(() => setNowMs(Date.now()), 250);
+    return () => window.clearInterval(id);
+  }, [state.phase]);
+
+  const countdown = useMemo(() => {
+    if (state.phase === 'game_over') {
+      return { totalSeconds: 35, remainingSeconds: 0, ratio: 0, isSubDecision: false };
+    }
+    if (turnTimer) {
+      const endsAt = Date.parse(turnTimer.endsAtUtc);
+      const total = Math.max(1, turnTimer.durationSeconds);
+      const remMs = Math.max(0, endsAt - nowMs);
+      return {
+        totalSeconds: total,
+        remainingSeconds: Math.ceil(remMs / 1000),
+        ratio: Math.max(0, Math.min(1, remMs / (total * 1000))),
+        isSubDecision: turnTimer.isSubDecision
+      };
+    }
+    const isSub = SUB_DECISION_PHASES.has(state.phase);
+    const total = isSub ? 15 : 35;
+    const remMs = Math.max(0, localPhaseStartMs + total * 1000 - nowMs);
+    return {
+      totalSeconds: total,
+      remainingSeconds: Math.ceil(remMs / 1000),
+      ratio: Math.max(0, Math.min(1, remMs / (total * 1000))),
+      isSubDecision: isSub
+    };
+  }, [state.phase, turnTimer, nowMs, localPhaseStartMs]);
+
+  const ringRadius = 18;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringDashOffset = ringCircumference * (1 - countdown.ratio);
+  const timerUrgent = countdown.remainingSeconds <= 8 && state.phase !== 'game_over';
   const humanTok = TOKENS.find((t) => t.id === human.tokenId) || TOKENS[0];
   const humanHeroImg = assetUrls[HERO_ASSET_KEYS[human.tokenId] || 'hero_rostam'];
 
@@ -149,6 +237,17 @@ export const BoardView: React.FC<BoardViewProps> = ({
                 بازی جدید
               </button>
             </div>
+
+            {human.botTakeover && onReclaimControl && (
+              <button
+                type="button"
+                onClick={onReclaimControl}
+                className="cta-luminous"
+                style={{ width: '100%', padding: '8px 10px', borderRadius: 12, fontSize: 11 }}
+              >
+                🛡️ بازپس‌گیری کنترل از بات
+              </button>
+            )}
           </div>
         </div>
 
@@ -160,6 +259,7 @@ export const BoardView: React.FC<BoardViewProps> = ({
             const tokArt = assetUrls[TOKEN_ASSET_KEYS[p.tokenId]];
             const isAct = p.id === active.id;
             const tileHere = TILES[p.position]?.name || '';
+            const presence = getPlayerPresenceBadge(p);
             return (
               <div
                 key={p.id}
@@ -190,8 +290,35 @@ export const BoardView: React.FC<BoardViewProps> = ({
                     <span>{tok.symbol}</span>
                   )}
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: 12, fontWeight: isAct ? 800 : 700, color: isAct ? '#fff' : '#e2e8f0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {p.name.replace(' (هوش مصنوعی)', '')}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                      <span style={{ fontSize: 12, fontWeight: isAct ? 800 : 700, color: isAct ? '#fff' : '#e2e8f0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {p.name.replace(' (هوش مصنوعی)', '')}
+                      </span>
+                      <span
+                        title={presence.label}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4,
+                          padding: '1px 6px',
+                          borderRadius: 999,
+                          fontSize: 9.5,
+                          fontWeight: 700,
+                          background: presence.bg,
+                          color: presence.color,
+                          flexShrink: 0
+                        }}
+                      >
+                        <span
+                          style={{
+                            width: 6,
+                            height: 6,
+                            borderRadius: '50%',
+                            background: presence.dotColor
+                          }}
+                        />
+                        {presence.label}
+                      </span>
                     </div>
                     <div style={{ fontSize: 10, color: isAct ? 'var(--accent-glow)' : '#94a3b8' }}>
                       خانه: {tileHere}
@@ -320,11 +447,62 @@ export const BoardView: React.FC<BoardViewProps> = ({
                   </span>
                 </div>
 
-                {/* Live Dice & Action Buttons */}
+                {/* Live Dice, Turn Countdown Ring & Action Buttons */}
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
                   <div className="flex-center" style={{ gap: 12 }}>
                     <div className={`die-3d ${rolling ? 'die-rolling' : ''}`}>{toFa(state.lastDice[0])}</div>
                     <div className={`die-3d ${rolling ? 'die-rolling' : ''}`}>{toFa(state.lastDice[1])}</div>
+
+                    {state.phase !== 'game_over' && (
+                      <div
+                        aria-label={countdown.isSubDecision ? 'شمارشگر تصمیم فرعی' : 'شمارشگر نوبت اصلی'}
+                        title={`${countdown.isSubDecision ? 'تصمیم فرعی (۱۵ ثانیه)' : 'نوبت اصلی (۳۵ ثانیه)'}`}
+                        style={{
+                          position: 'relative',
+                          width: 46,
+                          height: 46,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          borderRadius: '50%',
+                          background: 'rgba(11,19,38,0.82)',
+                          boxShadow: timerUrgent ? '0 0 14px rgba(239,68,68,0.55)' : '0 0 12px rgba(244,200,91,0.28)'
+                        }}
+                      >
+                        <svg width="46" height="46" viewBox="0 0 46 46" style={{ transform: 'rotate(-90deg)' }}>
+                          <circle
+                            cx="23"
+                            cy="23"
+                            r={ringRadius}
+                            fill="none"
+                            stroke="rgba(255,255,255,0.14)"
+                            strokeWidth="3.5"
+                          />
+                          <circle
+                            cx="23"
+                            cy="23"
+                            r={ringRadius}
+                            fill="none"
+                            stroke={timerUrgent ? '#ef4444' : countdown.isSubDecision ? '#f59e0b' : 'var(--accent-glow)'}
+                            strokeWidth="3.5"
+                            strokeLinecap="round"
+                            strokeDasharray={ringCircumference}
+                            strokeDashoffset={ringDashOffset}
+                            style={{ transition: 'stroke-dashoffset 0.25s linear, stroke 0.2s ease' }}
+                          />
+                        </svg>
+                        <span
+                          style={{
+                            position: 'absolute',
+                            fontSize: 12,
+                            fontWeight: 900,
+                            color: timerUrgent ? '#fca5a5' : '#fef3c7'
+                          }}
+                        >
+                          {toFa(countdown.remainingSeconds)}
+                        </span>
+                      </div>
+                    )}
                   </div>
                   <div
                     style={{

@@ -15,23 +15,29 @@ public sealed class RoomMember
     public string? ConnectionId { get; set; }
     public bool IsAI { get; set; }
     public bool BotTakeoverActive { get; set; }
+    public int ConsecutiveTimeouts { get; set; }
     public DateTime? DisconnectedAtUtc { get; set; }
 }
 
 public sealed class GameRoom
 {
+    public Guid MatchId { get; set; }
     public string RoomCode { get; init; } = string.Empty;
     public string HostName { get; init; } = string.Empty;
     public string Mode { get; init; } = "advanced";
     public bool IsPublic { get; init; } = true;
     public bool Started { get; set; }
+    public bool Settled { get; set; }
     public bool HistoryRecorded { get; set; }
+    public long TimerVersion { get; set; }
+    public ITimer? ActiveTurnTimer { get; set; }
+    public TurnTimerEventDto? CurrentTurnTimer { get; set; }
     public List<RoomMember> Members { get; } = [];
     public GameState? State { get; set; }
     public SemaphoreSlim Gate { get; } = new(1, 1);
 }
 
-public sealed class RoomManager(IServiceScopeFactory scopeFactory)
+public sealed class RoomManager(IServiceScopeFactory scopeFactory, TimeProvider timeProvider)
 {
     private readonly ConcurrentDictionary<string, GameRoom> _rooms = new();
 
@@ -85,6 +91,7 @@ public sealed class RoomManager(IServiceScopeFactory scopeFactory)
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var json = room.State is not null ? JsonSerializer.Serialize(room.State) : "{}";
             var existing = await db.Rooms.FindAsync(room.RoomCode);
+            var now = timeProvider.GetUtcNow().UtcDateTime;
             if (existing is null)
             {
                 db.Rooms.Add(new RoomSnapshotEntity
@@ -95,28 +102,14 @@ public sealed class RoomManager(IServiceScopeFactory scopeFactory)
                     IsPublic = room.IsPublic,
                     Started = room.Started,
                     StateJson = json,
-                    UpdatedAtUtc = DateTime.UtcNow
+                    UpdatedAtUtc = now
                 });
             }
             else
             {
                 existing.Started = room.Started;
                 existing.StateJson = json;
-                existing.UpdatedAtUtc = DateTime.UtcNow;
-            }
-
-            if (room.State?.Phase == "game_over" && room.State.Winner is not null && !room.HistoryRecorded)
-            {
-                room.HistoryRecorded = true;
-                var winnerName = room.State.Players.FirstOrDefault(p => p.Id == room.State.Winner.PlayerId)?.Name ?? "نامشخص";
-                db.MatchHistory.Add(new MatchHistoryEntity
-                {
-                    RoomCode = room.RoomCode,
-                    WinnerName = winnerName,
-                    Reason = room.State.Winner.Reason,
-                    CyclesPlayed = room.State.Cycle,
-                    CompletedAtUtc = DateTime.UtcNow
-                });
+                existing.UpdatedAtUtc = now;
             }
 
             await db.SaveChangesAsync();
@@ -135,7 +128,7 @@ public sealed class RoomManager(IServiceScopeFactory scopeFactory)
             if (member is not null)
             {
                 member.ConnectionId = null;
-                member.DisconnectedAtUtc = DateTime.UtcNow;
+                member.DisconnectedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
                 var statePlayer = room.State?.Players.FirstOrDefault(p => p.Id == member.PlayerId);
                 if (statePlayer is not null) statePlayer.Connected = false;
                 return (room, member);
@@ -153,41 +146,90 @@ public sealed class RoomManager(IServiceScopeFactory scopeFactory)
     }
 }
 
-public sealed class DisconnectBotMonitor(RoomManager roomManager, IHubContext<Hubs.GameHub> hubContext) : BackgroundService
+public sealed class DisconnectBotMonitor(
+    RoomManager roomManager,
+    IHubContext<Hubs.GameHub> hubContext,
+    TurnTimerService turnTimers,
+    IMatchSettlementService settlementService,
+    TimeProvider timeProvider) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         while (!stoppingToken.IsCancellationRequested)
         {
-            await Task.Delay(TimeSpan.FromSeconds(10), stoppingToken);
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(5), timeProvider, stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
+
+            var now = timeProvider.GetUtcNow().UtcDateTime;
             foreach (var room in roomManager.AllRooms)
             {
                 if (!room.Started || room.State is null || room.State.Phase == "game_over") continue;
                 await room.Gate.WaitAsync(stoppingToken);
                 try
                 {
+                    if (!room.Started || room.State is null || room.State.Phase == "game_over") continue;
+
                     var changed = false;
+                    var newlyTakenOver = new List<RoomMember>();
+
                     foreach (var member in room.Members)
                     {
                         if (member.ConnectionId is null && !member.IsAI && !member.BotTakeoverActive &&
                             member.DisconnectedAtUtc.HasValue &&
-                            DateTime.UtcNow - member.DisconnectedAtUtc.Value > TimeSpan.FromSeconds(60))
+                            now - member.DisconnectedAtUtc.Value >= TurnTimerPolicy.DisconnectTakeoverDuration)
                         {
                             member.BotTakeoverActive = true;
                             var sp = room.State.Players.FirstOrDefault(p => p.Id == member.PlayerId);
-                            if (sp is not null) sp.IsAI = true;
+                            if (sp is not null)
+                            {
+                                sp.IsAI = true;
+                                sp.BotTakeover = true;
+                            }
+                            newlyTakenOver.Add(member);
                             changed = true;
                         }
                     }
 
-                    var current = GameEngine.CurrentPlayer(room.State);
-                    if (current.IsAI && GameEngine.StepBot(room.State))
+                    var actingId = TurnTimerPolicy.GetActingPlayerId(room.State);
+                    var actingPlayer = room.State.Players.FirstOrDefault(p => p.Id == actingId);
+                    var botStepped = false;
+                    if (actingPlayer is not null && actingPlayer.IsAI && GameEngine.StepBot(room.State))
+                    {
                         changed = true;
+                        botStepped = true;
+                    }
+
+                    foreach (var member in newlyTakenOver)
+                    {
+                        await hubContext.Clients.Group(room.RoomCode).SendAsync("BotTakeoverActivated", new
+                        {
+                            roomCode = room.RoomCode,
+                            playerId = member.PlayerId,
+                            name = member.Name,
+                            reason = "disconnect_timeout"
+                        }, stoppingToken);
+                    }
 
                     if (changed)
                     {
                         await roomManager.PersistRoomAsync(room);
                         await hubContext.Clients.Group(room.RoomCode).SendAsync("StateUpdated", room.State, stoppingToken);
+
+                        if (room.State.Phase == "game_over")
+                        {
+                            turnTimers.CancelTimer(room);
+                            await settlementService.SettleIfGameOverAsync(room, stoppingToken);
+                        }
+                        else if (botStepped || newlyTakenOver.Count > 0)
+                        {
+                            await turnTimers.ScheduleAndBroadcastAsync(room, stoppingToken);
+                        }
                     }
                 }
                 finally

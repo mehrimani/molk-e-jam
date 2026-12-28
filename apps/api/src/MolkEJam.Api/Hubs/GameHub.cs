@@ -7,7 +7,10 @@ using MolkEJam.Engine;
 namespace MolkEJam.Api.Hubs;
 
 [Authorize]
-public sealed class GameHub(RoomManager rooms) : Hub
+public sealed class GameHub(
+    RoomManager rooms,
+    TurnTimerService turnTimers,
+    IMatchSettlementService settlementService) : Hub
 {
     private string GetAuthenticatedUserId()
     {
@@ -39,12 +42,31 @@ public sealed class GameHub(RoomManager rooms) : Hub
                 existing.ConnectionId = Context.ConnectionId;
                 existing.DisconnectedAtUtc = null;
                 existing.BotTakeoverActive = false;
+                existing.ConsecutiveTimeouts = 0;
                 var sp = room.State?.Players.FirstOrDefault(p => p.Id == existing.PlayerId);
-                if (sp is not null) { sp.Connected = true; sp.IsAI = false; }
+                if (sp is not null)
+                {
+                    sp.Connected = true;
+                    sp.IsAI = false;
+                    sp.BotTakeover = false;
+                }
                 await Groups.AddToGroupAsync(Context.ConnectionId, room.RoomCode);
                 if (room.State is not null)
+                {
                     await Clients.Group(room.RoomCode).SendAsync("StateUpdated", room.State);
-                return new { roomCode = room.RoomCode, playerId = existing.PlayerId, reconnected = true, members = room.Members, state = room.State };
+                    if (room.Started && room.State.Phase != "game_over")
+                    {
+                        if (TurnTimerPolicy.GetActingPlayerId(room.State) == existing.PlayerId && room.CurrentTurnTimer is null)
+                        {
+                            await turnTimers.ScheduleAndBroadcastAsync(room);
+                        }
+                        else if (room.CurrentTurnTimer is not null)
+                        {
+                            await Clients.Caller.SendAsync("TurnTimerStarted", room.CurrentTurnTimer);
+                        }
+                    }
+                }
+                return new { roomCode = room.RoomCode, matchId = room.MatchId, playerId = existing.PlayerId, reconnected = true, members = room.Members, state = room.State };
             }
 
             if (room.Started || room.Members.Count >= 6)
@@ -98,10 +120,14 @@ public sealed class GameHub(RoomManager rooms) : Hub
             }
 
             var setups = room.Members.Select(m => new PlayerSetupInput(m.PlayerId, m.Name, m.TokenId, m.IsAI)).ToList();
+            room.MatchId = Guid.NewGuid();
+            room.Settled = false;
+            room.HistoryRecorded = false;
             room.State = GameEngine.CreateGame(setups, room.Mode);
             room.Started = true;
             await rooms.PersistRoomAsync(room);
             await Clients.Group(room.RoomCode).SendAsync("StateUpdated", room.State);
+            await turnTimers.ScheduleAndBroadcastAsync(room);
         }
         finally
         {
@@ -116,14 +142,79 @@ public sealed class GameHub(RoomManager rooms) : Hub
         await room.Gate.WaitAsync();
         try
         {
-            if (!room.Members.Any(m => string.Equals(m.UserId, userId, StringComparison.Ordinal)))
-                throw new HubException("شما عضو این اتاق نیستید.");
+            var member = room.Members.FirstOrDefault(m => string.Equals(m.UserId, userId, StringComparison.Ordinal))
+                ?? throw new HubException("شما عضو این اتاق نیستید.");
 
             if (room.State is null) return;
+
+            member.ConsecutiveTimeouts = 0;
+            if (member.BotTakeoverActive)
+            {
+                member.BotTakeoverActive = false;
+                var sp = room.State.Players.FirstOrDefault(p => p.Id == member.PlayerId);
+                if (sp is not null)
+                {
+                    sp.IsAI = false;
+                    sp.BotTakeover = false;
+                    sp.Connected = true;
+                }
+            }
+
             if (GameEngine.Dispatch(room.State, intent))
             {
                 await rooms.PersistRoomAsync(room);
                 await Clients.Group(room.RoomCode).SendAsync("StateUpdated", room.State);
+                if (room.State.Phase == "game_over")
+                {
+                    turnTimers.CancelTimer(room);
+                    await settlementService.SettleIfGameOverAsync(room);
+                }
+                else
+                {
+                    await turnTimers.ScheduleAndBroadcastAsync(room);
+                }
+            }
+        }
+        finally
+        {
+            room.Gate.Release();
+        }
+    }
+
+    public async Task ReclaimControl(string roomCode)
+    {
+        var userId = GetAuthenticatedUserId();
+        var room = rooms.GetRoom(roomCode) ?? throw new HubException("اتاق پیدا نشد.");
+        await room.Gate.WaitAsync();
+        try
+        {
+            var member = room.Members.FirstOrDefault(m => string.Equals(m.UserId, userId, StringComparison.Ordinal))
+                ?? throw new HubException("شما عضو این اتاق نیستید.");
+
+            if (member.IsAI) return;
+
+            member.ConnectionId = Context.ConnectionId;
+            member.DisconnectedAtUtc = null;
+            member.BotTakeoverActive = false;
+            member.ConsecutiveTimeouts = 0;
+
+            var sp = room.State?.Players.FirstOrDefault(p => p.Id == member.PlayerId);
+            if (sp is not null)
+            {
+                sp.Connected = true;
+                sp.IsAI = false;
+                sp.BotTakeover = false;
+            }
+
+            if (room.State is not null)
+            {
+                await rooms.PersistRoomAsync(room);
+                await Clients.Group(room.RoomCode).SendAsync("StateUpdated", room.State);
+                if (room.Started && room.State.Phase != "game_over" &&
+                    TurnTimerPolicy.GetActingPlayerId(room.State) == member.PlayerId)
+                {
+                    await turnTimers.ScheduleAndBroadcastAsync(room);
+                }
             }
         }
         finally

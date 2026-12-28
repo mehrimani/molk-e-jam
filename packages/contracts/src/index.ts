@@ -29,6 +29,7 @@ export interface PlayerState {
   name: string;
   tokenId: TokenId;
   isAI: boolean;
+  botTakeover?: boolean;
   aiDifficulty: DifficultyLevel;
   connected: boolean;
   money: number;
@@ -282,4 +283,46 @@ export interface HeroCatalogEntry {
   powerName: string;
   powerDesc: string;
   triggerType: string;
+}
+
+export interface TurnTimerEvent {
+  matchId: string;
+  roomCode: string;
+  playerId: string;
+  phase: GamePhase;
+  isSubDecision: boolean;
+  durationSeconds: number;
+  startedAtUtc: string;
+  endsAtUtc: string;
+}
+
+export interface BotTakeoverEvent {
+  roomCode: string;
+  playerId: string;
+  name: string;
+  reason: 'consecutive_timeouts' | 'disconnect_timeout';
+}
+
+export interface MatchStandingDto {
+  playerId: string;
+  userId: string | null;
+  name: string;
+  tokenId: TokenId;
+  bankrupt: boolean;
+  farrahBadges: number;
+  money: number;
+  netWorth: number;
+  botTakeoverActivated: boolean;
+}
+
+export interface MatchSummaryDto {
+  matchId: string;
+  roomCode: string;
+  mode: GameMode;
+  winnerPlayerId: string;
+  winnerName: string;
+  reason: string;
+  cyclesPlayed: number;
+  completedAtUtc: string;
+  standings: MatchStandingDto[];
 }

@@ -8,6 +8,7 @@ public sealed class PlayerState
     public string Name { get; set; } = string.Empty;
     public string TokenId { get; set; } = "gorz";
     public bool IsAI { get; set; }
+    public bool BotTakeover { get; set; }
     public string AiDifficulty { get; set; } = "normal";
     public bool Connected { get; set; } = true;
     public int Money { get; set; } = 1500;

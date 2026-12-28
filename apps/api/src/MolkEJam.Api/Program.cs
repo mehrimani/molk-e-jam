@@ -25,6 +25,8 @@ builder.Services.AddSingleton<IOAuthTokenVerifier, DevOAuthTokenVerifier>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<RoomManager>();
+builder.Services.AddSingleton<IMatchSettlementService, MatchSettlementService>();
+builder.Services.AddSingleton<TurnTimerService>();
 builder.Services.AddHostedService<DisconnectBotMonitor>();
 
 builder.Services

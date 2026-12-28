@@ -16,6 +16,7 @@ public sealed class RoomSnapshotEntity
 public sealed class MatchHistoryEntity
 {
     public int Id { get; set; }
+    public Guid MatchId { get; set; } = Guid.NewGuid();
     public string RoomCode { get; set; } = string.Empty;
     public string WinnerName { get; set; } = string.Empty;
     public string Reason { get; set; } = string.Empty;
@@ -85,7 +86,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<RoomSnapshotEntity>().HasKey(r => r.RoomCode);
-        modelBuilder.Entity<MatchHistoryEntity>().HasKey(m => m.Id);
+        modelBuilder.Entity<MatchHistoryEntity>(e =>
+        {
+            e.HasKey(m => m.Id);
+            e.HasIndex(m => m.MatchId).IsUnique();
+        });
 
         modelBuilder.Entity<UserEntity>(e =>
         {
