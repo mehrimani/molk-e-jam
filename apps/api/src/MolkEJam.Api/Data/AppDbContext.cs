@@ -100,6 +100,18 @@ public sealed class WalletTransactionEntity
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }
 
+public sealed class CampaignProgressEntity
+{
+    public int Id { get; set; }
+    public string UserId { get; set; } = string.Empty;
+    public int Chapter { get; set; }
+    public bool Completed { get; set; }
+    public bool RewardClaimed { get; set; }
+    public int Attempts { get; set; }
+    public DateTime? FirstCompletedAtUtc { get; set; }
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<RoomSnapshotEntity> Rooms => Set<RoomSnapshotEntity>();
@@ -110,6 +122,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<OtpChallengeEntity> OtpChallenges => Set<OtpChallengeEntity>();
     public DbSet<WalletEntity> Wallets => Set<WalletEntity>();
     public DbSet<WalletTransactionEntity> WalletTransactions => Set<WalletTransactionEntity>();
+    public DbSet<CampaignProgressEntity> CampaignProgress => Set<CampaignProgressEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -165,6 +178,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.HasKey(t => t.Id);
             e.HasIndex(t => t.IdempotencyKey).IsUnique();
             e.HasIndex(t => new { t.UserId, t.CreatedAtUtc });
+        });
+
+        modelBuilder.Entity<CampaignProgressEntity>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.HasIndex(c => new { c.UserId, c.Chapter }).IsUnique();
         });
     }
 }

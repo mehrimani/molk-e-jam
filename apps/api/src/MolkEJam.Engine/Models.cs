@@ -127,6 +127,7 @@ public sealed class LogEntry
 public sealed class GameState
 {
     public string Mode { get; set; } = "advanced";
+    public int? CampaignChapter { get; set; }
     public List<PlayerState> Players { get; set; } = [];
     public int CurrentPlayerIndex { get; set; }
     public string CycleAnchorId { get; set; } = string.Empty;

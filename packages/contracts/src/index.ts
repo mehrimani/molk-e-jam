@@ -141,6 +141,7 @@ export interface LogEntry {
 
 export interface GameState {
   mode: GameMode;
+  campaignChapter?: number | null;
   players: PlayerState[];
   currentPlayerIndex: number;
   cycleAnchorId: string;
@@ -355,4 +356,39 @@ export interface MatchSummaryDto {
   cyclesPlayed: number;
   completedAtUtc: string;
   standings: MatchStandingDto[];
+}
+
+export type CampaignChapterStatusKind = 'completed' | 'unlocked' | 'locked';
+
+export interface CampaignChapterStatus {
+  chapter: number;
+  title: string;
+  subtitle: string;
+  objectiveTitle: string;
+  description: string;
+  tileAssetKey: string;
+  rewardTreasuryGold: number;
+  rewardFarrahXp: number;
+  opponentCount: number;
+  status: CampaignChapterStatusKind;
+  completed: boolean;
+  rewardClaimed: boolean;
+  attempts: number;
+  firstCompletedAtUtc: string | null;
+}
+
+export interface CampaignOverview {
+  currentChapter: number;
+  completedCount: number;
+  totalChapters: number;
+  chapters: CampaignChapterStatus[];
+}
+
+export interface CampaignStartResponse {
+  roomCode: string;
+  matchId: string;
+  chapter: number;
+  title: string;
+  objectiveTitle: string;
+  state: GameState;
 }

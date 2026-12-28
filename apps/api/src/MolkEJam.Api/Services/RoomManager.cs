@@ -26,6 +26,8 @@ public sealed class GameRoom
     public string HostName { get; init; } = string.Empty;
     public string Mode { get; init; } = "advanced";
     public bool IsPublic { get; init; } = true;
+    public int? CampaignChapter { get; init; }
+    public string? CampaignUserId { get; init; }
     public bool Started { get; set; }
     public bool Settled { get; set; }
     public bool HistoryRecorded { get; set; }
@@ -61,6 +63,40 @@ public sealed class RoomManager(IServiceScopeFactory scopeFactory, TimeProvider 
         });
         _rooms[code] = room;
         _ = PersistRoomAsync(room);
+        return room;
+    }
+
+    public async Task<GameRoom> CreateCampaignRoomAsync(int chapter, string userId, string playerName, string tokenId)
+    {
+        var code = GenerateCode();
+        var state = GameEngine.CreateCampaignGame(chapter, playerName, tokenId);
+        var room = new GameRoom
+        {
+            MatchId = Guid.NewGuid(),
+            RoomCode = code,
+            HostName = playerName,
+            Mode = "advanced",
+            IsPublic = false,
+            CampaignChapter = chapter,
+            CampaignUserId = userId,
+            Started = true,
+            State = state
+        };
+
+        foreach (var player in state.Players)
+        {
+            room.Members.Add(new RoomMember
+            {
+                PlayerId = player.Id,
+                UserId = player.IsAI ? null : userId,
+                Name = player.Name,
+                TokenId = player.TokenId,
+                IsAI = player.IsAI
+            });
+        }
+
+        _rooms[code] = room;
+        await PersistRoomAsync(room);
         return room;
     }
 
