@@ -49,6 +49,84 @@ public static class GameEngine
         return state;
     }
 
+    public static GameState CreateCampaignGame(int chapter, string humanPlayerName, string humanTokenId, Func<double>? rng = null)
+    {
+        var def = CampaignScenarios.GetChapter(chapter);
+        var chosenHumanToken = GameDataLoader.Tokens.Any(t => t.Id == humanTokenId)
+            ? humanTokenId
+            : GameDataLoader.Tokens[0].Id;
+
+        var usedTokens = new HashSet<string>(StringComparer.Ordinal) { chosenHumanToken };
+        var setups = new List<PlayerSetupInput>
+        {
+            new("p1", string.IsNullOrWhiteSpace(humanPlayerName) ? "رستمِ دستان" : humanPlayerName, chosenHumanToken, IsAI: false, AiDifficulty: "normal")
+        };
+
+        for (var i = 0; i < def.Opponents.Count; i++)
+        {
+            var bot = def.Opponents[i];
+            var botToken = usedTokens.Add(bot.TokenId)
+                ? bot.TokenId
+                : GameDataLoader.Tokens.First(t => usedTokens.Add(t.Id)).Id;
+
+            setups.Add(new PlayerSetupInput(
+                Id: $"p{i + 2}",
+                Name: bot.Name,
+                TokenId: botToken,
+                IsAI: true,
+                AiDifficulty: bot.AiDifficulty
+            ));
+        }
+
+        var state = CreateGame(setups, "advanced", rng);
+        state.CampaignChapter = chapter;
+
+        var human = state.Players[0];
+        human.Money = def.PlayerStartingMoney;
+        human.Position = def.PlayerStartingPosition;
+        human.HaftKhan = def.PlayerStartingHaftKhan;
+        human.FarrahBadges = def.PlayerStartingFarrahBadges;
+        human.TaxImmunity = def.PlayerStartingTaxImmunity;
+        ApplyStartingOwnership(state, human.Id, def.PlayerOwnedTiles);
+
+        for (var i = 0; i < def.Opponents.Count; i++)
+        {
+            var botDef = def.Opponents[i];
+            var botPlayer = state.Players[i + 1];
+            botPlayer.Money = botDef.StartingMoney;
+            botPlayer.Position = botDef.StartingPosition;
+            botPlayer.HaftKhan = botDef.StartingHaftKhan;
+            botPlayer.FarrahBadges = botDef.StartingFarrahBadges;
+            ApplyStartingOwnership(state, botPlayer.Id, botDef.OwnedTiles);
+        }
+
+        AddLog(state, $"کارزارِ هفت‌خوان — {def.Title}: {def.ObjectiveTitle}", "epic");
+        return state;
+    }
+
+    private static void ApplyStartingOwnership(GameState state, string ownerId, IReadOnlyList<CampaignTileOwnership> tiles)
+    {
+        foreach (var item in tiles)
+        {
+            if (!state.Properties.TryGetValue(item.TileId, out var prop)) continue;
+            prop.OwnerId = ownerId;
+            if (item.Level > 0)
+            {
+                var clampedLevel = Math.Clamp(item.Level, 1, 5);
+                prop.Level = clampedLevel;
+                if (clampedLevel == 5)
+                {
+                    state.BankFortresses = Math.Max(0, state.BankFortresses - 1);
+                    prop.FortAwarded = true;
+                }
+                else
+                {
+                    state.BankCaravanserais = Math.Max(0, state.BankCaravanserais - clampedLevel);
+                }
+            }
+        }
+    }
+
     public static PlayerState CurrentPlayer(GameState state) => state.Players[state.CurrentPlayerIndex];
     public static List<PlayerState> ActivePlayers(GameState state) => state.Players.Where(p => !p.Bankrupt).ToList();
 

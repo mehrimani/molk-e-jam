@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type {
   AchievementsResponse,
+  CampaignOverview,
   ChestOverviewDto,
   DailyQuestDto,
   DailyQuestsResponse,
@@ -54,7 +55,11 @@ interface DashboardViewProps {
   queueError?: string | null;
   matchedRoomCode?: string | null;
   onToggleRankedQueue?: () => void;
+  campaign?: CampaignOverview | null;
+  campaignLaunching?: boolean;
+  campaignError?: string | null;
   onEnterBoard: () => void;
+  onStartCampaignChapter?: (chapter: number) => void;
   onSelectHeroKey?: (key: string) => void;
 }
 
@@ -121,7 +126,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   queueError,
   matchedRoomCode,
   onToggleRankedQueue,
+  campaign,
+  campaignLaunching = false,
+  campaignError = null,
   onEnterBoard,
+  onStartCampaignChapter,
   onSelectHeroKey
 }) => {
   const defaultHero = theme.id === 'atash' ? 'gordafarid' : 'rostam';
@@ -132,12 +141,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [chestBusy, setChestBusy] = useState(false);
   const [chestError, setChestError] = useState<string | null>(null);
   const [lastChestReward, setLastChestReward] = useState<OpenChestResponseDto | null>(null);
+  const [selectedCampaignChapter, setSelectedCampaignChapter] = useState<number>(campaign?.currentChapter ?? 1);
 
   useEffect(() => {
     if (dailyQuests?.secondsUntilReset != null) {
       setQuestResetSec(dailyQuests.secondsUntilReset);
     }
   }, [dailyQuests?.secondsUntilReset]);
+
+  useEffect(() => {
+    if (campaign?.currentChapter) {
+      setSelectedCampaignChapter(campaign.currentChapter);
+    }
+  }, [campaign?.currentChapter]);
 
   useEffect(() => {
     setHeroKey(defaultHero);
@@ -1063,96 +1079,174 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
         {/* FOURTH ROW: HAFT-KHAN + TREASURY RELICS + RANKING */}
         <div className="sub-row-12 sub-row-bottom">
-          {/* Haft-Khan Story Progress */}
-          <div className="tazhib-card" style={{ padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-            <div style={{ position: 'relative', height: 128, overflow: 'hidden' }}>
-              {assetUrls.board_center && (
-                <img src={assetUrls.board_center} alt="هفت‌خوان" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-              )}
-              <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, var(--bg-base), rgba(0,0,0,0.4), transparent)' }} />
-              <span
-                style={{
-                  position: 'absolute',
-                  top: 12,
-                  right: 12,
-                  padding: '2px 10px',
-                  borderRadius: 999,
-                  fontSize: 10,
-                  fontWeight: 700,
-                  background: 'rgba(0,0,0,0.65)',
-                  border: '1px solid rgba(252,211,77,0.4)',
-                  color: '#fde68a'
-                }}
-              >
-                هفت‌خوانِ رستم
-              </span>
-              <div style={{ position: 'absolute', bottom: 8, right: 14, fontSize: 15, fontWeight: 900, color: '#fff' }}>
-                گذر از بیشهٔ مازندران
-              </div>
-            </div>
-            <div style={{ padding: '8px 16px 16px' }}>
-              <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '12px 0' }}>
-                <div style={{ position: 'absolute', right: 8, left: 8, top: '50%', height: 2, background: 'rgba(255,255,255,0.16)', transform: 'translateY(-50%)' }} />
-                <div
-                  style={{
-                    position: 'absolute',
-                    right: 8,
-                    width: `${Math.min(100, Math.max(15, (Math.max(1, human.haftKhan) / 7) * 100))}%`,
-                    top: '50%',
-                    height: 2,
-                    background: 'linear-gradient(270deg, var(--gold), var(--accent-glow))',
-                    transform: 'translateY(-50%)'
-                  }}
-                />
-                {[1, 2, 3, 4, 5, 6, 7].map((n) => {
-                  const cur = Math.max(1, human.haftKhan);
-                  const done = n < cur;
-                  const active = n === cur;
-                  return (
+          {/* Haft-Khan Story Campaign Progress (Live 7-Node Server PvE) */}
+          {(() => {
+            const totalChapters = campaign?.totalChapters ?? 7;
+            const currentChapter = campaign?.currentChapter ?? Math.max(1, human.haftKhan);
+            const completedCount = campaign?.completedCount ?? Math.max(0, currentChapter - 1);
+            const activeNode = Math.min(totalChapters, Math.max(1, selectedCampaignChapter));
+            const activeDef = campaign?.chapters.find((c) => c.chapter === activeNode);
+            const heroArt = (activeDef && assetUrls[activeDef.tileAssetKey]) || assetUrls.board_center;
+            const isLocked = activeDef ? activeDef.status === 'locked' : false;
+            const progressPct = Math.min(100, Math.max(14, (currentChapter / totalChapters) * 100));
+
+            return (
+              <div className="tazhib-card" style={{ padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                <div style={{ position: 'relative', height: 132, overflow: 'hidden' }}>
+                  {heroArt && (
+                    <img src={heroArt} alt="کارزارِ هفت‌خوان" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  )}
+                  <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, var(--bg-base), rgba(0,0,0,0.45), transparent)' }} />
+                  <div className="flex-between" style={{ position: 'absolute', top: 10, right: 12, left: 12 }}>
                     <span
-                      key={n}
                       style={{
-                        position: 'relative',
-                        zIndex: 2,
-                        width: active ? 24 : 20,
-                        height: active ? 24 : 20,
-                        borderRadius: '50%',
+                        padding: '2px 10px',
+                        borderRadius: 999,
+                        fontSize: 10,
+                        fontWeight: 700,
+                        background: 'rgba(0,0,0,0.68)',
+                        border: '1px solid rgba(252,211,77,0.45)',
+                        color: '#fde68a'
+                      }}
+                    >
+                      کارزارِ هفت‌خوان
+                    </span>
+                    <span
+                      style={{
+                        padding: '2px 8px',
+                        borderRadius: 999,
+                        fontSize: 10,
+                        fontWeight: 700,
+                        background: 'rgba(0,0,0,0.6)',
+                        color: 'var(--accent-glow)'
+                      }}
+                    >
+                      {toFa(completedCount)} از {toFa(totalChapters)} فتح‌شده
+                    </span>
+                  </div>
+                  <div style={{ position: 'absolute', bottom: 8, right: 14, left: 14 }}>
+                    <div style={{ fontSize: 14, fontWeight: 900, color: '#fff' }}>
+                      {activeDef ? activeDef.title : 'گذر از بیشهٔ مازندران'}
+                    </div>
+                    {activeDef && (
+                      <div style={{ fontSize: 10, color: '#fde68a', marginTop: 2, opacity: 0.9 }}>
+                        {activeDef.subtitle} • {toFa(activeDef.opponentCount)} حریفِ سرور
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div style={{ padding: '8px 16px 16px' }}>
+                  <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '12px 0' }}>
+                    <div style={{ position: 'absolute', right: 8, left: 8, top: '50%', height: 2, background: 'rgba(255,255,255,0.16)', transform: 'translateY(-50%)' }} />
+                    <div
+                      style={{
+                        position: 'absolute',
+                        right: 8,
+                        width: `${progressPct}%`,
+                        top: '50%',
+                        height: 2,
+                        background: 'linear-gradient(270deg, var(--gold), var(--accent-glow))',
+                        transform: 'translateY(-50%)'
+                      }}
+                    />
+                    {[1, 2, 3, 4, 5, 6, 7].map((n) => {
+                      const ch = campaign?.chapters.find((c) => c.chapter === n);
+                      const done = ch ? ch.completed : n < currentChapter;
+                      const locked = ch ? ch.status === 'locked' : n > currentChapter;
+                      const selected = n === activeNode;
+                      return (
+                        <button
+                          key={n}
+                          type="button"
+                          disabled={locked}
+                          title={ch ? `${ch.title} (${locked ? 'قفل' : done ? 'تکمیل‌شده' : 'آماده'})` : `خوان ${toFa(n)}`}
+                          onClick={() => !locked && setSelectedCampaignChapter(n)}
+                          style={{
+                            position: 'relative',
+                            zIndex: 2,
+                            width: selected ? 26 : 21,
+                            height: selected ? 26 : 21,
+                            padding: 0,
+                            borderRadius: '50%',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: selected ? 11 : 10,
+                            fontWeight: 900,
+                            cursor: locked ? 'not-allowed' : 'pointer',
+                            opacity: locked ? 0.5 : 1,
+                            background: selected ? '#fcd34d' : done ? 'var(--accent-glow)' : '#0f172a',
+                            color: selected || done ? '#020617' : '#94a3b8',
+                            border: selected || done ? 'none' : '1px solid rgba(255,255,255,0.25)',
+                            boxShadow: selected
+                              ? '0 0 0 4px rgba(251,191,36,0.25)'
+                              : done
+                              ? '0 0 10px var(--accent-glow)'
+                              : 'none'
+                          }}
+                        >
+                          {done && !selected ? '✓' : toFa(n)}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {activeDef && (
+                    <div style={{ fontSize: 10, color: '#cbd5e1', marginBottom: 8, lineHeight: 1.5 }}>
+                      {activeDef.objectiveTitle}
+                    </div>
+                  )}
+
+                  {campaignError && (
+                    <div style={{ fontSize: 10, color: '#fca5a5', marginBottom: 8 }}>
+                      {campaignError}
+                    </div>
+                  )}
+
+                  <div className="flex-between" style={{ marginTop: 8, gap: 8 }}>
+                    <div>
+                      <div style={{ fontSize: 10, color: '#94a3b8' }}>
+                        خوان {toFa(activeNode)} از {toFa(totalChapters)}
+                        {activeDef?.rewardClaimed ? ' • جایزه دریافت شد' : ''}
+                      </div>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: '#fef3c7' }}>
+                        {activeDef
+                          ? activeDef.rewardClaimed
+                            ? 'تکمیل‌شده (تکرار تمرینی)'
+                            : `+${toFa(activeDef.rewardTreasuryGold)} زرِ خزانه • +${toFa(activeDef.rewardFarrahXp)} فَرّه`
+                          : 'ادامهٔ سفر روی تخته'}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isLocked || campaignLaunching}
+                      onClick={() => {
+                        if (onStartCampaignChapter && campaign) {
+                          onStartCampaignChapter(activeNode);
+                        } else {
+                          onEnterBoard();
+                        }
+                      }}
+                      className="cta-luminous"
+                      style={{
+                        padding: '8px 14px',
+                        borderRadius: 999,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        fontSize: active ? 11 : 10,
-                        fontWeight: 900,
-                        background: active ? '#fcd34d' : done ? 'var(--accent-glow)' : '#0f172a',
-                        color: active || done ? '#020617' : '#94a3b8',
-                        border: active || done ? 'none' : '1px solid rgba(255,255,255,0.25)',
-                        boxShadow: active
-                          ? '0 0 0 4px rgba(251,191,36,0.25)'
-                          : done
-                          ? '0 0 10px var(--accent-glow)'
-                          : 'none'
+                        gap: 6,
+                        fontSize: 11,
+                        fontWeight: 800,
+                        opacity: isLocked || campaignLaunching ? 0.55 : 1
                       }}
                     >
-                      {toFa(n)}
-                    </span>
-                  );
-                })}
-              </div>
-              <div className="flex-between" style={{ marginTop: 12 }}>
-                <div>
-                  <div style={{ fontSize: 10, color: '#94a3b8' }}>خوان {toFa(Math.max(1, human.haftKhan))} از ۷</div>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: '#fef3c7' }}>ادامهٔ سفر روی تخته</div>
+                      {campaignLaunching ? 'در حال ورود...' : activeDef?.completed ? 'تکرار خوان ←' : 'آغاز خوان ←'}
+                    </button>
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={onEnterBoard}
-                  className="cta-luminous"
-                  style={{ width: 36, height: 36, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}
-                >
-                  ←
-                </button>
               </div>
-            </div>
-          </div>
+            );
+          })()}
 
           {/* Mythic Relics Inventory */}
           <div className="tazhib-card" style={{ padding: 16, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>

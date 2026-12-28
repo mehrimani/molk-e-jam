@@ -182,6 +182,17 @@ public sealed class PlayerOwnedCosmeticEntity
     public string Source { get; set; } = "royal_chest";
 }
 
+public sealed class CampaignProgressEntity
+{
+    public int Id { get; set; }
+    public string UserId { get; set; } = string.Empty;
+    public int Chapter { get; set; }
+    public bool Completed { get; set; }
+    public bool RewardClaimed { get; set; }
+    public int Attempts { get; set; }
+    public DateTime? FirstCompletedAtUtc { get; set; }
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+}
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<RoomSnapshotEntity> Rooms => Set<RoomSnapshotEntity>();
@@ -198,6 +209,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<FreeChestStateEntity> FreeChestStates => Set<FreeChestStateEntity>();
     public DbSet<PlayerChestEntity> PlayerChests => Set<PlayerChestEntity>();
     public DbSet<PlayerOwnedCosmeticEntity> PlayerOwnedCosmetics => Set<PlayerOwnedCosmeticEntity>();
+    public DbSet<CampaignProgressEntity> CampaignProgress => Set<CampaignProgressEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -291,6 +303,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         {
             e.HasKey(c => c.Id);
             e.HasIndex(c => new { c.UserId, c.CosmeticId }).IsUnique();
+        });
+
+        modelBuilder.Entity<CampaignProgressEntity>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.HasIndex(c => new { c.UserId, c.Chapter }).IsUnique();
         });
     }
 }

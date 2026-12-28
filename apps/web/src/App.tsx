@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { HubConnection } from '@microsoft/signalr';
 import type {
   AchievementsResponse,
+  CampaignOverview,
   ChestOverviewDto,
   DailyQuestsResponse,
   GameState,
@@ -24,7 +25,7 @@ import { StarterHeroOnboardingModal } from './components/StarterHeroOnboardingMo
 import { AccountUpgradeModal } from './components/AccountUpgradeModal';
 import { AchievementsModal } from './components/AchievementsModal';
 import { BellSvg, BrandShamsehSvg, NavCrestSvg } from './components/TazhibSvgs';
-import { ensureGuestSession, fetchHeroes } from './services/authClient';
+import { ensureGuestSession, fetchHeroes, fetchProfile } from './services/authClient';
 import { fetchWallet } from './services/walletClient';
 import {
   claimAchievement,
@@ -42,6 +43,8 @@ import {
   joinRankedSoloQueue,
   leaveRankedSoloQueue
 } from './services/presenceHubClient';
+import { fetchCampaignOverview, normalizeServerGameState, startCampaignChapter } from './services/campaignClient';
+import { bindMatchLifecycleEvents, createAuthenticatedGameHubConnection } from './services/gameHubClient';
 
 type ViewMode = 'dashboard' | 'board';
 
@@ -100,6 +103,11 @@ export const App: React.FC = () => {
   const [queueError, setQueueError] = useState<string | null>(null);
   const [matchedRoomCode, setMatchedRoomCode] = useState<string | null>(null);
   const presenceHubRef = useRef<HubConnection | null>(null);
+  const [campaign, setCampaign] = useState<CampaignOverview | null>(null);
+  const [campaignLaunching, setCampaignLaunching] = useState(false);
+  const [campaignError, setCampaignError] = useState<string | null>(null);
+  const [onlineRoomCode, setOnlineRoomCode] = useState<string | null>(null);
+  const hubRef = useRef<HubConnection | null>(null);
   const [heroCatalog, setHeroCatalog] = useState<HeroCatalogEntry[]>([]);
   const [showAccountUpgrade, setShowAccountUpgrade] = useState(false);
 
@@ -167,6 +175,13 @@ export const App: React.FC = () => {
         .catch(() => {
           // Offline fallback
         });
+      fetchCampaignOverview()
+        .then((loadedCampaign) => {
+          if (active) setCampaign(loadedCampaign);
+        })
+        .catch(() => {
+          // Offline fallback shows static Haft-Khan track
+        });
     });
     fetchLeaderboard(10)
       .then((lb) => {
@@ -222,7 +237,17 @@ export const App: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    return () => {
+      hubRef.current?.stop().catch(() => {});
+    };
+  }, []);
+
   const sendIntent = (intent: PlayerIntent) => {
+    if (onlineRoomCode && hubRef.current) {
+      hubRef.current.invoke('SendIntent', onlineRoomCode, intent).catch(() => {});
+      return;
+    }
     if (dispatchIntent(state, intent)) {
       setSelectedTileId(currentPlayer(state).position);
       setTick((t) => t + 1);
@@ -230,6 +255,9 @@ export const App: React.FC = () => {
   };
 
   const handleNewMatch = () => {
+    hubRef.current?.stop().catch(() => {});
+    hubRef.current = null;
+    setOnlineRoomCode(null);
     setState(makeDefaultMatch());
     setSelectedTileId(39);
     setView('board');
@@ -286,9 +314,46 @@ export const App: React.FC = () => {
     );
   };
 
-  // Offline AI loop on board view
+  const handleStartCampaignChapter = async (chapter: number) => {
+    setCampaignLaunching(true);
+    setCampaignError(null);
+    try {
+      const preferredToken = profile?.starterHeroIds?.[0] ?? 'rakhsh';
+      const started = await startCampaignChapter(chapter, preferredToken);
+
+      hubRef.current?.stop().catch(() => {});
+      const conn = createAuthenticatedGameHubConnection();
+      conn.on('StateUpdated', (rawState: unknown) => {
+        const normalized = normalizeServerGameState(rawState);
+        setState(normalized);
+        setSelectedTileId(currentPlayer(normalized).position);
+      });
+      bindMatchLifecycleEvents(conn, {
+        onMatchSummaryReady: () => {
+          fetchCampaignOverview().then(setCampaign).catch(() => {});
+          fetchWallet().then(setWallet).catch(() => {});
+          fetchProfile().then(setProfile).catch(() => {});
+        }
+      });
+
+      await conn.start();
+      await conn.invoke('JoinRoom', started.roomCode, profile?.displayName ?? 'پهلوان', preferredToken);
+
+      hubRef.current = conn;
+      setOnlineRoomCode(started.roomCode);
+      setState(started.state);
+      setSelectedTileId(currentPlayer(started.state).position);
+      setView('board');
+    } catch (err) {
+      setCampaignError(err instanceof Error ? err.message : 'خطا در شروع کارزارِ هفت‌خوان');
+    } finally {
+      setCampaignLaunching(false);
+    }
+  };
+
+  // Offline AI loop on board view (disabled when in server-authoritative online/campaign room)
   useEffect(() => {
-    if (!assetsReady || view !== 'board' || state.phase === 'game_over') return;
+    if (onlineRoomCode || !assetsReady || view !== 'board' || state.phase === 'game_over') return;
     const active = currentPlayer(state);
     const auctionAi =
       state.phase === 'auction' &&
@@ -469,7 +534,11 @@ export const App: React.FC = () => {
             queueError={queueError}
             matchedRoomCode={matchedRoomCode}
             onToggleRankedQueue={handleToggleRankedQueue}
+            campaign={campaign}
+            campaignLaunching={campaignLaunching}
+            campaignError={campaignError}
             onEnterBoard={() => setView('board')}
+            onStartCampaignChapter={handleStartCampaignChapter}
             onSelectHeroKey={setNavAvatarKey}
           />
         ) : (

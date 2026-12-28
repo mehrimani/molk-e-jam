@@ -29,6 +29,8 @@ builder.Services.AddScoped<IQuestsAndAchievementsService, QuestsAndAchievementsS
 builder.Services.AddSingleton<IMatchSettlementHook, QuestsAndAchievementsSettlementHook>();
 builder.Services.AddScoped<IChestService, ChestService>();
 builder.Services.AddSingleton<IMatchSettlementHook, ChestSettlementHook>();
+builder.Services.AddScoped<CampaignService>();
+builder.Services.AddSingleton<IMatchSettlementHook, CampaignSettlementHook>();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<RoomManager>();
 builder.Services.AddSingleton<ILeaderboardStore, InMemoryLeaderboardStore>();
@@ -245,6 +247,28 @@ app.MapPut("/api/achievements/pin", async (PinAchievementsRequest req, ClaimsPri
     if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
     var result = await qa.PinAchievementsAsync(userId, req.AchievementIds, ct);
     return MapMetaActionResult(result);
+}).RequireAuthorization();
+
+app.MapGet("/api/campaign", async (ClaimsPrincipal user, CampaignService campaign, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var overview = await campaign.GetOverviewAsync(userId, ct);
+    return Results.Ok(overview);
+}).RequireAuthorization();
+
+app.MapPost("/api/campaign/{chapter:int}/start", async (int chapter, StartCampaignRequest? req, ClaimsPrincipal user, CampaignService campaign, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var result = await campaign.StartChapterAsync(userId, chapter, req?.TokenId, ct);
+    return result.Error switch
+    {
+        CampaignStartError.None => Results.Ok(result.Response),
+        CampaignStartError.ChapterLocked => Results.Json(new { error = result.ErrorMessage, code = "chapter_locked" }, statusCode: StatusCodes.Status403Forbidden),
+        CampaignStartError.UserNotFound => Results.NotFound(new { error = result.ErrorMessage, code = "user_not_found" }),
+        _ => Results.BadRequest(new { error = result.ErrorMessage, code = "invalid_chapter" })
+    };
 }).RequireAuthorization();
 
 if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
