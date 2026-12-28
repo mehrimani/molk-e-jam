@@ -27,6 +27,8 @@ builder.Services.AddSingleton<WalletConcurrencyGate>();
 builder.Services.AddScoped<IWalletLedgerService, WalletLedgerService>();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<RoomManager>();
+builder.Services.AddSingleton<IMatchSettlementService, MatchSettlementService>();
+builder.Services.AddSingleton<TurnTimerService>();
 builder.Services.AddHostedService<DisconnectBotMonitor>();
 
 builder.Services
