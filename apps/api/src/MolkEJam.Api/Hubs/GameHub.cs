@@ -10,7 +10,8 @@ namespace MolkEJam.Api.Hubs;
 public sealed class GameHub(
     RoomManager rooms,
     TurnTimerService turnTimers,
-    IMatchSettlementService settlementService) : Hub
+    IMatchSettlementService settlementService,
+    RankedLeagueService rankedLeague) : Hub
 {
     private string GetAuthenticatedUserId()
     {
@@ -215,6 +216,54 @@ public sealed class GameHub(
                 {
                     await turnTimers.ScheduleAndBroadcastAsync(room);
                 }
+            }
+        }
+        finally
+        {
+            room.Gate.Release();
+        }
+    }
+
+    public async Task LeaveRoom(string roomCode)
+    {
+        var userId = GetAuthenticatedUserId();
+        var room = rooms.GetRoom(roomCode) ?? throw new HubException("اتاق پیدا نشد.");
+        await room.Gate.WaitAsync();
+        try
+        {
+            var member = room.Members.FirstOrDefault(m => string.Equals(m.UserId, userId, StringComparison.Ordinal))
+                ?? throw new HubException("شما عضو این اتاق نیستید.");
+
+            member.ConnectionId = null;
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, room.RoomCode);
+
+            if (room.IsRanked && room.Started && room.State is not null && room.State.Phase != "game_over")
+            {
+                member.Abandoned = true;
+                member.BotTakeoverActive = true;
+                var sp = room.State.Players.FirstOrDefault(p => p.Id == member.PlayerId);
+                if (sp is not null)
+                {
+                    sp.Connected = false;
+                    sp.IsAI = true;
+                    sp.BotTakeover = true;
+                }
+
+                if (room.State.Cycle < 4 && !member.LeaverPenaltyApplied)
+                {
+                    member.LeaverPenaltyApplied = true;
+                    await rankedLeague.ApplyLeaverPenaltyAsync(userId, Context.ConnectionAborted);
+                }
+
+                await rooms.PersistRoomAsync(room);
+                await Clients.Group(room.RoomCode).SendAsync("BotTakeoverActivated", new
+                {
+                    roomCode = room.RoomCode,
+                    playerId = member.PlayerId,
+                    name = member.Name,
+                    reason = "abandoned"
+                });
+                await Clients.Group(room.RoomCode).SendAsync("StateUpdated", room.State);
             }
         }
         finally

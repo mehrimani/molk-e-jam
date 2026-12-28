@@ -1,5 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import type { ChestOverviewDto, GameState, OpenChestResponseDto, WalletSnapshot } from '@molk/contracts';
+import type {
+  ChestOverviewDto,
+  GameState,
+  LeaderboardEntryDto,
+  LeagueStatusDto,
+  OpenChestResponseDto,
+  RankedQueueStatusDto,
+  WalletSnapshot
+} from '@molk/contracts';
 import { TOKENS } from '@molk/game-data';
 import { toFa, type ThemePalette } from '@molk/theme';
 import {
@@ -30,6 +38,14 @@ interface DashboardViewProps {
   chests?: ChestOverviewDto | null;
   onChestsUpdated?: (overview: ChestOverviewDto) => void;
   onWalletUpdated?: (wallet: WalletSnapshot) => void;
+  league?: LeagueStatusDto | null;
+  leaderboard?: LeaderboardEntryDto[];
+  currentUserId?: string | null;
+  queueStatus?: RankedQueueStatusDto | null;
+  queueBusy?: boolean;
+  queueError?: string | null;
+  matchedRoomCode?: string | null;
+  onToggleRankedQueue?: () => void;
   onEnterBoard: () => void;
   onSelectHeroKey?: (key: string) => void;
 }
@@ -84,6 +100,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   chests,
   onChestsUpdated,
   onWalletUpdated,
+  league,
+  leaderboard = [],
+  currentUserId,
+  queueStatus,
+  queueBusy = false,
+  queueError,
+  matchedRoomCode,
+  onToggleRankedQueue,
   onEnterBoard,
   onSelectHeroKey
 }) => {
@@ -538,10 +562,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div style={{ flex: 1, minWidth: 0 }}>
               <div className="flex-between" style={{ flexWrap: 'wrap', gap: 6 }}>
                 <div>
-                  <div style={{ fontSize: 10, color: '#94a3b8' }}>لیگِ شاهنشاهی</div>
-                  <div className="gold-text" style={{ fontSize: 18, fontWeight: 900 }}>مرزبانِ کیانی دوم</div>
+                  <div style={{ fontSize: 10, color: '#94a3b8' }}>
+                    لیگِ شاهنشاهی • {toFa(league?.mmr ?? 1000)} امتیاز
+                    {league?.rank ? ` • رتبه ${toFa(league.rank)}` : ''}
+                  </div>
+                  <div className="gold-text" data-testid="league-tier-name" style={{ fontSize: 18, fontWeight: 900 }}>
+                    {league?.tierNameFa ?? 'مرزبانِ کیانی سوم'}
+                  </div>
                 </div>
                 <span
+                  data-testid="league-next-tier"
                   style={{
                     fontSize: 11,
                     color: '#fde68a',
@@ -551,16 +581,81 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     borderRadius: 999
                   }}
                 >
-                  ۱۶۰ امتیاز تا کیانی یکم
+                  {league
+                    ? league.nextTierNameFa
+                      ? `${toFa(league.pointsToNextTier)} امتیاز تا ${league.nextTierNameFa}`
+                      : 'اوجِ لیگِ شاهنشاهی'
+                    : '۱۰۰ امتیاز تا مرزبانِ کیانی دوم'}
                 </span>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, marginTop: 10 }}>
-                <div style={{ height: 6, borderRadius: 999, background: 'var(--accent-glow)', boxShadow: '0 0 8px var(--accent-glow)' }} />
-                <div style={{ height: 6, borderRadius: 999, background: 'var(--accent-glow)', boxShadow: '0 0 8px var(--accent-glow)' }} />
-                <div style={{ height: 6, borderRadius: 999, background: 'rgba(255,255,255,0.15)', overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: '66%', background: '#fcd34d' }} />
+                {[1, 2, 3, 4].map((seg) => {
+                  const div = league?.division ?? 2;
+                  const pct = league?.progressPercent ?? 0;
+                  if (seg < div) {
+                    return (
+                      <div
+                        key={seg}
+                        style={{
+                          height: 6,
+                          borderRadius: 999,
+                          background: 'var(--accent-glow)',
+                          boxShadow: '0 0 8px var(--accent-glow)'
+                        }}
+                      />
+                    );
+                  }
+                  if (seg === div) {
+                    return (
+                      <div
+                        key={seg}
+                        style={{ height: 6, borderRadius: 999, background: 'rgba(255,255,255,0.15)', overflow: 'hidden' }}
+                      >
+                        <div style={{ height: '100%', width: `${Math.max(8, pct)}%`, background: '#fcd34d' }} />
+                      </div>
+                    );
+                  }
+                  return (
+                    <div
+                      key={seg}
+                      style={{ height: 6, borderRadius: 999, background: 'rgba(255,255,255,0.1)' }}
+                    />
+                  );
+                })}
+              </div>
+              <div className="flex-between" style={{ marginTop: 10, gap: 8, flexWrap: 'wrap' }}>
+                <div style={{ fontSize: 10, color: queueError ? '#fca5a5' : '#94a3b8' }}>
+                  {queueError
+                    ? queueError
+                    : league && league.queueBanRemainingSeconds > 0
+                    ? `محرومیت صف ترک بازی: ${toFa(Math.ceil(league.queueBanRemainingSeconds / 60))} دقیقه`
+                    : matchedRoomCode
+                    ? `دست ۴ نفرهٔ لیگ آماده شد (اتاق ${matchedRoomCode})`
+                    : queueStatus?.inQueue
+                    ? `در صف انفرادی لیگ (${toFa(queueStatus.queueSize)} پهلوان • بازه ±${toFa(queueStatus.currentMmrRange)})`
+                    : 'ورود انفرادی ۴ نفره • پیشرفته • بدون بات'}
                 </div>
-                <div style={{ height: 6, borderRadius: 999, background: 'rgba(255,255,255,0.1)' }} />
+                {onToggleRankedQueue && (
+                  <button
+                    type="button"
+                    data-testid="ranked-solo-queue-btn"
+                    disabled={queueBusy || Boolean(league && league.queueBanRemainingSeconds > 0)}
+                    onClick={onToggleRankedQueue}
+                    className={queueStatus?.inQueue ? 'btn-crimson' : 'cta-luminous'}
+                    style={{
+                      padding: '6px 14px',
+                      borderRadius: 999,
+                      fontSize: 11,
+                      opacity: queueBusy || (league && league.queueBanRemainingSeconds > 0) ? 0.55 : 1
+                    }}
+                  >
+                    {queueBusy
+                      ? 'در حال اتصال...'
+                      : queueStatus?.inQueue
+                      ? 'لغو صف لیگ'
+                      : 'صف لیگِ شاهنشاهی'}
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -959,57 +1054,109 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <span className="gold-text" style={{ fontSize: 12, fontWeight: 900 }}>ردهٔ پهلوانان</span>
               <span style={{ fontSize: 10, color: 'var(--accent-glow)' }}>زنده</span>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 12 }}>
-              {[...state.players]
-                .sort((a, b) => b.money - a.money)
-                .map((p, idx) => {
-                  const isMe = !p.isAI;
-                  const tok = TOKENS.find((t) => t.id === p.tokenId);
-                  return (
-                    <div
-                      key={p.id}
-                      className="flex-between"
-                      style={{
-                        padding: '8px 10px',
-                        borderRadius: 12,
-                        background: isMe ? 'var(--accent-glow-faint)' : 'rgba(255,255,255,0.03)',
-                        border: isMe ? '1px solid var(--accent-glow-soft)' : '1px solid rgba(255,255,255,0.06)',
-                        boxShadow: isMe ? '0 0 16px -4px var(--accent-glow-soft)' : 'none'
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span
-                          style={{
-                            width: 20,
-                            height: 20,
-                            borderRadius: '50%',
-                            background: isMe
-                              ? 'var(--accent-glow)'
-                              : idx === 0
-                              ? '#fbbf24'
-                              : idx === 1
-                              ? '#cbd5e1'
-                              : '#b45309',
-                            color: idx === 2 && !isMe ? '#fef3c7' : '#020617',
-                            fontWeight: 900,
-                            fontSize: 10,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center'
-                          }}
-                        >
-                          {toFa(idx + 1)}
-                        </span>
-                        <span style={{ fontWeight: isMe ? 800 : 700, color: isMe ? '#fff' : '#e2e8f0' }}>
-                          {tok?.symbol} {p.name.replace(' (هوش مصنوعی)', '')}
+            <div data-testid="pahlavan-leaderboard" style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 12 }}>
+              {leaderboard.length > 0
+                ? leaderboard.slice(0, 5).map((entry, idx) => {
+                    const isMe = Boolean(currentUserId && entry.userId === currentUserId);
+                    return (
+                      <div
+                        key={entry.userId}
+                        className="flex-between"
+                        style={{
+                          padding: '8px 10px',
+                          borderRadius: 12,
+                          background: isMe ? 'var(--accent-glow-faint)' : 'rgba(255,255,255,0.03)',
+                          border: isMe ? '1px solid var(--accent-glow-soft)' : '1px solid rgba(255,255,255,0.06)',
+                          boxShadow: isMe ? '0 0 16px -4px var(--accent-glow-soft)' : 'none'
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                          <span
+                            style={{
+                              width: 20,
+                              height: 20,
+                              flexShrink: 0,
+                              borderRadius: '50%',
+                              background: isMe
+                                ? 'var(--accent-glow)'
+                                : idx === 0
+                                ? '#fbbf24'
+                                : idx === 1
+                                ? '#cbd5e1'
+                                : '#b45309',
+                              color: idx >= 2 && !isMe ? '#fef3c7' : '#020617',
+                              fontWeight: 900,
+                              fontSize: 10,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center'
+                            }}
+                          >
+                            {toFa(entry.rank)}
+                          </span>
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontWeight: isMe ? 800 : 700, color: isMe ? '#fff' : '#e2e8f0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {entry.displayName}
+                            </div>
+                            <div style={{ fontSize: 9, color: '#94a3b8' }}>{entry.tierNameFa}</div>
+                          </div>
+                        </div>
+                        <span style={{ fontWeight: 800, color: isMe ? 'var(--accent-glow)' : '#fcd34d', flexShrink: 0 }}>
+                          {toFa(entry.mmr)}
                         </span>
                       </div>
-                      <span style={{ fontWeight: 800, color: isMe ? 'var(--accent-glow)' : '#fcd34d' }}>
-                        {toFa(p.money)}
-                      </span>
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                : [...state.players]
+                    .sort((a, b) => b.money - a.money)
+                    .map((p, idx) => {
+                      const isMe = !p.isAI;
+                      const tok = TOKENS.find((t) => t.id === p.tokenId);
+                      return (
+                        <div
+                          key={p.id}
+                          className="flex-between"
+                          style={{
+                            padding: '8px 10px',
+                            borderRadius: 12,
+                            background: isMe ? 'var(--accent-glow-faint)' : 'rgba(255,255,255,0.03)',
+                            border: isMe ? '1px solid var(--accent-glow-soft)' : '1px solid rgba(255,255,255,0.06)',
+                            boxShadow: isMe ? '0 0 16px -4px var(--accent-glow-soft)' : 'none'
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <span
+                              style={{
+                                width: 20,
+                                height: 20,
+                                borderRadius: '50%',
+                                background: isMe
+                                  ? 'var(--accent-glow)'
+                                  : idx === 0
+                                  ? '#fbbf24'
+                                  : idx === 1
+                                  ? '#cbd5e1'
+                                  : '#b45309',
+                                color: idx === 2 && !isMe ? '#fef3c7' : '#020617',
+                                fontWeight: 900,
+                                fontSize: 10,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center'
+                              }}
+                            >
+                              {toFa(idx + 1)}
+                            </span>
+                            <span style={{ fontWeight: isMe ? 800 : 700, color: isMe ? '#fff' : '#e2e8f0' }}>
+                              {tok?.symbol} {p.name.replace(' (هوش مصنوعی)', '')}
+                            </span>
+                          </div>
+                          <span style={{ fontWeight: 800, color: isMe ? 'var(--accent-glow)' : '#fcd34d' }}>
+                            {toFa(p.money)}
+                          </span>
+                        </div>
+                      );
+                    })}
             </div>
           </div>
         </div>
