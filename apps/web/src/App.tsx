@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type {
   AchievementsResponse,
+  ChestOverviewDto,
   DailyQuestsResponse,
   GameState,
   HeroCatalogEntry,
@@ -29,6 +30,7 @@ import {
   pinAchievements,
   rerollDailyQuest
 } from './services/questsAchievementsClient';
+import { fetchChests } from './services/chestClient';
 
 type ViewMode = 'dashboard' | 'board';
 
@@ -79,6 +81,7 @@ export const App: React.FC = () => {
   const [dailyQuests, setDailyQuests] = useState<DailyQuestsResponse | null>(null);
   const [achievements, setAchievements] = useState<AchievementsResponse | null>(null);
   const [showAchievements, setShowAchievements] = useState(false);
+  const [chests, setChests] = useState<ChestOverviewDto | null>(null);
   const [heroCatalog, setHeroCatalog] = useState<HeroCatalogEntry[]>([]);
   const [showAccountUpgrade, setShowAccountUpgrade] = useState(false);
 
@@ -132,6 +135,13 @@ export const App: React.FC = () => {
           if (active) setAchievements(loadedAchievements);
         })
         .catch(() => {});
+      fetchChests()
+        .then((loadedChests) => {
+          if (active) setChests(loadedChests);
+        })
+        .catch(() => {
+          // Offline fallback keeps placeholder timer
+        });
     });
     fetchHeroes()
       .then((heroes) => {
@@ -381,6 +391,9 @@ export const App: React.FC = () => {
             onClaimQuest={handleClaimQuest}
             onRerollQuest={handleRerollQuest}
             onOpenAchievements={() => setShowAchievements(true)}
+            chests={chests}
+            onChestsUpdated={setChests}
+            onWalletUpdated={setWallet}
             onEnterBoard={() => setView('board')}
             onSelectHeroKey={setNavAvatarKey}
           />

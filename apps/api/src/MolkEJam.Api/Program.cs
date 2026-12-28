@@ -27,6 +27,8 @@ builder.Services.AddSingleton<WalletConcurrencyGate>();
 builder.Services.AddScoped<IWalletLedgerService, WalletLedgerService>();
 builder.Services.AddScoped<IQuestsAndAchievementsService, QuestsAndAchievementsService>();
 builder.Services.AddSingleton<IMatchSettlementHook, QuestsAndAchievementsSettlementHook>();
+builder.Services.AddScoped<IChestService, ChestService>();
+builder.Services.AddSingleton<IMatchSettlementHook, ChestSettlementHook>();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<RoomManager>();
 builder.Services.AddSingleton<IMatchSettlementService, MatchSettlementService>();
@@ -258,6 +260,46 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
     }).RequireAuthorization();
 }
 
+app.MapGet("/api/chests", async (ClaimsPrincipal user, IChestService chests, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var overview = await chests.GetOverviewAsync(userId, ct);
+    return Results.Ok(overview);
+}).RequireAuthorization();
+
+app.MapPost("/api/chests/free/open", async (ClaimsPrincipal user, IChestService chests, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var result = await chests.OpenFreeChestAsync(userId, ct);
+    return MapChestActionResult(result);
+}).RequireAuthorization();
+
+app.MapPost("/api/chests/{id}/start", async (string id, ClaimsPrincipal user, IChestService chests, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var result = await chests.StartVictoryChestAsync(userId, id, ct);
+    return MapChestActionResult(result);
+}).RequireAuthorization();
+
+app.MapPost("/api/chests/{id}/open", async (string id, ClaimsPrincipal user, IChestService chests, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var result = await chests.OpenVictoryChestAsync(userId, id, ct);
+    return MapChestActionResult(result);
+}).RequireAuthorization();
+
+app.MapPost("/api/chests/{id}/speedup", async (string id, ClaimsPrincipal user, IChestService chests, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var result = await chests.SpeedupVictoryChestAsync(userId, id, ct);
+    return MapChestActionResult(result);
+}).RequireAuthorization();
+
 app.MapDefaultEndpoints();
 app.MapHub<GameHub>("/hubs/game");
 
@@ -286,6 +328,21 @@ static IResult MapMetaActionResult<T>(MetaActionResult<T> result) =>
         MetaActionError.NotFound => Results.NotFound(new { error = result.ErrorMessage, code = result.Code }),
         MetaActionError.Conflict => Results.Conflict(new { error = result.ErrorMessage, code = result.Code }),
         _ => Results.BadRequest(new { error = result.ErrorMessage, code = result.Code })
+    };
+
+static IResult MapChestActionResult<T>(ChestActionResult<T> result) =>
+    result.Error switch
+    {
+        ChestActionError.None => Results.Ok(result.Data),
+        ChestActionError.NotFound => Results.NotFound(new { error = result.ErrorMessage, code = result.ErrorCode }),
+        ChestActionError.InsufficientGems => Results.UnprocessableEntity(new { error = result.ErrorMessage, code = result.ErrorCode }),
+        ChestActionError.NotReady or
+        ChestActionError.AlreadyOpened or
+        ChestActionError.NotStarted or
+        ChestActionError.AlreadyStarted or
+        ChestActionError.AnotherChestUnlocking or
+        ChestActionError.AlreadyReady => Results.Conflict(new { error = result.ErrorMessage, code = result.ErrorCode }),
+        _ => Results.BadRequest(new { error = result.ErrorMessage, code = result.ErrorCode })
     };
 
 public partial class Program;
