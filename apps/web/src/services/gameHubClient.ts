@@ -1,5 +1,12 @@
 import { HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
-import type { BotTakeoverEvent, MatchSummaryDto, TurnTimerEvent } from '@molk/contracts';
+import type {
+  BotTakeoverEvent,
+  MatchSummaryDto,
+  RajazBroadcastEvent,
+  RajazKind,
+  SpectatorJoinResponseDto,
+  TurnTimerEvent
+} from '@molk/contracts';
 import { getValidAccessToken } from './authClient';
 
 export function createAuthenticatedGameHubConnection(hubUrl = '/hubs/game'): HubConnection {
@@ -16,6 +23,7 @@ export interface MatchHubEventHandlers {
   onTurnTimerStarted?: (evt: TurnTimerEvent) => void;
   onBotTakeoverActivated?: (evt: BotTakeoverEvent) => void;
   onMatchSummaryReady?: (summary: MatchSummaryDto) => void;
+  onRajazBroadcast?: (evt: RajazBroadcastEvent) => void;
 }
 
 export function bindMatchLifecycleEvents(connection: HubConnection, handlers: MatchHubEventHandlers): () => void {
@@ -28,6 +36,9 @@ export function bindMatchLifecycleEvents(connection: HubConnection, handlers: Ma
   if (handlers.onMatchSummaryReady) {
     connection.on('MatchSummaryReady', handlers.onMatchSummaryReady);
   }
+  if (handlers.onRajazBroadcast) {
+    connection.on('RajazBroadcast', handlers.onRajazBroadcast);
+  }
 
   return () => {
     if (handlers.onTurnTimerStarted) {
@@ -39,9 +50,29 @@ export function bindMatchLifecycleEvents(connection: HubConnection, handlers: Ma
     if (handlers.onMatchSummaryReady) {
       connection.off('MatchSummaryReady', handlers.onMatchSummaryReady);
     }
+    if (handlers.onRajazBroadcast) {
+      connection.off('RajazBroadcast', handlers.onRajazBroadcast);
+    }
   };
 }
 
 export function reclaimMatchControl(connection: HubConnection, roomCode: string): Promise<void> {
   return connection.invoke('ReclaimControl', roomCode);
+}
+
+export function sendRajaz(
+  connection: HubConnection,
+  roomCode: string,
+  kind: RajazKind,
+  itemId: string
+): Promise<RajazBroadcastEvent> {
+  return connection.invoke<RajazBroadcastEvent>('SendRajaz', roomCode, kind, itemId);
+}
+
+export function joinRoomAsSpectator(connection: HubConnection, roomCode: string): Promise<SpectatorJoinResponseDto> {
+  return connection.invoke<SpectatorJoinResponseDto>('JoinAsSpectator', roomCode);
+}
+
+export function leaveRoomSpectator(connection: HubConnection, roomCode: string): Promise<void> {
+  return connection.invoke('LeaveSpectator', roomCode);
 }

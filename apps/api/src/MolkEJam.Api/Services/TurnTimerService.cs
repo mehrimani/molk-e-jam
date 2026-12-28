@@ -79,6 +79,7 @@ public sealed class TurnTimerService(
     RoomManager roomManager,
     IHubContext<GameHub> hubContext,
     IMatchSettlementService settlementService,
+    SpectatorBroadcastService spectatorBroadcast,
     TimeProvider timeProvider)
 {
     /// <summary>
@@ -189,6 +190,7 @@ public sealed class TurnTimerService(
             {
                 await roomManager.PersistRoomAsync(room);
                 await hubContext.Clients.Group(room.RoomCode).SendAsync("StateUpdated", room.State);
+                spectatorBroadcast.ScheduleSpectatorState(room, room.State);
             }
 
             if (room.State.Phase == "game_over")

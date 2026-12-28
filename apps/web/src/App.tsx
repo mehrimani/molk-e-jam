@@ -6,19 +6,25 @@ import type {
   CampaignOverview,
   ChestOverviewDto,
   DailyQuestsResponse,
+  FriendDto,
+  FriendsOverviewResponseDto,
   GameState,
   HeroCatalogEntry,
   LeaderboardEntryDto,
   LeagueStatusDto,
   MarketOverviewDto,
+  NotificationDto,
   PlayerIntent,
   PlayerProfile,
+  RajazBroadcastEvent,
+  RajazCatalogResponse,
+  RajazKind,
   RankedQueueStatusDto,
   TreasuryOverviewDto,
   UpdateLoadoutRequest,
   WalletSnapshot
 } from '@molk/contracts';
-import { TILES } from '@molk/game-data';
+import { RAJAZ_EMOJIS, RAJAZ_VERSES, TILES } from '@molk/game-data';
 import { canBuildOnTile, createGame, currentPlayer, dispatchIntent, stepAI } from '@molk/engine';
 import { syncRemoteAssetPack, type AssetPackProgress } from '@molk/assets';
 import { getTheme, toFa, type ThemeId } from '@molk/theme';
@@ -30,6 +36,9 @@ import { AccountUpgradeModal } from './components/AccountUpgradeModal';
 import { AchievementsModal } from './components/AchievementsModal';
 import { TreasuryModal } from './components/TreasuryModal';
 import { ChaharsooModal } from './components/ChaharsooModal';
+import { RajazBrowserModal } from './components/RajazBrowserModal';
+import type { ActiveRajazToast } from './components/RajazMatchPanel';
+import { FriendsDrawer } from './components/FriendsDrawer';
 import { BellSvg, BrandShamsehSvg, NavCrestSvg } from './components/TazhibSvgs';
 import { ensureGuestSession, fetchHeroes, fetchProfile } from './services/authClient';
 import { fetchMarket } from './services/marketClient';
@@ -48,12 +57,28 @@ import { fetchLeaderboard, fetchMyLeague } from './services/leagueClient';
 import {
   bindPresenceQueueEvents,
   createAuthenticatedPresenceHubConnection,
+  ensurePresenceConnected,
   joinRankedSoloQueue,
-  leaveRankedSoloQueue
+  leaveRankedSoloQueue,
+  sendMatchInvite
 } from './services/presenceHubClient';
 import { fetchCampaignOverview, normalizeServerGameState, startCampaignChapter } from './services/campaignClient';
 import { claimLiveEventMilestone, fetchActiveLiveEvent, playLiveEvent } from './services/liveEventClient';
-import { bindMatchLifecycleEvents, createAuthenticatedGameHubConnection } from './services/gameHubClient';
+import {
+  bindMatchLifecycleEvents,
+  createAuthenticatedGameHubConnection,
+  joinRoomAsSpectator,
+  leaveRoomSpectator,
+  sendRajaz as sendRajazOverHub
+} from './services/gameHubClient';
+import { fetchRajazCatalog, updatePinnedRajaz } from './services/rajazClient';
+import {
+  acceptFriendRequest,
+  fetchFriends,
+  fetchNotifications,
+  markAllNotificationsRead,
+  requestFriendByTag
+} from './services/socialClient';
 
 type ViewMode = 'dashboard' | 'board';
 
@@ -123,9 +148,22 @@ export const App: React.FC = () => {
   const [liveEventLaunching, setLiveEventLaunching] = useState(false);
   const [liveEventError, setLiveEventError] = useState<string | null>(null);
   const [onlineRoomCode, setOnlineRoomCode] = useState<string | null>(null);
+  const [isSpectator, setIsSpectator] = useState(false);
+  const [spectatorRoomCode, setSpectatorRoomCode] = useState<string | null>(null);
+  const [notifications, setNotifications] = useState<NotificationDto[]>([]);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [friendsOverview, setFriendsOverview] = useState<FriendsOverviewResponseDto | null>(null);
+  const [showFriendsDrawer, setShowFriendsDrawer] = useState(false);
   const hubRef = useRef<HubConnection | null>(null);
   const [heroCatalog, setHeroCatalog] = useState<HeroCatalogEntry[]>([]);
   const [showAccountUpgrade, setShowAccountUpgrade] = useState(false);
+  const [rajazCatalog, setRajazCatalog] = useState<RajazCatalogResponse | null>(null);
+  const [showRajazBrowser, setShowRajazBrowser] = useState(false);
+  const [rajazToasts, setRajazToasts] = useState<ActiveRajazToast[]>([]);
+  const [rajazCooldownUntilMs, setRajazCooldownUntilMs] = useState<number>(0);
+  const [rajazCooldownRemainingMs, setRajazCooldownRemainingMs] = useState<number>(0);
+  const [rajazError, setRajazError] = useState<string | null>(null);
 
   const theme = getTheme(themeId);
 
@@ -238,6 +276,13 @@ export const App: React.FC = () => {
         .catch(() => {
           // Offline fallback shows static Haft-Khan track
         });
+      fetchRajazCatalog()
+        .then((loadedRajaz) => {
+          if (active) setRajazCatalog(loadedRajaz);
+        })
+        .catch(() => {
+          // Offline fallback uses local RAJAZ_EMOJIS / RAJAZ_VERSES
+        });
       fetchActiveLiveEvent()
         .then((loadedEvent) => {
           if (active) setLiveEvent(loadedEvent);
@@ -245,6 +290,52 @@ export const App: React.FC = () => {
         .catch(() => {
           // Offline fallback shows theme placeholder banner
         });
+      fetchNotifications()
+        .then((res) => {
+          if (active) {
+            setNotifications(res.notifications);
+            setUnreadNotifications(res.unreadCount);
+          }
+        })
+        .catch(() => {});
+      fetchFriends()
+        .then((res) => {
+          if (active) setFriendsOverview(res);
+        })
+        .catch(() => {});
+
+      const presenceConn = createAuthenticatedPresenceHubConnection();
+      bindPresenceQueueEvents(presenceConn, {
+        onQueueStatusUpdated: (status) => setQueueStatus(status),
+        onMatchFound: (evt) => {
+          setQueueStatus(null);
+          setMatchedRoomCode(evt.roomCode);
+          setView('board');
+        },
+        onNotificationReceived: (evt) => {
+          setNotifications((prev) => [evt.notification, ...prev.filter((n) => n.id !== evt.notification.id)].slice(0, 50));
+          setUnreadNotifications(evt.unreadCount);
+          if (evt.notification.type === 'friend_request' || evt.notification.type === 'friend_accepted') {
+            fetchFriends().then(setFriendsOverview).catch(() => {});
+          }
+        },
+        onFriendPresenceChanged: (evt) => {
+          setFriendsOverview((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  friends: prev.friends.map((f) =>
+                    f.userId === evt.userId
+                      ? { ...f, presenceStatus: evt.status, activeRoomCode: evt.activeRoomCode }
+                      : f
+                  )
+                }
+              : prev
+          );
+        }
+      });
+      presenceHubRef.current = presenceConn;
+      ensurePresenceConnected(presenceConn).catch(() => {});
     });
     fetchLeaderboard(10)
       .then((lb) => {
@@ -306,7 +397,97 @@ export const App: React.FC = () => {
     };
   }, []);
 
+  useEffect(() => {
+    if (rajazCooldownUntilMs <= Date.now()) {
+      setRajazCooldownRemainingMs(0);
+      return;
+    }
+    const id = window.setInterval(() => {
+      const remaining = Math.max(0, rajazCooldownUntilMs - Date.now());
+      setRajazCooldownRemainingMs(remaining);
+      if (remaining === 0) {
+        window.clearInterval(id);
+      }
+    }, 150);
+    return () => window.clearInterval(id);
+  }, [rajazCooldownUntilMs]);
+
+  const enqueueRajazToast = (event: RajazBroadcastEvent) => {
+    const toastId = `${event.itemId}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setRajazToasts((prev) => [...prev.slice(-2), { toastId, event }]);
+    window.setTimeout(() => {
+      setRajazToasts((prev) => prev.filter((t) => t.toastId !== toastId));
+    }, 4500);
+  };
+
+  const handleSavePinnedRajaz = async (verseIds: string[]) => {
+    const res = await updatePinnedRajaz(verseIds);
+    setRajazCatalog((prev) =>
+      prev
+        ? { ...prev, pinnedVerseIds: res.pinnedVerseIds }
+        : { emojis: RAJAZ_EMOJIS, verses: RAJAZ_VERSES, pinnedVerseIds: res.pinnedVerseIds, maxPins: 3 }
+    );
+  };
+
+  const handleSendRajaz = (kind: RajazKind, itemId: string) => {
+    setRajazError(null);
+    if (rajazCooldownUntilMs > Date.now()) return;
+
+    if (onlineRoomCode && hubRef.current) {
+      setRajazCooldownUntilMs(Date.now() + 2000);
+      setRajazCooldownRemainingMs(2000);
+      sendRajazOverHub(hubRef.current, onlineRoomCode, kind, itemId).catch((err) => {
+        setRajazError(err instanceof Error ? err.message : 'ارسال رجزخوانی ناموفق بود.');
+      });
+      return;
+    }
+
+    // Local/offline preview broadcast
+    const emojis = rajazCatalog?.emojis?.length ? rajazCatalog.emojis : RAJAZ_EMOJIS;
+    const verses = rajazCatalog?.verses?.length ? rajazCatalog.verses : RAJAZ_VERSES;
+    const sender = state.players.find((p) => !p.isAI) || state.players[0];
+
+    if (kind === 'emoji') {
+      const emoji = emojis.find((e) => e.id === itemId);
+      if (!emoji) return;
+      enqueueRajazToast({
+        roomCode: 'LOCAL',
+        senderPlayerId: sender.id,
+        senderUserId: profile?.userId ?? 'local',
+        senderName: sender.name,
+        senderTokenId: sender.tokenId,
+        kind: 'emoji',
+        itemId: emoji.id,
+        displayText: emoji.nameFa,
+        symbol: emoji.symbol,
+        heroFa: null,
+        situation: emoji.situation,
+        sentAtUtc: new Date().toISOString()
+      });
+    } else {
+      const verse = verses.find((v) => v.id === itemId);
+      if (!verse) return;
+      enqueueRajazToast({
+        roomCode: 'LOCAL',
+        senderPlayerId: sender.id,
+        senderUserId: profile?.userId ?? 'local',
+        senderName: sender.name,
+        senderTokenId: sender.tokenId,
+        kind: 'verse',
+        itemId: verse.id,
+        displayText: verse.fullText,
+        symbol: null,
+        heroFa: verse.heroFa,
+        situation: verse.situation,
+        sentAtUtc: new Date().toISOString()
+      });
+    }
+    setRajazCooldownUntilMs(Date.now() + 2000);
+    setRajazCooldownRemainingMs(2000);
+  };
+
   const sendIntent = (intent: PlayerIntent) => {
+    if (isSpectator) return;
     if (onlineRoomCode && hubRef.current) {
       hubRef.current.invoke('SendIntent', onlineRoomCode, intent).catch(() => {});
       return;
@@ -315,6 +496,73 @@ export const App: React.FC = () => {
       setSelectedTileId(currentPlayer(state).position);
       setTick((t) => t + 1);
     }
+  };
+
+  const handleMarkAllNotificationsRead = async () => {
+    try {
+      await markAllNotificationsRead();
+      setUnreadNotifications(0);
+      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleRequestFriend = async (playerTag: string) => {
+    await requestFriendByTag(playerTag);
+    const refreshed = await fetchFriends();
+    setFriendsOverview(refreshed);
+  };
+
+  const handleAcceptFriend = async (friendshipId: string) => {
+    await acceptFriendRequest(friendshipId);
+    const refreshed = await fetchFriends();
+    setFriendsOverview(refreshed);
+  };
+
+  const handleInviteFriend = async (friend: FriendDto) => {
+    const roomToInvite = onlineRoomCode || matchedRoomCode;
+    if (!roomToInvite) throw new Error('اتاق فعالی برای دعوت وجود ندارد.');
+    let conn = presenceHubRef.current;
+    if (!conn) {
+      conn = createAuthenticatedPresenceHubConnection();
+      presenceHubRef.current = conn;
+    }
+    await sendMatchInvite(conn, friend.userId, roomToInvite);
+  };
+
+  const handleSpectateRoom = async (roomCode: string) => {
+    try {
+      await hubRef.current?.stop().catch(() => {});
+      const conn = createAuthenticatedGameHubConnection();
+      conn.on('StateUpdated', (rawState: unknown) => {
+        setState(normalizeServerGameState(rawState as Record<string, unknown>));
+      });
+      await conn.start();
+      const res = await joinRoomAsSpectator(conn, roomCode);
+      hubRef.current = conn;
+      setOnlineRoomCode(null);
+      setIsSpectator(true);
+      setSpectatorRoomCode(res.roomCode);
+      if (res.state) {
+        setState(normalizeServerGameState(res.state as unknown as Record<string, unknown>));
+      }
+      setShowFriendsDrawer(false);
+      setView('board');
+    } catch {
+      // ignore spectate error
+    }
+  };
+
+  const handleLeaveSpectator = () => {
+    if (spectatorRoomCode && hubRef.current) {
+      leaveRoomSpectator(hubRef.current, spectatorRoomCode).catch(() => {});
+    }
+    hubRef.current?.stop().catch(() => {});
+    hubRef.current = null;
+    setIsSpectator(false);
+    setSpectatorRoomCode(null);
+    setView('dashboard');
   };
 
   const handleNewMatch = () => {
@@ -396,6 +644,9 @@ export const App: React.FC = () => {
           fetchCampaignOverview().then(setCampaign).catch(() => {});
           fetchWallet().then(setWallet).catch(() => {});
           fetchProfile().then(setProfile).catch(() => {});
+        },
+        onRajazBroadcast: (evt) => {
+          enqueueRajazToast(evt);
         }
       });
 
@@ -433,6 +684,9 @@ export const App: React.FC = () => {
           fetchActiveLiveEvent().then(setLiveEvent).catch(() => {});
           fetchWallet().then(setWallet).catch(() => {});
           fetchProfile().then(setProfile).catch(() => {});
+        },
+        onRajazBroadcast: (evt) => {
+          enqueueRajazToast(evt);
         }
       });
 
@@ -586,6 +840,9 @@ export const App: React.FC = () => {
             <button type="button" onClick={() => setView('dashboard')} className="nav-tab">
               هفت‌خوان
             </button>
+            <button type="button" onClick={() => setShowRajazBrowser(true)} className="nav-tab">
+              رجزخوانی
+            </button>
             <button type="button" onClick={() => setShowEncyclopedia(true)} className="nav-tab">
               آموزشگاه
             </button>
@@ -614,13 +871,105 @@ export const App: React.FC = () => {
 
             <button
               type="button"
-              className="bell-btn hide-mobile"
-              onClick={() => setShowEncyclopedia(true)}
-              aria-label="راهنما"
+              className="btn-ghost-gold hide-mobile"
+              onClick={() => {
+                setShowFriendsDrawer(true);
+                fetchFriends().then(setFriendsOverview).catch(() => {});
+              }}
+              style={{ padding: '6px 12px', borderRadius: 999, fontSize: 11 }}
             >
-              <BellSvg />
-              <span className="bell-dot" />
+              دوستان {friendsOverview?.incomingRequests.length ? `(${toFa(friendsOverview.incomingRequests.length)})` : ''}
             </button>
+
+            <div style={{ position: 'relative' }} className="hide-mobile">
+              <button
+                type="button"
+                className="bell-btn"
+                onClick={() => setShowNotifications((v) => !v)}
+                aria-label="اعلان‌ها"
+              >
+                <BellSvg />
+                {unreadNotifications > 0 && (
+                  <span
+                    style={{
+                      position: 'absolute',
+                      top: -4,
+                      right: -4,
+                      minWidth: 18,
+                      height: 18,
+                      borderRadius: 999,
+                      background: '#ef4444',
+                      color: '#fff',
+                      fontSize: 10,
+                      fontWeight: 800,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: '0 4px'
+                    }}
+                  >
+                    {toFa(unreadNotifications)}
+                  </span>
+                )}
+              </button>
+
+              {showNotifications && (
+                <div
+                  className="tazhib-card"
+                  style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 10px)',
+                    left: 0,
+                    width: 320,
+                    maxHeight: 380,
+                    overflowY: 'auto',
+                    padding: 14,
+                    zIndex: 1100,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 10
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span className="gold-text" style={{ fontWeight: 800, fontSize: 13 }}>
+                      اعلان‌ها ({toFa(unreadNotifications)})
+                    </span>
+                    {unreadNotifications > 0 && (
+                      <button
+                        type="button"
+                        className="btn-ghost-gold"
+                        onClick={handleMarkAllNotificationsRead}
+                        style={{ padding: '3px 9px', borderRadius: 999, fontSize: 10 }}
+                      >
+                        خواندن همه
+                      </button>
+                    )}
+                  </div>
+                  {notifications.length === 0 ? (
+                    <div className="muted-sm" style={{ fontSize: 12, textAlign: 'center', padding: '12px 0' }}>
+                      اعلان جدیدی وجود ندارد.
+                    </div>
+                  ) : (
+                    notifications.map((n) => (
+                      <div
+                        key={n.id}
+                        style={{
+                          padding: '8px 10px',
+                          borderRadius: 10,
+                          background: n.isRead ? 'rgba(255,255,255,0.03)' : 'rgba(250,204,21,0.1)',
+                          border: `1px solid ${n.isRead ? 'rgba(255,255,255,0.08)' : 'rgba(250,204,21,0.35)'}`
+                        }}
+                      >
+                        <div style={{ fontWeight: 700, fontSize: 12 }}>{n.title}</div>
+                        <div className="muted-sm" style={{ fontSize: 11, marginTop: 2 }}>
+                          {n.body}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
 
             <button
               type="button"
@@ -682,6 +1031,15 @@ export const App: React.FC = () => {
             state={state}
             selectedTileId={selectedTileId}
             assetUrls={assetUrls}
+            rajazCatalog={rajazCatalog}
+            rajazToasts={rajazToasts}
+            rajazCooldownRemainingMs={rajazCooldownRemainingMs}
+            rajazError={rajazError}
+            onSendRajaz={handleSendRajaz}
+            onOpenRajazBrowser={() => setShowRajazBrowser(true)}
+            isSpectator={isSpectator}
+            spectatorRoomCode={spectatorRoomCode}
+            onLeaveSpectator={handleLeaveSpectator}
             onSelectTile={setSelectedTileId}
             onSendIntent={sendIntent}
             onNewMatch={handleNewMatch}
@@ -828,6 +1186,26 @@ export const App: React.FC = () => {
           if (nextTreasury) setTreasury(nextTreasury);
           if (nextProfile) setProfile(nextProfile);
         }}
+      />
+
+      {/* Shahnameh Rajaz-Khani Browser & 3-Slot Verse Pinning Modal */}
+      <RajazBrowserModal
+        visible={showRajazBrowser}
+        catalog={rajazCatalog}
+        onClose={() => setShowRajazBrowser(false)}
+        onSavePins={handleSavePinnedRajaz}
+      />
+
+      {/* Friends & Live Presence Drawer */}
+      <FriendsDrawer
+        open={showFriendsDrawer}
+        friendsOverview={friendsOverview}
+        activeRoomCode={onlineRoomCode || matchedRoomCode}
+        onClose={() => setShowFriendsDrawer(false)}
+        onRequestFriend={handleRequestFriend}
+        onAcceptFriend={handleAcceptFriend}
+        onInviteFriend={handleInviteFriend}
+        onSpectateRoom={handleSpectateRoom}
       />
     </div>
   );

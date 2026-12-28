@@ -112,6 +112,12 @@ public sealed class AuctionState
     public int TurnCursor { get; set; }
 }
 
+public sealed class PeekModalState
+{
+    public string DeckType { get; set; } = "chance";
+    public List<CardDef> Cards { get; set; } = [];
+}
+
 public sealed class StandingEntry
 {
     public string PlayerId { get; set; } = string.Empty;
@@ -183,6 +189,7 @@ public sealed class GameState
     public ActiveDuelState? ActiveDuel { get; set; }
     public PendingDebtState? PendingDebt { get; set; }
     public AuctionState? Auction { get; set; }
+    public PeekModalState? PeekModal { get; set; }
     public WinnerState? Winner { get; set; }
     public List<LogEntry> Logs { get; set; } = [];
     public int LogCounter { get; set; }
@@ -207,4 +214,6 @@ public sealed class PlayerIntentDto
     public int? RequestMoney { get; set; }
     public List<int>? OfferTileIds { get; set; }
     public List<int>? RequestTileIds { get; set; }
+    public string? DeckType { get; set; }
+    public List<string>? OrderedIds { get; set; }
 }

@@ -34,10 +34,16 @@ builder.Services.AddSingleton<IPaymentGateway, DevPaymentGateway>();
 builder.Services.AddScoped<IMarketService, MarketService>();
 builder.Services.AddScoped<CampaignService>();
 builder.Services.AddSingleton<IMatchSettlementHook, CampaignSettlementHook>();
+builder.Services.AddSingleton<RajazRateLimiter>();
+builder.Services.AddScoped<RajazService>();
 builder.Services.AddScoped<LiveEventService>();
 builder.Services.AddSingleton<IMatchSettlementHook, LiveEventSettlementHook>();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<RoomManager>();
+builder.Services.AddSingleton<SpectatorBroadcastService>();
+builder.Services.AddSingleton<INotificationService, NotificationService>();
+builder.Services.AddSingleton<IPresenceStore, InMemoryPresenceStore>();
+builder.Services.AddSingleton<SocialService>();
 builder.Services.AddSingleton<ILeaderboardStore, InMemoryLeaderboardStore>();
 builder.Services.AddSingleton<IMatchmakingQueueStore, InMemoryMatchmakingQueueStore>();
 builder.Services.AddSingleton<RankedLeagueService>();
@@ -404,6 +410,67 @@ app.MapGet("/api/league/me", async (ClaimsPrincipal user, RankedLeagueService ra
     return status is null ? Results.NotFound() : Results.Ok(status);
 }).RequireAuthorization();
 
+app.MapGet("/api/rajaz", async (ClaimsPrincipal user, RajazService rajaz, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var catalog = await rajaz.GetCatalogAsync(userId, ct);
+    return catalog is null ? Results.NotFound() : Results.Ok(catalog);
+}).RequireAuthorization();
+
+app.MapPut("/api/rajaz/pins", async (UpdateRajazPinsRequest req, ClaimsPrincipal user, RajazService rajaz, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var result = await rajaz.UpdatePinsAsync(userId, req.VerseIds, ct);
+    return result.Error switch
+    {
+        RajazPinError.None => Results.Ok(result.Response),
+        RajazPinError.UserNotFound => Results.NotFound(new { error = result.ErrorMessage, code = result.ErrorCode }),
+        _ => Results.BadRequest(new { error = result.ErrorMessage, code = result.ErrorCode })
+    };
+}).RequireAuthorization();
+
+app.MapGet("/api/notifications", async (int? limit, ClaimsPrincipal user, INotificationService notifications, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var result = await notifications.GetNotificationsAsync(userId, limit ?? 50, ct);
+    return Results.Ok(result);
+}).RequireAuthorization();
+
+app.MapPost("/api/notifications/read-all", async (ClaimsPrincipal user, INotificationService notifications, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var result = await notifications.MarkAllReadAsync(userId, ct);
+    return Results.Ok(result);
+}).RequireAuthorization();
+
+app.MapGet("/api/friends", async (ClaimsPrincipal user, SocialService social, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var result = await social.GetFriendsAsync(userId, ct);
+    return Results.Ok(result);
+}).RequireAuthorization();
+
+app.MapPost("/api/friends/request", async (FriendRequestDto req, ClaimsPrincipal user, SocialService social, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var result = await social.RequestFriendByTagAsync(userId, req.PlayerTag, ct);
+    return MapSocialActionResult(result);
+}).RequireAuthorization();
+
+app.MapPost("/api/friends/{id}/accept", async (string id, ClaimsPrincipal user, SocialService social, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var result = await social.AcceptFriendRequestAsync(userId, id, ct);
+    return MapSocialActionResult(result);
+}).RequireAuthorization();
+
 app.MapGet("/api/events/active", async (ClaimsPrincipal user, LiveEventService liveEvents, CancellationToken ct) =>
 {
     var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -472,6 +539,16 @@ static IResult MapChestActionResult<T>(ChestActionResult<T> result) =>
         ChestActionError.AnotherChestUnlocking or
         ChestActionError.AlreadyReady => Results.Conflict(new { error = result.ErrorMessage, code = result.ErrorCode }),
         _ => Results.BadRequest(new { error = result.ErrorMessage, code = result.ErrorCode })
+    };
+
+static IResult MapSocialActionResult<T>(SocialActionResult<T> result) =>
+    result.Error switch
+    {
+        SocialActionError.None => Results.Ok(result.Data),
+        SocialActionError.NotFound => Results.NotFound(new { error = result.ErrorMessage, code = result.Code }),
+        SocialActionError.Conflict => Results.Conflict(new { error = result.ErrorMessage, code = result.Code }),
+        SocialActionError.Forbidden => Results.Json(new { error = result.ErrorMessage, code = result.Code }, statusCode: StatusCodes.Status403Forbidden),
+        _ => Results.BadRequest(new { error = result.ErrorMessage, code = result.Code })
     };
 
 static IResult MapLiveEventActionResult<T>(LiveEventActionResult<T> result) =>

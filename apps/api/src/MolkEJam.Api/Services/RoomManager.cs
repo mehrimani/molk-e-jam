@@ -40,6 +40,7 @@ public sealed class GameRoom
     public ITimer? ActiveTurnTimer { get; set; }
     public TurnTimerEventDto? CurrentTurnTimer { get; set; }
     public List<RoomMember> Members { get; } = [];
+    public ConcurrentDictionary<string, string> SpectatorConnectionIds { get; } = new(StringComparer.Ordinal);
     public GameState? State { get; set; }
     public SemaphoreSlim Gate { get; } = new(1, 1);
 }
@@ -287,6 +288,14 @@ public sealed class RoomManager(IServiceScopeFactory scopeFactory, TimeProvider 
         return (null, null);
     }
 
+    public void RemoveSpectatorConnection(string connectionId)
+    {
+        foreach (var room in _rooms.Values)
+        {
+            room.SpectatorConnectionIds.TryRemove(connectionId, out _);
+        }
+    }
+
     public IEnumerable<GameRoom> AllRooms => _rooms.Values;
 
     private PlayerCosmeticLoadout ResolvePublicCosmeticsSync(string? userId, string tokenId)
@@ -327,6 +336,7 @@ public sealed class DisconnectBotMonitor(
     IHubContext<Hubs.GameHub> hubContext,
     TurnTimerService turnTimers,
     IMatchSettlementService settlementService,
+    SpectatorBroadcastService spectatorBroadcast,
     TimeProvider timeProvider) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -396,6 +406,7 @@ public sealed class DisconnectBotMonitor(
                     {
                         await roomManager.PersistRoomAsync(room);
                         await hubContext.Clients.Group(room.RoomCode).SendAsync("StateUpdated", room.State, stoppingToken);
+                        spectatorBroadcast.ScheduleSpectatorState(room, room.State);
 
                         if (room.State.Phase == "game_over")
                         {
