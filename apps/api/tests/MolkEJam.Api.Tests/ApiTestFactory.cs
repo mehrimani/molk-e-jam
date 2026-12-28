@@ -24,6 +24,85 @@ public sealed class FakeOtpProvider : IOtpProvider
         _codes.TryGetValue(phoneNumber, out var code) ? code : null;
 }
 
+public sealed class FakePaymentGateway : IPaymentGateway
+{
+    private readonly ConcurrentDictionary<string, PaymentGatewayVerifyResult> _configuredReceipts = new(StringComparer.Ordinal);
+    private readonly ConcurrentQueue<PaymentGatewayInitiateRequest> _initiateCalls = new();
+    private readonly ConcurrentQueue<PaymentGatewayVerifyRequest> _verifyCalls = new();
+
+    public bool AutoApproveUnknownReceipts { get; set; } = true;
+
+    public IReadOnlyCollection<PaymentGatewayInitiateRequest> InitiateCalls => _initiateCalls;
+    public IReadOnlyCollection<PaymentGatewayVerifyRequest> VerifyCalls => _verifyCalls;
+
+    public void ConfigureReceipt(
+        string externalReceiptId,
+        bool verified,
+        string? skuId = null,
+        string? provider = null,
+        string? currency = null,
+        decimal amount = 0,
+        string? errorCode = null,
+        string? errorMessage = null)
+    {
+        _configuredReceipts[externalReceiptId] = new PaymentGatewayVerifyResult(
+            Verified: verified,
+            ExternalReceiptId: externalReceiptId,
+            VerifiedSkuId: skuId,
+            Provider: provider,
+            Currency: currency,
+            Amount: amount,
+            ErrorCode: errorCode,
+            ErrorMessage: errorMessage);
+    }
+
+    public Task<PaymentGatewayInitiateResult> InitiateAsync(PaymentGatewayInitiateRequest request, CancellationToken ct = default)
+    {
+        _initiateCalls.Enqueue(request);
+        var token = $"fake-checkout-{request.Provider}-{Guid.NewGuid():N}";
+        return Task.FromResult(new PaymentGatewayInitiateResult(
+            Success: true,
+            CheckoutToken: token,
+            CheckoutUrl: $"https://fake-gateway.test/{request.Provider}/{token}"));
+    }
+
+    public Task<PaymentGatewayVerifyResult> VerifyReceiptAsync(PaymentGatewayVerifyRequest request, CancellationToken ct = default)
+    {
+        _verifyCalls.Enqueue(request);
+        if (_configuredReceipts.TryGetValue(request.ExternalReceiptId, out var configured))
+        {
+            return Task.FromResult(configured with
+            {
+                VerifiedSkuId = configured.VerifiedSkuId ?? request.SkuId,
+                Provider = configured.Provider ?? request.Provider,
+                Currency = configured.Currency ?? request.Currency,
+                Amount = configured.Amount > 0 ? configured.Amount : request.ExpectedAmount
+            });
+        }
+
+        if (!AutoApproveUnknownReceipts || request.ReceiptToken.StartsWith("invalid", StringComparison.OrdinalIgnoreCase))
+        {
+            return Task.FromResult(new PaymentGatewayVerifyResult(
+                Verified: false,
+                ExternalReceiptId: request.ExternalReceiptId,
+                VerifiedSkuId: null,
+                Provider: request.Provider,
+                Currency: request.Currency,
+                Amount: 0,
+                ErrorCode: "payment_verification_failed",
+                ErrorMessage: "رسید پرداخت نامعتبر است."));
+        }
+
+        return Task.FromResult(new PaymentGatewayVerifyResult(
+            Verified: true,
+            ExternalReceiptId: request.ExternalReceiptId,
+            VerifiedSkuId: request.SkuId,
+            Provider: request.Provider,
+            Currency: request.Currency,
+            Amount: request.ExpectedAmount));
+    }
+}
+
 public sealed class ControllableTimeProvider : TimeProvider
 {
     private readonly object _lock = new();
@@ -137,6 +216,7 @@ public sealed class ApiTestFactory : WebApplicationFactory<Program>
 {
     private readonly SqliteConnection _connection;
     public FakeOtpProvider FakeOtp { get; } = new();
+    public FakePaymentGateway FakePayment { get; } = new();
     public ControllableTimeProvider FakeTime { get; } = new();
 
     public ApiTestFactory()
@@ -154,6 +234,8 @@ public sealed class ApiTestFactory : WebApplicationFactory<Program>
             services.AddDbContext<AppDbContext>(opt => opt.UseSqlite(_connection));
             services.RemoveAll<IOtpProvider>();
             services.AddSingleton<IOtpProvider>(FakeOtp);
+            services.RemoveAll<IPaymentGateway>();
+            services.AddSingleton<IPaymentGateway>(FakePayment);
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(FakeTime);
         });

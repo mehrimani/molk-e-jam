@@ -225,6 +225,21 @@ public sealed class PlayerEventProgressEntity
     public string ClaimedMilestonesJson { get; set; } = "[]";
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 }
+
+public sealed class PaymentReceiptEntity
+{
+    public long Id { get; set; }
+    public string ExternalReceiptId { get; set; } = string.Empty;
+    public string UserId { get; set; } = string.Empty;
+    public string Provider { get; set; } = string.Empty;
+    public string SkuId { get; set; } = string.Empty;
+    public string SkuType { get; set; } = string.Empty;
+    public string Currency { get; set; } = "IRR";
+    public decimal Amount { get; set; }
+    public string Status { get; set; } = "verified";
+    public string FulfillmentJson { get; set; } = "{}";
+    public DateTime VerifiedAtUtc { get; set; } = DateTime.UtcNow;
+}
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<RoomSnapshotEntity> Rooms => Set<RoomSnapshotEntity>();
@@ -244,6 +259,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<CampaignProgressEntity> CampaignProgress => Set<CampaignProgressEntity>();
     public DbSet<LiveEventEntity> LiveEvents => Set<LiveEventEntity>();
     public DbSet<PlayerEventProgressEntity> PlayerEventProgress => Set<PlayerEventProgressEntity>();
+    public DbSet<PaymentReceiptEntity> PaymentReceipts => Set<PaymentReceiptEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -355,6 +371,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         {
             e.HasKey(p => p.Id);
             e.HasIndex(p => new { p.UserId, p.EventId }).IsUnique();
+        });
+
+        modelBuilder.Entity<PaymentReceiptEntity>(e =>
+        {
+            e.HasKey(r => r.Id);
+            e.HasIndex(r => r.ExternalReceiptId).IsUnique();
+            e.HasIndex(r => new { r.UserId, r.SkuId });
         });
     }
 }

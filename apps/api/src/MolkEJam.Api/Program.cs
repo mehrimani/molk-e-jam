@@ -30,6 +30,8 @@ builder.Services.AddSingleton<IMatchSettlementHook, QuestsAndAchievementsSettlem
 builder.Services.AddScoped<IChestService, ChestService>();
 builder.Services.AddSingleton<IMatchSettlementHook, ChestSettlementHook>();
 builder.Services.AddScoped<ITreasuryService, TreasuryService>();
+builder.Services.AddSingleton<IPaymentGateway, DevPaymentGateway>();
+builder.Services.AddScoped<IMarketService, MarketService>();
 builder.Services.AddScoped<CampaignService>();
 builder.Services.AddSingleton<IMatchSettlementHook, CampaignSettlementHook>();
 builder.Services.AddScoped<LiveEventService>();
@@ -319,6 +321,38 @@ app.MapPut("/api/treasury/loadout", async (UpdateLoadoutRequest req, ClaimsPrinc
     return MapTreasuryActionResult(result);
 }).RequireAuthorization();
 
+app.MapGet("/api/market", async (ClaimsPrincipal user, IMarketService market, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var overview = await market.GetMarketAsync(userId, ct);
+    return overview is null ? Results.NotFound() : Results.Ok(overview);
+}).RequireAuthorization();
+
+app.MapPost("/api/market/purchase", async (MarketPurchaseRequest req, ClaimsPrincipal user, IMarketService market, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var result = await market.PurchaseDailyCosmeticAsync(userId, req, ct);
+    return MapMarketActionResult(result);
+}).RequireAuthorization();
+
+app.MapPost("/api/market/iap/initiate", async (IapInitiateRequest req, ClaimsPrincipal user, IMarketService market, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var result = await market.InitiateIapAsync(userId, req, ct);
+    return MapMarketActionResult(result);
+}).RequireAuthorization();
+
+app.MapPost("/api/market/iap/verify", async (IapVerifyRequest req, ClaimsPrincipal user, IMarketService market, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var result = await market.VerifyIapAsync(userId, req, ct);
+    return MapMarketActionResult(result);
+}).RequireAuthorization();
+
 app.MapGet("/api/chests", async (ClaimsPrincipal user, IChestService chests, CancellationToken ct) =>
 {
     var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -455,6 +489,21 @@ static IResult MapTreasuryActionResult<T>(TreasuryActionResult<T> result) =>
         TreasuryActionError.None => Results.Ok(result.Data),
         TreasuryActionError.NotOwned => Results.Json(new { error = result.ErrorMessage, code = result.Code }, statusCode: StatusCodes.Status403Forbidden),
         TreasuryActionError.NotFound or TreasuryActionError.UserNotFound => Results.NotFound(new { error = result.ErrorMessage, code = result.Code }),
+        _ => Results.BadRequest(new { error = result.ErrorMessage, code = result.Code })
+    };
+
+static IResult MapMarketActionResult<T>(MarketActionResult<T> result) =>
+    result.Error switch
+    {
+        MarketActionError.None => Results.Ok(result.Data),
+        MarketActionError.AccountLinkRequired or MarketActionError.HeroRealMoneyOnly =>
+            Results.Json(new { error = result.ErrorMessage, code = result.Code }, statusCode: StatusCodes.Status403Forbidden),
+        MarketActionError.NotFound or MarketActionError.UserNotFound =>
+            Results.NotFound(new { error = result.ErrorMessage, code = result.Code }),
+        MarketActionError.InsufficientBalance =>
+            Results.UnprocessableEntity(new { error = result.ErrorMessage, code = result.Code }),
+        MarketActionError.Conflict =>
+            Results.Conflict(new { error = result.ErrorMessage, code = result.Code }),
         _ => Results.BadRequest(new { error = result.ErrorMessage, code = result.Code })
     };
 

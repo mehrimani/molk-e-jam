@@ -714,3 +714,127 @@ export interface UpdateLoadoutRequest {
   equippedFrameId?: string;
   pinnedRelicIds?: string[];
 }
+
+export type PaymentProvider =
+  | 'zarinpal'
+  | 'cafebazaar'
+  | 'myket'
+  | 'google_play'
+  | 'apple_storekit';
+
+export type PaymentCurrency = 'IRR' | 'USD';
+
+export interface MarketHeroOfferDto {
+  skuId: string;
+  tokenId: string;
+  heroId: string;
+  heroName: string;
+  heroTitle: string;
+  tokenName: string;
+  powerName: string;
+  powerDesc: string;
+  heroAssetKey: string;
+  realMoneyOnly: boolean;
+  priceIrr: number;
+  priceUsd: number;
+}
+
+export interface MarketDailyCosmeticDto {
+  cosmeticId: string;
+  nameFa: string;
+  category: TreasuryCategory;
+  categoryFa: string;
+  rarity: TreasuryRarity;
+  descriptionFa: string;
+  previewKey: string;
+  badgeColor: string;
+  currency: WalletCurrency;
+  price: number;
+  owned: boolean;
+}
+
+export interface MarketGemPackDto {
+  skuId: string;
+  titleFa: string;
+  subtitleFa: string;
+  gemAmount: number;
+  bonusPercent: number;
+  realMoneyOnly: boolean;
+  priceIrr: number;
+  priceUsd: number;
+}
+
+export interface MarketRoyalPassDto {
+  skuId: string;
+  titleFa: string;
+  subtitleFa: string;
+  realMoneyOnly: boolean;
+  priceIrr: number;
+  priceUsd: number;
+  owned: boolean;
+}
+
+export interface MarketOverviewDto {
+  serverNowUtc: string;
+  dailyRotationDate: string;
+  secondsUntilDailyReset: number;
+  isGuest: boolean;
+  accountLinkRequiredForIap: boolean;
+  supportedProviders: PaymentProvider[];
+  ownedHeroIds: string[];
+  heroes: MarketHeroOfferDto[];
+  dailyCosmetics: MarketDailyCosmeticDto[];
+  gemPacks: MarketGemPackDto[];
+  royalPass: MarketRoyalPassDto;
+}
+
+export interface MarketPurchaseRequest {
+  itemId: string;
+  idempotencyKey?: string;
+}
+
+export interface MarketPurchaseResponse {
+  wasDuplicate: boolean;
+  cosmeticId: string;
+  currency: WalletCurrency;
+  price: number;
+  wallet: WalletSnapshot;
+}
+
+export interface IapInitiateRequest {
+  skuId: string;
+  provider: PaymentProvider;
+  currency: PaymentCurrency;
+}
+
+export interface IapInitiateResponse {
+  skuId: string;
+  skuType: 'hero_unlock' | 'gem_pack' | 'royal_pass';
+  provider: PaymentProvider;
+  currency: PaymentCurrency;
+  amount: number;
+  checkoutToken: string;
+  checkoutUrl: string;
+}
+
+export interface IapVerifyRequest {
+  skuId: string;
+  provider: PaymentProvider;
+  currency: PaymentCurrency;
+  externalReceiptId: string;
+  receiptToken: string;
+}
+
+export interface IapVerifyResponse {
+  wasDuplicate: boolean;
+  externalReceiptId: string;
+  skuId: string;
+  skuType: 'hero_unlock' | 'gem_pack' | 'royal_pass';
+  provider: PaymentProvider;
+  currency: PaymentCurrency;
+  amount: number;
+  unlockedHeroId: string | null;
+  grantedGems: number;
+  royalPassUnlocked: boolean;
+  wallet: WalletSnapshot | null;
+}
