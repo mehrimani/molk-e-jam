@@ -1,0 +1,756 @@
+namespace MolkEJam.Engine;
+
+public static class GameEngine
+{
+    private static readonly HashSet<int> SanctuaryTiles = [0, 10, 20];
+    private static readonly int[] RailroadTiles = [5, 15, 25, 35];
+    private static readonly int[] UtilityTiles = [12, 28];
+    public const int MaxCycles = 12;
+    public const int TargetFarrahBadges = 3;
+
+    public static GameState CreateGame(List<PlayerSetupInput> players, string mode = "advanced", Func<double>? rng = null)
+    {
+        if (players.Count < 2 || players.Count > 6)
+            throw new ArgumentException("تعداد بازیکنان باید بین ۲ تا ۶ نفر باشد.");
+
+        var random = rng ?? (() => Random.Shared.NextDouble());
+        var state = new GameState
+        {
+            Mode = mode,
+            Players = players.Select((p, i) => new PlayerState
+            {
+                Id = string.IsNullOrWhiteSpace(p.Id) ? $"p{i + 1}" : p.Id,
+                Name = string.IsNullOrWhiteSpace(p.Name) ? $"پهلوان {i + 1}" : p.Name,
+                TokenId = string.IsNullOrWhiteSpace(p.TokenId) ? GameDataLoader.Tokens[i].Id : p.TokenId,
+                IsAI = p.IsAI,
+                AiDifficulty = p.AiDifficulty,
+                FarrahRerollReady = mode == "advanced",
+                PowerReady = mode == "advanced"
+            }).ToList(),
+            ChanceDeck = Shuffle(GameDataLoader.Cards.Chance, random),
+            ChestDeck = Shuffle(GameDataLoader.Cards.Chest, random)
+        };
+
+        state.CycleAnchorId = state.Players[0].Id;
+        foreach (var tile in GameDataLoader.Tiles)
+        {
+            if (tile.Type is "property" or "railroad" or "utility")
+                state.Properties[tile.Id] = new PropertyState();
+        }
+
+        AddLog(state, $"بازی «مُلکِ جَم» با {state.Players.Count} پهلوان در حالت {(mode == "advanced" ? "پیشرفته" : "کلاسیک")} آغاز شد.", "system");
+        return state;
+    }
+
+    public static PlayerState CurrentPlayer(GameState state) => state.Players[state.CurrentPlayerIndex];
+    public static List<PlayerState> ActivePlayers(GameState state) => state.Players.Where(p => !p.Bankrupt).ToList();
+
+    public static bool HasMonopoly(GameState state, string playerId, string? group)
+    {
+        if (string.IsNullOrEmpty(group) || group is "railroad" or "utility") return false;
+        return GameDataLoader.Tiles.Where(t => t.Group == group).All(t => state.Properties[t.Id].OwnerId == playerId);
+    }
+
+    public static bool HasActivePact(GameState state, string p1, string p2) =>
+        state.Pacts.Any(p => p.RoundsRemaining > 0 && ((p.P1 == p1 && p.P2 == p2) || (p.P1 == p2 && p.P2 == p1)));
+
+    public static int CalculateRent(GameState state, int tileId, int diceSum, string? payerId = null, int railroadMult = 1, int utilityDiceMult = 0)
+    {
+        var tile = GameDataLoader.Tiles[tileId];
+        if (!state.Properties.TryGetValue(tileId, out var prop) || prop.OwnerId is null || prop.Mortgaged) return 0;
+        if (payerId is not null && HasActivePact(state, prop.OwnerId, payerId)) return 0;
+
+        if (tile.Type == "railroad")
+        {
+            var count = GameDataLoader.Tiles.Count(t => t.Group == "railroad" && state.Properties[t.Id].OwnerId == prop.OwnerId && !state.Properties[t.Id].Mortgaged);
+            return (int)(25 * Math.Pow(2, Math.Max(0, count - 1))) * railroadMult;
+        }
+
+        if (tile.Type == "utility")
+        {
+            if (utilityDiceMult > 0) return diceSum * utilityDiceMult;
+            var count = GameDataLoader.Tiles.Count(t => t.Group == "utility" && state.Properties[t.Id].OwnerId == prop.OwnerId && !state.Properties[t.Id].Mortgaged);
+            return diceSum * (count >= 2 ? 10 : 4);
+        }
+
+        if (tile.Type == "property" && tile.Rents is not null)
+        {
+            if (prop.Level > 0) return tile.Rents[prop.Level];
+            var anyMortgaged = GameDataLoader.Tiles.Where(t => t.Group == tile.Group).Any(t => state.Properties[t.Id].Mortgaged);
+            return tile.Rents[0] * (HasMonopoly(state, prop.OwnerId, tile.Group) && !anyMortgaged ? 2 : 1);
+        }
+        return 0;
+    }
+
+    public static bool Dispatch(GameState state, PlayerIntentDto intent, Func<double>? rng = null)
+    {
+        if (state.Phase == "game_over") return false;
+        var random = rng ?? (() => Random.Shared.NextDouble());
+        var player = CurrentPlayer(state);
+
+        switch (intent.Type)
+        {
+            case "START_ROLL":
+            {
+                if (state.Phase != "pre_roll") return false;
+                var d1 = RollDie(random);
+                var d2 = RollDie(random);
+                state.LastDice = [d1, d2];
+                state.MovementShift = 0;
+                var isDoubles = d1 == d2;
+
+                if (player.InJail)
+                {
+                    if (isDoubles)
+                    {
+                        player.InJail = false;
+                        player.JailTurns = 0;
+                        state.RolledDoublesThisTurn = false;
+                        MoveSteps(state, player, d1 + d2, random);
+                        return true;
+                    }
+                    player.JailTurns++;
+                    if (player.JailTurns >= 3)
+                    {
+                        player.InJail = false;
+                        player.JailTurns = 0;
+                        if (ApplyPayment(state, player, 50, null, "جریمه خروج از چاه بیژن"))
+                            MoveSteps(state, player, d1 + d2, random);
+                        return true;
+                    }
+                    state.Phase = "post_action";
+                    return true;
+                }
+
+                if (isDoubles)
+                {
+                    state.DoublesStreak++;
+                    state.RolledDoublesThisTurn = true;
+                }
+                else
+                {
+                    state.DoublesStreak = 0;
+                    state.RolledDoublesThisTurn = false;
+                }
+
+                AddLog(state, $"🎲 {player.Name} تاس ریخت: {d1} و {d2} (مجموع {d1 + d2})", "info");
+                if (state.DoublesStreak >= 3)
+                {
+                    SendToJail(state, player, "سه جفت پیاپی");
+                    return true;
+                }
+
+                if (state.Mode == "advanced" && (player.FarrahRerollReady || (player.TokenId == "rakhsh" && player.PowerReady)))
+                {
+                    state.Phase = "dice_decision";
+                    return true;
+                }
+
+                MoveSteps(state, player, d1 + d2, random);
+                return true;
+            }
+
+            case "USE_FARRAH_REROLL":
+            {
+                if (state.Phase != "dice_decision" || !player.FarrahRerollReady || intent.DieIndex is not (0 or 1)) return false;
+                state.LastDice[intent.DieIndex.Value] = RollDie(random);
+                player.FarrahRerollReady = false;
+                var isDoubles = state.LastDice[0] == state.LastDice[1];
+                if (isDoubles && !state.RolledDoublesThisTurn) { state.DoublesStreak++; state.RolledDoublesThisTurn = true; }
+                else if (!isDoubles && state.RolledDoublesThisTurn) { state.DoublesStreak = Math.Max(0, state.DoublesStreak - 1); state.RolledDoublesThisTurn = false; }
+                if (state.DoublesStreak >= 3) SendToJail(state, player, "سه جفت پیاپی");
+                return true;
+            }
+
+            case "USE_RAKHSH_SHIFT":
+            {
+                if (state.Phase != "dice_decision" || player.TokenId != "rakhsh" || !player.PowerReady || intent.Delta is not (1 or -1)) return false;
+                player.PowerReady = false;
+                state.MovementShift = intent.Delta.Value;
+                return true;
+            }
+
+            case "CONFIRM_DICE_MOVE":
+            {
+                if (state.Phase != "dice_decision") return false;
+                var total = Math.Max(1, state.LastDice[0] + state.LastDice[1] + state.MovementShift);
+                state.MovementShift = 0;
+                MoveSteps(state, player, total, random);
+                return true;
+            }
+
+            case "BUY_PROPERTY":
+            {
+                if (state.Phase != "landed_unowned") return false;
+                var tile = GameDataLoader.Tiles[player.Position];
+                var prop = state.Properties[tile.Id];
+                if (tile.Price is null || prop.OwnerId is not null) return false;
+                var useDerafsh = state.Mode == "advanced" && player.TokenId == "derafsh" && player.PowerReady;
+                var useBazuband = state.Mode == "advanced" && player.TokenId == "bazuband" && player.PowerReady;
+                var cost = Math.Max(0, tile.Price.Value - (useDerafsh ? 20 : 0));
+                if (player.Money < cost) return false;
+                player.Money -= cost;
+                prop.OwnerId = player.Id;
+                if (useDerafsh) player.PowerReady = false;
+                else if (useBazuband) { player.PowerReady = false; player.Money += 25; }
+                AddLog(state, $"🏰 {player.Name} مرزبانی «{tile.Name}» را به قیمت {cost} زر گرفت.", "good");
+                state.Phase = "post_action";
+                CheckDuelEligibility(state);
+                return true;
+            }
+
+            case "DECLINE_TO_AUCTION":
+            {
+                if (state.Phase != "landed_unowned") return false;
+                state.Auction = new AuctionState
+                {
+                    TileId = player.Position,
+                    EligibleIds = ActivePlayers(state).Select(p => p.Id).ToList()
+                };
+                state.Phase = "auction";
+                return true;
+            }
+
+            case "PLACE_BID":
+            {
+                if (state.Phase != "auction" || state.Auction is null || intent.PlayerId is null || intent.Amount is null) return false;
+                var auc = state.Auction;
+                var bidder = state.Players.FirstOrDefault(p => p.Id == intent.PlayerId);
+                if (bidder is null || bidder.Bankrupt || auc.PassedIds.Contains(intent.PlayerId)) return false;
+                var minReq = auc.HighestBid == 0 ? 10 : auc.HighestBid + 10;
+                var discount = state.Mode == "advanced" && bidder.TokenId == "derafsh" && bidder.PowerReady ? 20 : 0;
+                if (intent.Amount.Value < minReq || bidder.Money + discount < intent.Amount.Value) return false;
+                auc.HighestBid = intent.Amount.Value;
+                auc.HighestBidderId = bidder.Id;
+                AdvanceAuctionCursor(state);
+                return true;
+            }
+
+            case "PASS_BID":
+            {
+                if (state.Phase != "auction" || state.Auction is null || intent.PlayerId is null) return false;
+                var auc = state.Auction;
+                if (!auc.PassedIds.Contains(intent.PlayerId)) auc.PassedIds.Add(intent.PlayerId);
+                var remaining = auc.EligibleIds.Where(id => !auc.PassedIds.Contains(id)).ToList();
+                if (remaining.Count == 0 || (remaining.Count == 1 && auc.HighestBidderId == remaining[0]))
+                {
+                    FinalizeAuction(state);
+                    return true;
+                }
+                AdvanceAuctionCursor(state);
+                return true;
+            }
+
+            case "RESOLVE_RENT":
+            {
+                if (state.Phase != "rent_decision" || state.PendingRent is null) return false;
+                var pr = state.PendingRent;
+                var owner = state.Players.First(p => p.Id == pr.OwnerId);
+                state.PendingRent = null;
+
+                if (intent.Choice == "gorz" && pr.CanUseGorz)
+                {
+                    player.PowerReady = false;
+                    var half = (int)Math.Ceiling(pr.Amount / 2.0);
+                    if (ApplyPayment(state, player, half, owner.Id, "راهداری با گرز گاوسار"))
+                    {
+                        state.Phase = "post_action";
+                        CheckDuelEligibility(state);
+                    }
+                    return true;
+                }
+                if (intent.Choice == "duel_rent" && pr.OwnerOnTile)
+                {
+                    BeginActiveDuel(state, player.Id, owner.Id, pr.TileId, "rent_waiver", pr.Amount, random);
+                    return true;
+                }
+                if (ApplyPayment(state, player, pr.Amount, owner.Id, "راهداری"))
+                {
+                    state.Phase = "post_action";
+                    CheckDuelEligibility(state);
+                }
+                return true;
+            }
+
+            case "OFFER_DUEL_DECISION":
+            {
+                if (state.Phase != "duel_offer" || state.PendingDuel is null) return false;
+                var offer = state.PendingDuel;
+                state.PendingDuel = null;
+                if (intent.Accept != true)
+                {
+                    state.Phase = "post_action";
+                    return true;
+                }
+                var oppId = intent.OpponentId ?? offer.OpponentIds[0];
+                BeginActiveDuel(state, offer.ChallengerId, oppId, offer.TileId, offer.StakeType, offer.RentAmount, random);
+                return true;
+            }
+
+            case "DUEL_FARRAH_REROLL":
+            {
+                if (state.Phase != "duel_resolve" || state.ActiveDuel is null || intent.PlayerId is null) return false;
+                var d = state.ActiveDuel;
+                var target = state.Players.FirstOrDefault(p => p.Id == intent.PlayerId);
+                if (target is null || !target.FarrahRerollReady) return false;
+                if (target.Id == d.ChallengerId && !d.ChallengerRerolled)
+                {
+                    target.FarrahRerollReady = false;
+                    d.ChallengerRerolled = true;
+                    d.ChallengerRoll = RollDie(random);
+                    return true;
+                }
+                if (target.Id == d.OpponentId && !d.OpponentRerolled)
+                {
+                    target.FarrahRerollReady = false;
+                    d.OpponentRerolled = true;
+                    d.OpponentRoll = RollDie(random);
+                    return true;
+                }
+                return false;
+            }
+
+            case "FINALIZE_DUEL":
+            {
+                if (state.Phase != "duel_resolve" || state.ActiveDuel is null) return false;
+                var d = state.ActiveDuel;
+                state.ActiveDuel = null;
+                var c = state.Players.First(p => p.Id == d.ChallengerId);
+                var o = state.Players.First(p => p.Id == d.OpponentId);
+
+                if (d.ChallengerRoll > d.OpponentRoll)
+                {
+                    if (d.StakeType != "rent_waiver")
+                    {
+                        var prize = Math.Min(50, o.Money);
+                        o.Money -= prize;
+                        c.Money += prize;
+                    }
+                    AdvanceHaftKhan(state, c, $"پیروزی در رَزم برابر {o.Name}");
+                    if (state.Phase != "game_over") state.Phase = "post_action";
+                }
+                else if (d.OpponentRoll > d.ChallengerRoll)
+                {
+                    AdvanceHaftKhan(state, o, $"دفاع در رَزم برابر {c.Name}");
+                    var owed = d.StakeType == "rent_waiver" ? d.RentAmount + 25 : 50;
+                    if (state.Phase != "game_over" && ApplyPayment(state, c, owed, o.Id, "باخت در رَزم پهلوانی"))
+                        state.Phase = "post_action";
+                }
+                else
+                {
+                    if (d.StakeType == "rent_waiver")
+                    {
+                        if (ApplyPayment(state, c, d.RentAmount, o.Id, "راهداری پس از تساوی"))
+                            state.Phase = "post_action";
+                    }
+                    else
+                    {
+                        state.Phase = "post_action";
+                    }
+                }
+                return true;
+            }
+
+            case "RESOLVE_CARD":
+            {
+                if (state.Phase != "card_drawn" || state.PendingCard is null) return false;
+                var pending = state.PendingCard;
+                state.PendingCard = null;
+                var deck = pending.DeckType == "chance" ? state.ChanceDeck : state.ChestDeck;
+                if (pending.Card.Action != "keep_jail_free") deck.Add(pending.Card);
+
+                switch (pending.Card.Action)
+                {
+                    case "gain":
+                        player.Money += pending.Card.Amount ?? 0;
+                        state.Phase = "post_action";
+                        CheckDuelEligibility(state);
+                        return true;
+                    case "pay":
+                        if (ApplyPayment(state, player, pending.Card.Amount ?? 0, null, pending.Card.Title))
+                        {
+                            state.Phase = "post_action";
+                            CheckDuelEligibility(state);
+                        }
+                        return true;
+                    case "keep_jail_free":
+                        player.JailFreeCards.Add(pending.DeckType);
+                        state.Phase = "post_action";
+                        return true;
+                    case "go_to_jail":
+                        SendToJail(state, player, pending.Card.Title);
+                        return true;
+                    case "move_to":
+                        MoveTo(state, player, pending.Card.Target ?? 0, random, pending.Card.CollectGo != false);
+                        return true;
+                    case "move_back":
+                        player.Position = (player.Position - (pending.Card.Steps ?? 3) + 40) % 40;
+                        ResolveLanding(state, player, player.Position, random);
+                        return true;
+                    default:
+                        state.Phase = "post_action";
+                        return true;
+                }
+            }
+
+            case "BUILD":
+            {
+                if (state.Phase is not ("pre_roll" or "post_action") || intent.TileId is null) return false;
+                var tile = GameDataLoader.Tiles[intent.TileId.Value];
+                if (tile.Type != "property" || tile.Group is null || tile.BuildCost is null) return false;
+                var prop = state.Properties[tile.Id];
+                if (prop.OwnerId != player.Id || !HasMonopoly(state, player.Id, tile.Group) || prop.Level >= 5) return false;
+                var minLevel = GameDataLoader.Tiles.Where(t => t.Group == tile.Group).Min(t => state.Properties[t.Id].Level);
+                if (prop.Level > minLevel) return false;
+
+                var disc = state.Mode == "advanced" && player.TokenId == "kaveh" && player.PowerReady ? 25 : 0;
+                var cost = Math.Max(10, tile.BuildCost.Value - disc);
+                if (player.Money < cost) return false;
+                player.Money -= cost;
+                if (disc > 0) player.PowerReady = false;
+
+                if (prop.Level < 4)
+                {
+                    if (state.BankCaravanserais <= 0) return false;
+                    prop.Level++;
+                    state.BankCaravanserais--;
+                }
+                else
+                {
+                    if (state.BankFortresses <= 0) return false;
+                    prop.Level = 5;
+                    state.BankCaravanserais += 4;
+                    state.BankFortresses--;
+                    if (state.Mode == "advanced" && !prop.FortAwarded)
+                    {
+                        prop.FortAwarded = true;
+                        player.FarrahBadges++;
+                        if (!player.FirstFortressBuilt)
+                        {
+                            player.FirstFortressBuilt = true;
+                            AdvanceHaftKhan(state, player, "ساخت نخستین دژ شاهی");
+                        }
+                        CheckVictory(state);
+                    }
+                }
+                return true;
+            }
+
+            case "FORM_PACT":
+            {
+                if (state.Mode != "advanced" || intent.PartnerId is null || player.Id == intent.PartnerId) return false;
+                if (HasActivePact(state, player.Id, intent.PartnerId)) return false;
+                state.Pacts.Add(new PeacePact { P1 = player.Id, P2 = intent.PartnerId, RoundsRemaining = 3 });
+                if (player.TokenId == "bazuband" && player.PowerReady) { player.PowerReady = false; player.Money += 25; }
+                return true;
+            }
+
+            case "BREAK_PACT":
+            {
+                if (intent.PartnerId is null) return false;
+                var pact = state.Pacts.FirstOrDefault(p => p.RoundsRemaining > 0 && ((p.P1 == player.Id && p.P2 == intent.PartnerId) || (p.P1 == intent.PartnerId && p.P2 == player.Id)));
+                if (pact is null) return false;
+                state.Pacts.Remove(pact);
+                ApplyPayment(state, player, 100, null, "جریمه پیمان‌شکنی");
+                return true;
+            }
+
+            case "SETTLE_DEBT":
+            {
+                if (state.Phase != "debt" || state.PendingDebt is null) return false;
+                var debtor = state.Players.First(p => p.Id == state.PendingDebt.DebtorId);
+                if (debtor.Money < state.PendingDebt.Amount) return false;
+                debtor.Money -= state.PendingDebt.Amount;
+                if (state.PendingDebt.CreditorId is not null)
+                    state.Players.First(p => p.Id == state.PendingDebt.CreditorId).Money += state.PendingDebt.Amount;
+                state.PendingDebt = null;
+                state.Phase = "post_action";
+                return true;
+            }
+
+            case "DECLARE_BANKRUPTCY":
+            {
+                if (state.Phase != "debt" || state.PendingDebt is null) return false;
+                var debtor = state.Players.First(p => p.Id == state.PendingDebt.DebtorId);
+                debtor.Bankrupt = true;
+                debtor.Money = 0;
+                foreach (var prop in state.Properties.Values.Where(p => p.OwnerId == debtor.Id))
+                {
+                    prop.OwnerId = state.PendingDebt.CreditorId;
+                    if (prop.OwnerId is null) { prop.Level = 0; prop.Mortgaged = false; }
+                }
+                state.PendingDebt = null;
+                if (!CheckVictory(state)) AdvanceTurn(state);
+                return true;
+            }
+
+            case "END_TURN":
+            {
+                if (state.Phase != "post_action") return false;
+                if (state.RolledDoublesThisTurn && !player.InJail)
+                {
+                    state.RolledDoublesThisTurn = false;
+                    state.Phase = "pre_roll";
+                    return true;
+                }
+                AdvanceTurn(state);
+                return true;
+            }
+
+            default:
+                return false;
+        }
+    }
+
+    public static bool StepBot(GameState state, Func<double>? rng = null)
+    {
+        if (state.Phase == "game_over") return false;
+        return state.Phase switch
+        {
+            "pre_roll" => Dispatch(state, new PlayerIntentDto { Type = "START_ROLL" }, rng),
+            "dice_decision" => Dispatch(state, new PlayerIntentDto { Type = "CONFIRM_DICE_MOVE" }, rng),
+            "landed_unowned" => Dispatch(state, new PlayerIntentDto { Type = CurrentPlayer(state).Money >= (GameDataLoader.Tiles[CurrentPlayer(state).Position].Price ?? 0) + 120 ? "BUY_PROPERTY" : "DECLINE_TO_AUCTION" }, rng),
+            "rent_decision" => Dispatch(state, new PlayerIntentDto { Type = "RESOLVE_RENT", Choice = state.PendingRent?.CanUseGorz == true ? "gorz" : "pay" }, rng),
+            "card_drawn" => Dispatch(state, new PlayerIntentDto { Type = "RESOLVE_CARD" }, rng),
+            "duel_offer" => Dispatch(state, new PlayerIntentDto { Type = "OFFER_DUEL_DECISION", Accept = false }, rng),
+            "duel_resolve" => Dispatch(state, new PlayerIntentDto { Type = "FINALIZE_DUEL" }, rng),
+            "auction" => state.Auction is not null && Dispatch(state, new PlayerIntentDto { Type = "PASS_BID", PlayerId = state.Auction.EligibleIds[state.Auction.TurnCursor] }, rng),
+            "debt" => Dispatch(state, new PlayerIntentDto { Type = "DECLARE_BANKRUPTCY" }, rng),
+            "post_action" => Dispatch(state, new PlayerIntentDto { Type = "END_TURN" }, rng),
+            _ => false
+        };
+    }
+
+    private static void MoveSteps(GameState state, PlayerState player, int steps, Func<double> rng)
+    {
+        state.LastMoveTotal = steps;
+        var raw = player.Position + steps;
+        if (steps > 0 && raw >= 40) GrantGoSalary(state, player);
+        player.Position = ((raw % 40) + 40) % 40;
+        if (!CheckVictory(state)) ResolveLanding(state, player, player.Position, rng);
+    }
+
+    private static void MoveTo(GameState state, PlayerState player, int target, Func<double> rng, bool collectGo)
+    {
+        if (collectGo && (target < player.Position || target == 0)) GrantGoSalary(state, player);
+        player.Position = target;
+        if (!CheckVictory(state)) ResolveLanding(state, player, target, rng);
+    }
+
+    private static void GrantGoSalary(GameState state, PlayerState player)
+    {
+        player.Money += state.Mode == "advanced" && player.TokenId == "taj" ? 240 : 200;
+        player.LapCount++;
+        player.MazandaranBonusThisLap = false;
+        if (state.Mode == "advanced") { player.FarrahRerollReady = true; player.PowerReady = true; }
+        if (player.Id == state.CycleAnchorId) state.Cycle++;
+    }
+
+    private static void ResolveLanding(GameState state, PlayerState player, int tileId, Func<double> rng)
+    {
+        var tile = GameDataLoader.Tiles[tileId];
+        state.PendingTileId = tileId;
+
+        if (tile.IsMazandaran == true && state.Mode == "advanced" && !player.MazandaranBonusThisLap)
+        {
+            player.MazandaranBonusThisLap = true;
+            AdvanceHaftKhan(state, player, "ورود به بیشه مازندران");
+            if (state.Phase == "game_over") return;
+        }
+
+        if (tile.Type is "go" or "jail" or "free") { state.Phase = "post_action"; CheckDuelEligibility(state); return; }
+        if (tile.Type == "go_jail") { SendToJail(state, player, "کمینگاه شغاد"); return; }
+        if (tile.Type == "tax")
+        {
+            if (state.Mode == "advanced" && player.TokenId == "siavash" && player.PowerReady) { player.PowerReady = false; state.Phase = "post_action"; CheckDuelEligibility(state); return; }
+            if (state.Mode == "advanced" && player.TaxImmunity > 0) { player.TaxImmunity--; state.Phase = "post_action"; return; }
+            if (ApplyPayment(state, player, tile.Amount ?? 0, null, tile.Name)) { state.Phase = "post_action"; CheckDuelEligibility(state); }
+            return;
+        }
+        if (tile.Type is "chance" or "chest")
+        {
+            var deck = tile.Type == "chance" ? state.ChanceDeck : state.ChestDeck;
+            var card = deck[0];
+            deck.RemoveAt(0);
+            state.PendingCard = new DrawnCardState { Card = card, DeckType = tile.Type, CanSwap = tile.Type == "chance" && player.TokenId == "simurgh" && player.PowerReady };
+            state.Phase = "card_drawn";
+            return;
+        }
+
+        var prop = state.Properties[tileId];
+        if (prop.OwnerId is null) { state.Phase = "landed_unowned"; return; }
+        if (prop.OwnerId == player.Id || prop.Mortgaged || HasActivePact(state, prop.OwnerId, player.Id))
+        {
+            state.Phase = "post_action";
+            CheckDuelEligibility(state);
+            return;
+        }
+
+        var rent = CalculateRent(state, tileId, state.LastMoveTotal, player.Id);
+        var owner = state.Players.First(p => p.Id == prop.OwnerId);
+        var canGorz = state.Mode == "advanced" && player.TokenId == "gorz" && player.PowerReady && prop.Level < 5 && rent > 0;
+        var ownerHere = state.Mode == "advanced" && !owner.Bankrupt && !owner.InJail && owner.Position == tileId && !SanctuaryTiles.Contains(tileId);
+        if (canGorz || ownerHere)
+        {
+            state.PendingRent = new PendingRentState { TileId = tileId, OwnerId = owner.Id, Amount = rent, CanUseGorz = canGorz, OwnerOnTile = ownerHere };
+            state.Phase = "rent_decision";
+            return;
+        }
+
+        if (ApplyPayment(state, player, rent, owner.Id, $"راهداری {tile.Name}"))
+        {
+            state.Phase = "post_action";
+            CheckDuelEligibility(state);
+        }
+    }
+
+    private static void BeginActiveDuel(GameState state, string challengerId, string opponentId, int tileId, string stakeType, int rentAmount, Func<double> rng)
+    {
+        state.ActiveDuel = new ActiveDuelState
+        {
+            ChallengerId = challengerId,
+            OpponentId = opponentId,
+            TileId = tileId,
+            StakeType = stakeType,
+            RentAmount = rentAmount,
+            ChallengerRoll = RollDie(rng),
+            OpponentRoll = RollDie(rng)
+        };
+        state.Phase = "duel_resolve";
+    }
+
+    private static void CheckDuelEligibility(GameState state)
+    {
+        if (state.Mode != "advanced" || state.Phase != "post_action") return;
+        var player = CurrentPlayer(state);
+        if (player.InJail || SanctuaryTiles.Contains(player.Position)) return;
+        var opps = ActivePlayers(state).Where(p => p.Id != player.Id && !p.InJail && p.Position == player.Position).Select(p => p.Id).ToList();
+        if (opps.Count > 0)
+        {
+            state.PendingDuel = new PendingDuelOffer { ChallengerId = player.Id, OpponentIds = opps, TileId = player.Position };
+            state.Phase = "duel_offer";
+        }
+    }
+
+    private static void AdvanceHaftKhan(GameState state, PlayerState player, string reason)
+    {
+        if (state.Mode != "advanced" || player.Bankrupt) return;
+        player.HaftKhan++;
+        if (player.HaftKhan == 4) { player.Money += 100; player.TaxImmunity++; }
+        else if (player.HaftKhan >= 7) { player.HaftKhan = 0; player.FarrahBadges++; player.Money += 50; CheckVictory(state); }
+    }
+
+    private static bool CheckVictory(GameState state)
+    {
+        if (state.Phase == "game_over") return true;
+        var active = ActivePlayers(state);
+        if (active.Count == 1)
+        {
+            state.Phase = "game_over";
+            state.Winner = new WinnerState { PlayerId = active[0].Id, Reason = "تنها پهلوان باقی‌مانده" };
+            return true;
+        }
+        if (state.Mode == "advanced")
+        {
+            var farrahWinner = active.FirstOrDefault(p => p.FarrahBadges >= TargetFarrahBadges);
+            if (farrahWinner is not null)
+            {
+                state.Phase = "game_over";
+                state.Winner = new WinnerState { PlayerId = farrahWinner.Id, Reason = "کسب ۳ نشان فَرّهٔ ایزدی" };
+                return true;
+            }
+            if (state.Cycle > MaxCycles)
+            {
+                var top = active.OrderByDescending(p => p.Money + p.FarrahBadges * 300).First();
+                state.Phase = "game_over";
+                state.Winner = new WinnerState { PlayerId = top.Id, Reason = "پایان ۱۲ چرخه سپهر کیانی" };
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void SendToJail(GameState state, PlayerState player, string reason)
+    {
+        player.Position = 10;
+        player.InJail = true;
+        player.JailTurns = 0;
+        state.DoublesStreak = 0;
+        state.RolledDoublesThisTurn = false;
+        if (state.Phase != "game_over") state.Phase = "post_action";
+    }
+
+    private static bool ApplyPayment(GameState state, PlayerState payer, int amount, string? creditorId, string reason)
+    {
+        if (amount <= 0) return true;
+        if (payer.Money >= amount)
+        {
+            payer.Money -= amount;
+            if (creditorId is not null)
+            {
+                var cred = state.Players.FirstOrDefault(p => p.Id == creditorId);
+                if (cred is not null && !cred.Bankrupt) cred.Money += amount;
+            }
+            return true;
+        }
+        state.PendingDebt = new PendingDebtState { DebtorId = payer.Id, CreditorId = creditorId, Amount = amount, Reason = reason };
+        state.Phase = "debt";
+        return false;
+    }
+
+    private static void AdvanceAuctionCursor(GameState state)
+    {
+        var auc = state.Auction!;
+        var remaining = auc.EligibleIds.Where(id => !auc.PassedIds.Contains(id)).ToList();
+        if (remaining.Count <= 1 && auc.HighestBidderId is not null) { FinalizeAuction(state); return; }
+        for (var step = 1; step <= auc.EligibleIds.Count; step++)
+        {
+            var next = (auc.TurnCursor + step) % auc.EligibleIds.Count;
+            if (!auc.PassedIds.Contains(auc.EligibleIds[next])) { auc.TurnCursor = next; return; }
+        }
+    }
+
+    private static void FinalizeAuction(GameState state)
+    {
+        var auc = state.Auction!;
+        if (auc.HighestBidderId is not null)
+        {
+            var winner = state.Players.First(p => p.Id == auc.HighestBidderId);
+            winner.Money -= auc.HighestBid;
+            state.Properties[auc.TileId].OwnerId = winner.Id;
+        }
+        state.Auction = null;
+        state.Phase = "post_action";
+    }
+
+    private static void AdvanceTurn(GameState state)
+    {
+        state.DoublesStreak = 0;
+        state.RolledDoublesThisTurn = false;
+        for (var step = 1; step <= state.Players.Count; step++)
+        {
+            var next = (state.CurrentPlayerIndex + step) % state.Players.Count;
+            if (!state.Players[next].Bankrupt) { state.CurrentPlayerIndex = next; break; }
+        }
+        if (!CheckVictory(state)) state.Phase = "pre_roll";
+    }
+
+    private static int RollDie(Func<double> rng) => (int)Math.Floor(rng() * 6) + 1;
+
+    private static List<T> Shuffle<T>(IReadOnlyList<T> items, Func<double> rng)
+    {
+        var list = items.ToList();
+        for (var i = list.Count - 1; i > 0; i--)
+        {
+            var j = (int)Math.Floor(rng() * (i + 1));
+            (list[i], list[j]) = (list[j], list[i]);
+        }
+        return list;
+    }
+
+    private static void AddLog(GameState state, string text, string type)
+    {
+        state.Logs.Insert(0, new LogEntry { Id = ++state.LogCounter, Cycle = state.Cycle, Text = text, Type = type });
+        if (state.Logs.Count > 120) state.Logs.RemoveRange(120, state.Logs.Count - 120);
+    }
+}

@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>دفترچهٔ رسمی چاپی مُلکِ جَم: نبرد فَرّه و گنج (قطع A4)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 14mm;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Vazirmatn', Tahoma, sans-serif;
+      background: #101824;
+      color: #1c150c;
+      line-height: 1.65;
+    }
+    .print-toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: #09111e;
+      border-bottom: 2px solid #d4a843;
+      padding: 10px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #f3d27a;
+    }
+    .print-btn {
+      font-family: inherit;
+      background: linear-gradient(135deg, #f3d27a, #d4a843);
+      color: #1c150c;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 18px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .page {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 14px auto;
+      background: #fbf5e6;
+      border: 2px solid #b88b2e;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.5);
+      padding: 16mm 15mm;
+      position: relative;
+      page-break-after: always;
+      overflow: hidden;
+    }
+    .page::before {
+      content: '';
+      position: absolute;
+      inset: 6mm;
+      border: 1.5px solid rgba(184, 139, 46, 0.55);
+      pointer-events: none;
+    }
+    .cover {
+      background: radial-gradient(circle at top, #182f4f 0%, #09111e 72%);
+      color: #f4efe4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+    }
+    .cover h1 { font-size: 38pt; font-weight: 900; color: #f3d27a; margin-top: 8mm; }
+    .cover h2 { font-size: 16pt; font-weight: 700; color: #7ee8e4; margin-top: 2mm; }
+    .cover-hero {
+      width: 112mm;
+      height: 148mm;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 3px solid #d4a843;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+    }
+    .cover-footer {
+      border-top: 1px solid rgba(212, 168, 67, 0.5);
+      padding-top: 5mm;
+      width: 85%;
+      font-size: 10.5pt;
+      color: #d6cbb3;
+    }
+    h2.sec-title {
+      font-size: 16pt;
+      font-weight: 900;
+      color: #10243d;
+      border-bottom: 2.5px solid #d4a843;
+      padding-bottom: 2mm;
+      margin-bottom: 5mm;
+    }
+    h3 {
+      font-size: 11.5pt;
+      font-weight: 800;
+      color: #7c2020;
+      margin: 4mm 0 2mm;
+    }
+    p, li { font-size: 9.8pt; text-align: justify; }
+    ul, ol { padding-right: 5mm; margin-bottom: 3mm; }
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7mm;
+      align-items: start;
+    }
+    .callout {
+      background: #f2e6cb;
+      border-right: 4px solid #b88b2e;
+      padding: 3.5mm 4mm;
+      border-radius: 6px;
+      margin: 3.5mm 0;
+    }
+    .callout-dark {
+      background: #10243d;
+      color: #f4efe4;
+      border-right: 4px solid #f3d27a;
+      padding: 4mm 5mm;
+      border-radius: 6px;
+      margin: 4mm 0;
+    }
+    .callout-dark strong { color: #f3d27a; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 3mm 0;
+      font-size: 8.8pt;
+    }
+    th {
+      background: #10243d;
+      color: #f3d27a;
+      padding: 2.2mm 2.5mm;
+      text-align: right;
+    }
+    td {
+      border-bottom: 1px solid #d4c4a2;
+      padding: 2mm 2.5mm;
+      vertical-align: top;
+    }
+    tr:nth-child(even) td { background: rgba(212, 168, 67, 0.08); }
+    .art-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 3mm;
+      margin: 4mm 0;
+    }
+    .art-card {
+      text-align: center;
+      font-size: 8.5pt;
+      font-weight: 700;
+      color: #10243d;
+    }
+    .art-card img {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1.5px solid #b88b2e;
+      display: block;
+      margin-bottom: 1.5mm;
+    }
+    .page-num {
+      position: absolute;
+      bottom: 8mm;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 9pt;
+      font-weight: 800;
+      color: #7a5c1d;
+    }
+    @media print {
+      body { background: #fff; }
+      .print-toolbar { display: none; }
+      .page { margin: 0; box-shadow: none; border: none; width: auto; min-height: 268mm; }
+    }
+  /* GENERATED_CARD_CSS_START */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4.5mm;
+      margin-top: 2mm;
+    }
+    .hero-card {
+      border-radius: 10px;
+      border: 1.8px solid var(--accent);
+      background: #0e1420;
+      color: #f4efe4;
+      overflow: hidden;
+      break-inside: avoid;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.22);
+    }
+    .hc-inner {
+      border: 1px solid rgba(212,168,67,0.35);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .hc-art {
+      position: relative;
+      height: 36mm;
+      background: #132036;
+      overflow: hidden;
+    }
+    .hc-art img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+    }
+    .hc-fallback {
+      width: 100%;
+      height: 100%;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 2mm;
+      color: var(--secondary);
+      font-size: 11pt;
+    }
+    .hc-fallback span { font-size: 22pt; }
+    .hc-corner {
+      position: absolute;
+      width: 3.5mm;
+      height: 3.5mm;
+      border-color: var(--secondary);
+      opacity: 0.85;
+    }
+    .hc-corner.tl { top: 2mm; left: 2mm; border-top: 1.5px solid var(--secondary); border-left: 1.5px solid var(--secondary); }
+    .hc-corner.tr { top: 2mm; right: 2mm; border-top: 1.5px solid var(--secondary); border-right: 1.5px solid var(--secondary); }
+    .hc-corner.bl { bottom: 3mm; left: 2mm; border-bottom: 1.5px solid var(--secondary); border-left: 1.5px solid var(--secondary); }
+    .hc-corner.br { bottom: 3mm; right: 2mm; border-bottom: 1.5px solid var(--secondary); border-right: 1.5px solid var(--secondary); }
+    .hc-motif {
+      position: absolute;
+      top: 1.8mm;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(9,17,30,0.84);
+      border: 1px solid var(--accent);
+      color: var(--secondary);
+      font-size: 6.5pt;
+      font-weight: 800;
+      padding: 0.5mm 2.5mm;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+    .hc-ribbon {
+      position: relative;
+      height: 2.2mm;
+      background: var(--accent);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .hc-diamond {
+      width: 3.5mm;
+      height: 3.5mm;
+      background: #0e1420;
+      border: 1.5px solid var(--accent);
+      transform: rotate(45deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hc-diamond span {
+      width: 1.4mm;
+      height: 1.4mm;
+      background: var(--secondary);
+      display: block;
+    }
+    .hc-medallion {
+      position: absolute;
+      right: 3mm;
+      top: -6.5mm;
+      width: 13mm;
+      height: 13mm;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      background: #0e1420;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+    }
+    .hc-medallion img { width: 100%; height: 100%; object-fit: cover; }
+    .hc-med-sym { font-size: 13pt; }
+    .hc-body {
+      display: flex;
+      gap: 2.5mm;
+      padding: 3mm 2.8mm 2mm;
+      background: #101622;
+    }
+    .hc-rail {
+      width: 12mm;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.8mm;
+      padding-top: 4.5mm;
+      flex-shrink: 0;
+    }
+    .hc-badge {
+      width: 7.5mm;
+      height: 7.5mm;
+      border-radius: 50%;
+      border: 1.3px solid var(--accent);
+      background: #09111e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9pt;
+    }
+    .hc-info { flex: 1; }
+    .hc-info h4 { font-size: 9.8pt; font-weight: 900; color: #f4efe4; line-height: 1.25; }
+    .hc-role { font-size: 6.8pt; color: #cbd5e1; margin-bottom: 1.5mm; }
+    .hc-role span { color: var(--secondary); }
+    .hc-power {
+      font-size: 7pt;
+      line-height: 1.45;
+      background: rgba(255,255,255,0.05);
+      border-right: 2px solid var(--accent);
+      padding: 1.2mm 2mm;
+      border-radius: 4px;
+      margin-bottom: 1.5mm;
+      color: #f8fafc;
+    }
+    .hc-power strong { color: var(--secondary); }
+    .hc-story, .hc-why {
+      font-size: 6.5pt;
+      line-height: 1.42;
+      color: #cbd5e1;
+      text-align: justify;
+      margin-bottom: 0.8mm;
+    }
+    .hc-story strong, .hc-why strong { color: #f3d27a; }
+    .hc-footer {
+      border-top: 1px solid rgba(212,168,67,0.28);
+      background: #0b111c;
+      text-align: center;
+      font-size: 6.3pt;
+      color: #94a3b8;
+      padding: 1.2mm;
+    }
+    .atlas-table td { font-size: 7.2pt; line-height: 1.42; padding: 1.25mm 1.8mm; vertical-align: top; }
+    .atlas-table th { font-size: 7.8pt; padding: 1.6mm 2mm; }
+    .atlas-pill {
+      display: inline-block;
+      font-size: 6.3pt;
+      font-weight: 800;
+      padding: 0.3mm 1.8mm;
+      border-radius: 4px;
+      margin-top: 0.6mm;
+    }
+    .atlas-why { color: #3f2f14; margin-top: 0.5mm; }
+    /* GENERATED_CARD_CSS_END */
+  </style>
+</head>
+<body>
+  <div class="print-toolbar">
+    <div><strong>دفترچهٔ رسمی چاپی «مُلکِ جَم» (قطع A4)</strong> — آمادهٔ چاپ یا ذخیره به PDF</div>
+    <button class="print-btn" onclick="window.print()">🖨️ چاپ / ذخیره PDF (A4)</button>
+  </div>
+
+  <!-- PAGE 1: COVER -->
+  <section class="page cover">
+    <div>
+      <h1>مُلکِ جَم</h1>
+      <h2>نبردِ فَرّه و گنج — دفترچهٔ رسمی قوانین</h2>
+    </div>
+    <img class="cover-hero" src="../packages/assets/pack/hero_rostam.webp" alt="رستم پهلوان با گرز گاوسار" />
+    <div class="cover-footer">
+      نسخهٔ جامع حالت پیشرفتهٔ <strong>«هفت‌خوان»</strong> و <strong>«فَرّهٔ ویژهٔ ۸ مهره»</strong><br />
+      ۲ تا ۶ پهلوان • ۵۰ تا ۷۵ دقیقه • ردهٔ سنی ۱۰+ سال
+    </div>
+  </section>
+
+  <!-- PAGE 2: SETUP & TURN FLOW -->
+  <section class="page">
+    <h2 class="sec-title">۱. آماده‌سازی میز و ساختار ۴ گام نوبت</h2>
+    <div class="two-col">
+      <div>
+        <h3>آماده‌سازی آغازین</h3>
+        <ol>
+          <li>صفحهٔ ۴۰ خانه‌ای را بگسترانید و دسته‌های <strong>«پیکِ سروش»</strong> و <strong>«گنج‌نامه و داد»</strong> را بُر زده روی صفحه بگذارید.</li>
+          <li>به هر پهلوان دقیقاً <strong>۱۵۰۰ زرِ کیانی</strong> سرمایهٔ شروع بدهید (۲×۵۰۰، ۲×۱۰۰، ۲×۵۰، ۶×۲۰، ۵×۱۰، ۵×۵، ۵×۱).</li>
+          <li>هر بازیکن یکی از <strong>۸ مهرهٔ پهلوانی</strong> را انتخاب می‌کند، روی <strong>درگاهِ نوروز (خانهٔ ۰)</strong> می‌گذارد و یک <strong>توکنِ فَرّه</strong> (رو به سمت فعال) دریافت می‌کند.</li>
+          <li>نشانگر <strong>سپهرِ کیانی</strong> را روی چرخهٔ ۱ و نشانگر <strong>هفت‌خوان</strong> همه را روی پلهٔ ۰ قرار دهید.</li>
+        </ol>
+        <div class="callout">
+          <strong>قاعدهٔ طلایی شارژ در نوروز:</strong> هر بار از <strong>درگاهِ نوروز</strong> عبور کنید، ۲۰۰ زرِ کیانی می‌گیرید (تاجِ کیانی: ۲۴۰ زر) و هم <strong>توکنِ فَرّه</strong> و هم <strong>فَرّهٔ ویژهٔ مهره</strong> دوباره فعال می‌شوند.
+        </div>
+      </div>
+      <div>
+        <h3>۴ گام هر نوبت</h3>
+        <ol>
+          <li><strong>پیش از تاس:</strong> بستن درفش صلح، معامله، ساخت کاروانسرا/دژ یا فعال‌کردن جامِ جَم و کمانِ آرش.</li>
+          <li><strong>پرتاب تاس و حرکت:</strong> دو تاس بریزید. اگر <strong>توکنِ فَرّه</strong> آماده دارید می‌توانید یکی از دو تاس را بازپرتاب کنید. تاس جفت نوبت اضافه می‌دهد؛ ولی <strong>۳ جفت پیاپی</strong> شما را مستقیم به <strong>چاهِ بیژن</strong> می‌برد!</li>
+          <li><strong>اثر خانهٔ مقصد:</strong> سرزمین آزاد را بخرید؛ در غیر این صورت بلافاصله <strong>مزایدهٔ اجباری</strong> از ۱۰ زر برگزار می‌شود. در زمین رقیب، <strong>راهداری</strong> بپردازید (مگر در رهن یا پیمان صلح).</li>
+          <li><strong>رَزمِ پهلوانی و پایان نوبت:</strong> اگر در خانهٔ غیرامن هم‌خانه با رقیب شده‌اید، می‌توانید اعلام رَزم کنید.</li>
+        </ol>
+      </div>
+    </div>
+
+    <h3>چهار گوشهٔ اساطیری صفحه</h3>
+    <div class="art-strip">
+      <div class="art-card">
+        <img src="../packages/assets/pack/tile_00_nowruz.webp" alt="درگاه نوروز" />
+        درگاهِ نوروز (+۲۰۰ زر)
+      </div>
+      <div class="art-card">
+        <img src="../packages/assets/pack/tile_10_bizhan.webp" alt="چاه بیژن" />
+        چاهِ بیژن (اسارت / نظاره‌گر)
+      </div>
+      <div class="art-card">
+        <img src="../packages/assets/pack/tile_20_khan_rostam.webp" alt="خوان رستم" />
+        خوانِ رستم (آرامشگاه امن)
+      </div>
+      <div class="art-card">
+        <img src="../packages/assets/pack/tile_30_shaghad.webp" alt="کمینگاه شغاد" />
+        کمینگاهِ شغاد (سقوط به چاه)
+      </div>
+    </div>
+    <span class="page-num">صفحه ۲</span>
+  </section>
+
+  <!-- PAGE 3: HEROIC DUEL & HAFT KHAN -->
+  <section class="page">
+    <h2 class="sec-title">۲. راهنمای دقیق «رَزمِ پهلوانی» و «هفت‌خوانِ رستم»</h2>
+
+    <div class="callout-dark">
+      <strong>رَزمِ پهلوانی دقیقاً چگونه رخ می‌دهد؟</strong><br />
+      هرگاه مهرهٔ بازیکن فعال پس از حرکت روی هر خانهٔ <strong>غیرامن</strong> (به‌جز درگاهِ نوروز، چاهِ بیژن و خوانِ رستم) دقیقاً در همان خانه‌ای بایستد که مهرهٔ یک رقیب حضور دارد، می‌تواند <strong>«اعلام رَزم»</strong> کند. حریف نمی‌تواند رَزم را رد کند!
+    </div>
+
+    <div class="two-col">
+      <div>
+        <h3>دو نوع شرط در رَزمِ پهلوانی</h3>
+        <ul>
+          <li><strong>حالت الف — رَزمِ ۵۰ زری:</strong> در زمین آزاد، زمین خودتان یا زمین شخص ثالث؛ برنده <strong>۵۰ زرِ کیانی</strong> از بازنده می‌گیرد و <strong>۱ پله در هفت‌خوان</strong> بالا می‌رود.</li>
+          <li><strong>حالت ب — رَزمِ معافیت از راهداری:</strong> اگر زمین متعلق به همان حریفی است که در آن ایستاده و به او راهداری بدهکارید، می‌توانید روی <strong>معافیت از راهداری</strong> رَزم کنید:
+            <ul>
+              <li>برد شما = <strong>راهداری ۰</strong> + صعود ۱ پله در هفت‌خوان!</li>
+              <li>باخت شما = پرداخت کامل راهداری + <strong>۲۵ زر تاوان شکست</strong> + صعود حریف در هفت‌خوان!</li>
+            </ul>
+          </li>
+        </ul>
+        <h3>مثال واقعی نبرد و توکنِ فَرّه مشترک</h3>
+        <div class="callout">
+          فرض کنید <strong>رستم</strong> در حرکتش توکنِ فَرّه را خرج نکرده و روی «تخت جمشید» هم‌خانه با <strong>کیخسرو</strong> می‌شود و اعلام رَزم می‌کند. رستم تاس <strong>۲</strong> و کیخسرو تاس <strong>۴</strong> می‌آورد. رستم توکنِ فَرّهٔ خود را می‌سوزاند و دوباره تاس می‌ریزد و <strong>۶</strong> می‌آورد! اگر کیخسرو هنوز توکنِ فَرّهٔ آماده دارد (حتی در نوبت رستم!) می‌تواند تاسش را بازپرتاب کند؛ وگرنه رستم پیروز رَزم است.
+        </div>
+      </div>
+      <div>
+        <h3>نردبان ۷ پله‌ای هفت‌خوانِ رستم</h3>
+        <p>راه‌های صعود (حداکثر ۱ پله در هر نوبت): پیروزی در <strong>رَزمِ پهلوانی</strong>، ورود به <strong>بیشهٔ مازندران (خانهٔ ۱۶)</strong>، یا ساخت نخستین <strong>دژِ شاهی</strong>.</p>
+        <table>
+          <thead><tr><th>پله</th><th>نام خوان و پاداش</th></tr></thead>
+          <tbody>
+        <tr><td>🐎 <strong>تندیسِ رَخش</strong> (رستمِ دستان)</td><td>تاختِ بی‌امان</td><td>یک‌بار در هر دور، پس از پرتاب تاس عدد حرکت خود را ۱ خانه جلو یا عقب ببرید.</td></tr>
+        <tr><td>🪶 <strong>پَرِ سیمرغ</strong> (زالِ زَر)</td><td>بالِ رهایی</td><td>یک‌بار در هر دور، بی‌هزینه از چاه بیژن آزاد شوید یا کارت «پیک سروش» را تعویض کنید.</td></tr>
+        <tr><td>🔨 <strong>گُرزِ گاوسار</strong> (فریدونِ فرّخ)</td><td>ضربهٔ پهلوانی</td><td>یک‌بار در هر دور، هنگام پرداخت راهداری روی زمین بدون دژ شاهی، تنها نصف راهداری را بپردازید.</td></tr>
+        <tr><td>⚒️ <strong>پُتکِ کاوه</strong> (کاوهٔ آهنگر)</td><td>معمارِ کاربلد</td><td>یک‌بار در هر دور، هنگام ساخت کاروانسرا یا دژ شاهی ۲۵ زر تخفیف بگیرید.</td></tr>
+        <tr><td>🏆 <strong>جامِ جَم</strong> (کیخسروِ کیانی)</td><td>پیش‌بینی سپهر</td><td>یک‌بار در هر دور، پیش از پرتاب تاس ۳ کارت بالای پیک سروش یا گنج‌نامه را ببینید و بچینید.</td></tr>
+        <tr><td>🏹 <strong>کمانِ آرش</strong> (آرشِ کمانگیر)</td><td>تیرِ مرزبان</td><td>یک‌بار در هر دور، وقتی روی یکی از ۴ راه شاهی هستید مستقیماً به هر راه شاهی دیگری پرواز کنید.</td></tr>
+        <tr><td>👑 <strong>تاجِ کیانی</strong> (جمشیدِ پیشدادی)</td><td>خراجِ بهاری</td><td>همیشگی: هنگام عبور از درگاه نوروز، به جای ۲۰۰ زر، ۲۴۰ زر دریافت می‌کنید.</td></tr>
+        <tr><td>🚩 <strong>درفشِ کاویانی</strong> (گُردآفرید)</td><td>فراخوانِ ملت</td><td>یک‌بار در هر دور، هنگام خرید زمین از بانک ۲۰ زر تخفیف بگیرید.</td></tr>
+        <tr><td>💎 <strong>مُهرهٔ بازوبندِ سمنگان</strong> (تهمینه)</td><td>پیمانِ سمنگان</td><td>یک‌بار در هر دور، هنگام خرید زمین یا بستن «درفش صلح و پیمان» ۲۵ زر پاداش پیوند بگیرید و هنگام فکّ رهن از بهرهٔ ۱۰٪ معاف شوید.</td></tr>
+        <tr><td>🔥 <strong>شُعلهٔ پاکِ سیاوش</strong> (سیاوشِ پاک‌نهاد)</td><td>گذر از آتش</td><td>یک‌بار در هر دور، از پرداخت خراجِ دیوان، نذرِ جشنِ سَده یا جریمه‌های نقدی کارت‌های رویداد کاملاً معاف و بی‌گزند عبور کنید.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="two-col" style="margin-top:4mm;">
+      <div>
+        <h3>شرایط ۳گانهٔ پیروزی</h3>
+        <ol>
+          <li><strong>شهریارِ فَرّهمند (سریع‌ترین راه):</strong> نخستین پهلوانی که <strong>۳ نشانِ فَرّهٔ ایزدی</strong> کسب کند (هر دژِ شاهی = ۱ نشان؛ فتح خوان هفتم = ۱ نشان) بی‌درنگ برنده است.</li>
+          <li><strong>پایان ۱۲ چرخهٔ سپهرِ کیانی:</strong> مجموع نقدینگی + ارزش املاک + هزینهٔ ساخت ابنیه + (تعداد نشان فَرّه × ۳۰۰).</li>
+          <li><strong>سلطهٔ کامل:</strong> ورشکستگی تمام رقبای دیگر.</li>
+        </ol>
+      </div>
+      <div>
+        <h3>درفشِ صلح و پیمان (دیپلماسی)</h3>
+        <p>دو پهلوان می‌توانند به مدت <strong>۳ دور</strong> پیمان صلح ببندند تا در زمین‌های یکدیگر راهداری ندهند. شکستن پیمان پیش از موعد <strong>۱۰۰ زر جریمه به خزانه</strong> دارد.</p>
+        <div class="art-strip" style="grid-template-columns: 1fr 1fr;">
+          <div class="art-card">
+            <img src="../packages/assets/pack/tile_39_persepolis.webp" alt="تخت جمشید" />
+            تختِ جمشید (۴۰۰ زر)
+          </div>
+          <div class="art-card">
+            <img src="../packages/assets/pack/tile_37_damavand.webp" alt="کوه دماوند" />
+            کوهِ دماوند (۳۵۰ زر)
+          </div>
+        </div>
+      </div>
+    </div>
+    <span class="page-num">صفحه ۴</span>
+  </section>
+<!-- GENERATED_HEROES_AND_ATLAS_START -->
+  <!-- PAGE 5: HERO CARDS 1-4 -->
+  <section class="page">
+    <h2 class="sec-title">۴. کارت‌های معرفی ۱۰ قهرمانِ شاهنامه و مهره‌هایشان (بخش نخست)</h2>
+    <p style="margin-bottom:2mm;">هر قهرمان با مهرهٔ اصیل شاهنامه‌ای خود و تذهیب اختصاصی وارد میدان می‌شود. در پایین هر کارت، داستان اسطوره‌ای، چرایی انتخاب مهره و قابلیت «فَرّهٔ ویژه» درج شده است.</p>
+    <div class="hero-grid">
+      
+  <article class="hero-card" style="--accent:#d97706; --secondary:#f59e0b;">
+    <div class="hc-inner">
+      <div class="hc-art">
+        <img src="../packages/assets/pack/hero_rostam.webp" alt="رستمِ دستان" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+        <div class="hc-fallback" style="display:none;"><span>🐎</span><strong>رستمِ دستان</strong></div>
+        <span class="hc-corner tl"></span><span class="hc-corner tr"></span>
+        <span class="hc-corner bl"></span><span class="hc-corner br"></span>
+        <div class="hc-motif">❖ تذهیبِ ببرِ بیان ❖</div>
+      </div>
+      <div class="hc-ribbon">
+        <div class="hc-diamond"><span></span></div>
+        <div class="hc-medallion">
+          <img src="../packages/assets/pack/token_rakhsh.webp" alt="تندیسِ رَخش" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+          <span class="hc-med-sym" style="display:none;">🐎</span>
+        </div>
+      </div>
+      <div class="hc-body">
+        <div class="hc-rail">
+          <span class="hc-badge">🐎</span>
+          <span class="hc-badge">⚔️</span>
+        </div>
+        <div class="hc-info">
+          <h4>رستمِ دستان</h4>
+          <div class="hc-role"><span>✦ ✦ ✦</span> | جهان‌پهلوانِ ایران</div>
+          <div class="hc-power">
+            <strong>فَرّهٔ ویژه — تاختِ بی‌امان:</strong> یک‌بار در هر دور، پس از پرتاب تاس عدد حرکت خود را ۱ خانه جلو یا عقب ببرید.
+          </div>
+          <p class="hc-story"><strong>داستان:</strong> تَهمتنِ زابلستان، فرزند زال و رودابه و ستون استوار ایران‌زمین. در تمام روزگاران پرآشوب کیانی، هرگاه ایران در تنگنا می‌افتاد، نام رستم تنها پناهگاه بود.</p>
+          <p class="hc-why"><strong>چرایی انتخاب «تندیسِ رَخش»:</strong> رخش تنها اسب افسانه‌ای است که جز رستم کسی را بر پشت نپذیرفت و در تمام هفت‌خوان همراه و نجات‌بخش او بود؛ از میان تمام نمادها، هیچ‌چیز به اندازهٔ رخش منحصراً از آنِ رستم نیست.</p>
+        </div>
+      </div>
+      <div class="hc-footer">مُلکِ جَم • مهره: تندیسِ رَخش • ۱/۱۰</div>
+    </div>
+  </article>
+
+
+  <article class="hero-card" style="--accent:#eab308; --secondary:#14b8a6;">
+    <div class="hc-inner">
+      <div class="hc-art">
+        <img src="../packages/assets/pack/hero_zal.webp" alt="زالِ زَر" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+        <div class="hc-fallback" style="display:none;"><span>🪶</span><strong>زالِ زَر</strong></div>
+        <span class="hc-corner tl"></span><span class="hc-corner tr"></span>
+        <span class="hc-corner bl"></span><span class="hc-corner br"></span>
+        <div class="hc-motif">❖ تذهیبِ پَرِ سیمرغ ❖</div>
+      </div>
+      <div class="hc-ribbon">
+        <div class="hc-diamond"><span></span></div>
+        <div class="hc-medallion">
+          <img src="../packages/assets/pack/token_simurgh.webp" alt="پَرِ سیمرغ" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+          <span class="hc-med-sym" style="display:none;">🪶</span>
+        </div>
+      </div>
+      <div class="hc-body">
+        <div class="hc-rail">
+          <span class="hc-badge">🪶</span>
+          <span class="hc-badge">✨</span>
+        </div>
+        <div class="hc-info">
+          <h4>زالِ زَر</h4>
+          <div class="hc-role"><span>✦ ✦ ✦</span> | سپهبدِ خردمندِ زابل</div>
+          <div class="hc-power">
+            <strong>فَرّهٔ ویژه — بالِ رهایی:</strong> یک‌بار در هر دور، بی‌هزینه از چاه بیژن آزاد شوید یا کارت «پیک سروش» را تعویض کنید.
+          </div>
+          <p class="hc-story"><strong>داستان:</strong> فرزند سپیدموی سام نریمان که بر فراز کوه البرز در آشیانهٔ سیمرغ پرورش یافت و به خرد، تدبیر و پیوند با جهان غیب در سراسر شاهنامه نامدار شد.</p>
+          <p class="hc-why"><strong>چرایی انتخاب «پَرِ سیمرغ»:</strong> در شاهنامه، سیمرغ هنگام بازگرداندن زال به پدرش، پَری از خود به زال سپرد تا در تنگناها بر آتش نهد؛ زال هم در زایمان رودابه و هم برای درمان رستم از همین پر بهره برد.</p>
+        </div>
+      </div>
+      <div class="hc-footer">مُلکِ جَم • مهره: پَرِ سیمرغ • ۲/۱۰</div>
+    </div>
+  </article>
+
+
+  <article class="hero-card" style="--accent:#ea580c; --secondary:#facc15;">
+    <div class="hc-inner">
+      <div class="hc-art">
+        <img src="../packages/assets/pack/hero_fereydun.webp" alt="فریدونِ فرّخ" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+        <div class="hc-fallback" style="display:none;"><span>🔨</span><strong>فریدونِ فرّخ</strong></div>
+        <span class="hc-corner tl"></span><span class="hc-corner tr"></span>
+        <span class="hc-corner bl"></span><span class="hc-corner br"></span>
+        <div class="hc-motif">❖ تذهیبِ گُرز و شمسه ❖</div>
+      </div>
+      <div class="hc-ribbon">
+        <div class="hc-diamond"><span></span></div>
+        <div class="hc-medallion">
+          <img src="../packages/assets/pack/token_gorz.webp" alt="گُرزِ گاوسار" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+          <span class="hc-med-sym" style="display:none;">🔨</span>
+        </div>
+      </div>
+      <div class="hc-body">
+        <div class="hc-rail">
+          <span class="hc-badge">🔨</span>
+          <span class="hc-badge">🛡️</span>
+        </div>
+        <div class="hc-info">
+          <h4>فریدونِ فرّخ</h4>
+          <div class="hc-role"><span>✦ ✦ ✦</span> | شاهِ دادگرِ پیشدادی</div>
+          <div class="hc-power">
+            <strong>فَرّهٔ ویژه — ضربهٔ پهلوانی:</strong> یک‌بار در هر دور، هنگام پرداخت راهداری روی زمین بدون دژ شاهی، تنها نصف راهداری را بپردازید.
+          </div>
+          <p class="hc-story"><strong>داستان:</strong> براندازندهٔ بیداد هزارسالهٔ ضحاک ماردوش و نماد دادگری، بخشش و فرّه ایزدی. او به یاری کاوهٔ آهنگر ایران را از تاریکی رهانید و ضحاک را در دماوند در بند کشید.</p>
+          <p class="hc-why"><strong>چرایی انتخاب «گُرزِ گاوسار»:</strong> فریدون به یاد «گاو برمایه» (پرورندهٔ کودکی‌اش که به دست ضحاک کشته شد) دستور ساخت گُرز گاوسار را داد و با همین سلاح کاخ ضحاک را گشود.</p>
+        </div>
+      </div>
+      <div class="hc-footer">مُلکِ جَم • مهره: گُرزِ گاوسار • ۳/۱۰</div>
+    </div>
+  </article>
+
+
+  <article class="hero-card" style="--accent:#94a3b8; --secondary:#f97316;">
+    <div class="hc-inner">
+      <div class="hc-art">
+        <img src="../packages/assets/pack/hero_kaveh.webp" alt="کاوهٔ آهنگر" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+        <div class="hc-fallback" style="display:none;"><span>⚒️</span><strong>کاوهٔ آهنگر</strong></div>
+        <span class="hc-corner tl"></span><span class="hc-corner tr"></span>
+        <span class="hc-corner bl"></span><span class="hc-corner br"></span>
+        <div class="hc-motif">❖ تذهیبِ کوره و پولاد ❖</div>
+      </div>
+      <div class="hc-ribbon">
+        <div class="hc-diamond"><span></span></div>
+        <div class="hc-medallion">
+          <img src="../packages/assets/pack/token_kaveh.webp" alt="پُتکِ کاوه" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+          <span class="hc-med-sym" style="display:none;">⚒️</span>
+        </div>
+      </div>
+      <div class="hc-body">
+        <div class="hc-rail">
+          <span class="hc-badge">⚒️</span>
+          <span class="hc-badge">🏰</span>
+        </div>
+        <div class="hc-info">
+          <h4>کاوهٔ آهنگر</h4>
+          <div class="hc-role"><span>✦ ✦ ✦</span> | پیشوای دادخواهان</div>
+          <div class="hc-power">
+            <strong>فَرّهٔ ویژه — معمارِ کاربلد:</strong> یک‌بار در هر دور، هنگام ساخت کاروانسرا یا دژ شاهی ۲۵ زر تخفیف بگیرید.
+          </div>
+          <p class="hc-story"><strong>داستان:</strong> آهنگری از میان مردم که محضر دروغین ضحاک را درید و فریاد دادخواهی سر داد؛ نماد همت مردمی، سازندگی و استواری در برابر بیداد.</p>
+          <p class="hc-why"><strong>چرایی انتخاب «پُتکِ کاوه»:</strong> پتکِ کارگاه آهنگری نماد دسترنج، مهارت ساخت‌وساز و استحکام است و دقیقاً با قدرت ساخت‌وساز ارزان‌تر کاروانسرا و دژ شاهی پیوند می‌خورد.</p>
+        </div>
+      </div>
+      <div class="hc-footer">مُلکِ جَم • مهره: پُتکِ کاوه • ۴/۱۰</div>
+    </div>
+  </article>
+
+    </div>
+    <span class="page-num">صفحه ۵</span>
+  </section>
+
+  <!-- PAGE 6: HERO CARDS 5-8 -->
+  <section class="page">
+    <h2 class="sec-title">۴. کارت‌های معرفی ۱۰ قهرمانِ شاهنامه و مهره‌هایشان (بخش دوم)</h2>
+    <div class="hero-grid">
+      
+  <article class="hero-card" style="--accent:#14b8a6; --secondary:#38bdf8;">
+    <div class="hc-inner">
+      <div class="hc-art">
+        <img src="../packages/assets/pack/hero_kaykhosrow.webp" alt="کیخسروِ کیانی" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+        <div class="hc-fallback" style="display:none;"><span>🏆</span><strong>کیخسروِ کیانی</strong></div>
+        <span class="hc-corner tl"></span><span class="hc-corner tr"></span>
+        <span class="hc-corner bl"></span><span class="hc-corner br"></span>
+        <div class="hc-motif">❖ تذهیبِ هفت‌خطِ جام ❖</div>
+      </div>
+      <div class="hc-ribbon">
+        <div class="hc-diamond"><span></span></div>
+        <div class="hc-medallion">
+          <img src="../packages/assets/pack/token_jam.webp" alt="جامِ جَم" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+          <span class="hc-med-sym" style="display:none;">🏆</span>
+        </div>
+      </div>
+      <div class="hc-body">
+        <div class="hc-rail">
+          <span class="hc-badge">🏆</span>
+          <span class="hc-badge">👁️</span>
+        </div>
+        <div class="hc-info">
+          <h4>کیخسروِ کیانی</h4>
+          <div class="hc-role"><span>✦ ✦ ✦</span> | شاهِ آرمانی و جهان‌بین</div>
+          <div class="hc-power">
+            <strong>فَرّهٔ ویژه — پیش‌بینی سپهر:</strong> یک‌بار در هر دور، پیش از پرتاب تاس ۳ کارت بالای پیک سروش یا گنج‌نامه را ببینید و بچینید.
+          </div>
+          <p class="hc-story"><strong>داستان:</strong> فرزند سیاوش و فرنگیس؛ خردمندترین و دادگرترین پادشاه کیانی که خونخواه پدر شد، ایران را به اوج شکوه رساند و سرانجام در کمال پاکدامنی از تخت کنار رفت.</p>
+          <p class="hc-why"><strong>چرایی انتخاب «جامِ جَم»:</strong> در شاهنامه جام گیتی‌نما (جام جم) در دست کیخسرو است؛ او با نگریستن در هفت خط جام جای بیژن در چاه توران را می‌بیند و آیندهٔ نبردها را تدبیر می‌کند.</p>
+        </div>
+      </div>
+      <div class="hc-footer">مُلکِ جَم • مهره: جامِ جَم • ۵/۱۰</div>
+    </div>
+  </article>
+
+
+  <article class="hero-card" style="--accent:#38bdf8; --secondary:#e2e8f0;">
+    <div class="hc-inner">
+      <div class="hc-art">
+        <img src="../packages/assets/pack/hero_arash.webp" alt="آرشِ کمانگیر" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+        <div class="hc-fallback" style="display:none;"><span>🏹</span><strong>آرشِ کمانگیر</strong></div>
+        <span class="hc-corner tl"></span><span class="hc-corner tr"></span>
+        <span class="hc-corner bl"></span><span class="hc-corner br"></span>
+        <div class="hc-motif">❖ تذهیبِ البرز و تیر ❖</div>
+      </div>
+      <div class="hc-ribbon">
+        <div class="hc-diamond"><span></span></div>
+        <div class="hc-medallion">
+          <img src="../packages/assets/pack/token_arash.webp" alt="کمانِ آرش" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+          <span class="hc-med-sym" style="display:none;">🏹</span>
+        </div>
+      </div>
+      <div class="hc-body">
+        <div class="hc-rail">
+          <span class="hc-badge">🏹</span>
+          <span class="hc-badge">🌬️</span>
+        </div>
+        <div class="hc-info">
+          <h4>آرشِ کمانگیر</h4>
+          <div class="hc-role"><span>✦ ✦ ✦</span> | مرزآفرینِ ایران‌زمین</div>
+          <div class="hc-power">
+            <strong>فَرّهٔ ویژه — تیرِ مرزبان:</strong> یک‌بار در هر دور، وقتی روی یکی از ۴ راه شاهی هستید مستقیماً به هر راه شاهی دیگری پرواز کنید.
+          </div>
+          <p class="hc-story"><strong>داستان:</strong> تیرانداز فداکار ایران در روزگار منوچهر شاه که برای تعیین مرز ایران و توران، تمام جان و توان خود را در کمان نهاد و نامش جاودانه شد.</p>
+          <p class="hc-why"><strong>چرایی انتخاب «کمانِ آرش»:</strong> کمان و تیر آرش نماد پیمودن مسافت‌های دوردست با یک پرتاب است و به همین دلیل قدرت پرواز مستقیم میان ۴ راه شاهی نقشه را به او می‌دهد.</p>
+        </div>
+      </div>
+      <div class="hc-footer">مُلکِ جَم • مهره: کمانِ آرش • ۶/۱۰</div>
+    </div>
+  </article>
+
+
+  <article class="hero-card" style="--accent:#a855f7; --secondary:#facc15;">
+    <div class="hc-inner">
+      <div class="hc-art">
+        <img src="../packages/assets/pack/hero_jamshid.webp" alt="جمشیدِ پیشدادی" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+        <div class="hc-fallback" style="display:none;"><span>👑</span><strong>جمشیدِ پیشدادی</strong></div>
+        <span class="hc-corner tl"></span><span class="hc-corner tr"></span>
+        <span class="hc-corner bl"></span><span class="hc-corner br"></span>
+        <div class="hc-motif">❖ تذهیبِ تختِ جمشید ❖</div>
+      </div>
+      <div class="hc-ribbon">
+        <div class="hc-diamond"><span></span></div>
+        <div class="hc-medallion">
+          <img src="../packages/assets/pack/token_taj.webp" alt="تاجِ کیانی" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+          <span class="hc-med-sym" style="display:none;">👑</span>
+        </div>
+      </div>
+      <div class="hc-body">
+        <div class="hc-rail">
+          <span class="hc-badge">👑</span>
+          <span class="hc-badge">☀️</span>
+        </div>
+        <div class="hc-info">
+          <h4>جمشیدِ پیشدادی</h4>
+          <div class="hc-role"><span>✦ ✦ ✦</span> | بنیان‌گذارِ نوروز و مُلکِ جَم</div>
+          <div class="hc-power">
+            <strong>فَرّهٔ ویژه — خراجِ بهاری:</strong> همیشگی: هنگام عبور از درگاه نوروز، به جای ۲۰۰ زر، ۲۴۰ زر دریافت می‌کنید.
+          </div>
+          <p class="hc-story"><strong>داستان:</strong> شاهِ سازندهٔ پیشدادی که هنرها، بافندگی، پزشکی، کشتی‌رانی و جشن باشکوه نوروز را بنیاد نهاد و نام سراسر این بازی («مُلکِ جَم») از اوست.</p>
+          <p class="hc-why"><strong>چرایی انتخاب «تاجِ کیانی»:</strong> جمشید آفرینندهٔ روز هرمز فروردین (نوروز) و تخت شاهی است؛ بنابراین تاج کیانی و پاداش همیشگی عبور از درگاه نوروز (۲۴۰ زر) پیوندی مستقیم با او دارد.</p>
+        </div>
+      </div>
+      <div class="hc-footer">مُلکِ جَم • مهره: تاجِ کیانی • ۷/۱۰</div>
+    </div>
+  </article>
+
+
+  <article class="hero-card" style="--accent:#dc2626; --secondary:#fbbf24;">
+    <div class="hc-inner">
+      <div class="hc-art">
+        <img src="../packages/assets/pack/hero_gordafarid.webp" alt="گُردآفرید" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+        <div class="hc-fallback" style="display:none;"><span>🚩</span><strong>گُردآفرید</strong></div>
+        <span class="hc-corner tl"></span><span class="hc-corner tr"></span>
+        <span class="hc-corner bl"></span><span class="hc-corner br"></span>
+        <div class="hc-motif">❖ تذهیبِ درفشِ سپیددژ ❖</div>
+      </div>
+      <div class="hc-ribbon">
+        <div class="hc-diamond"><span></span></div>
+        <div class="hc-medallion">
+          <img src="../packages/assets/pack/token_derafsh.webp" alt="درفشِ کاویانی" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+          <span class="hc-med-sym" style="display:none;">🚩</span>
+        </div>
+      </div>
+      <div class="hc-body">
+        <div class="hc-rail">
+          <span class="hc-badge">🚩</span>
+          <span class="hc-badge">⚔️</span>
+        </div>
+        <div class="hc-info">
+          <h4>گُردآفرید</h4>
+          <div class="hc-role"><span>✦ ✦ ✦</span> | پاسدارِ دژِ سپید</div>
+          <div class="hc-power">
+            <strong>فَرّهٔ ویژه — فراخوانِ ملت:</strong> یک‌بار در هر دور، هنگام خرید زمین از بانک ۲۰ زر تخفیف بگیرید.
+          </div>
+          <p class="hc-story"><strong>داستان:</strong> نخستین بانوی رزم‌آور شاهنامه و دختر گژدهم که جامهٔ رزم پوشید و در دژ سپید یک‌تنه در برابر سپاه سهراب ایستاد تا پرچم ایران بر زمین نیفتد.</p>
+          <p class="hc-why"><strong>چرایی انتخاب «درفشِ کاویانی»:</strong> درفش کاویانی نماد پایداری و دفاع از مرزهای ایران است؛ گردآفرید که در دژ سپید نگهبان نخستین سنگر ایران بود، شایسته‌ترین پرچمدار آن در میدان است.</p>
+        </div>
+      </div>
+      <div class="hc-footer">مُلکِ جَم • مهره: درفشِ کاویانی • ۸/۱۰</div>
+    </div>
+  </article>
+
+    </div>
+    <span class="page-num">صفحه ۶</span>
+  </section>
+
+  <!-- PAGE 7: HERO CARDS 9-10 + ATLAS PART 1 -->
+  <section class="page">
+    <h2 class="sec-title">۴. بانوی سمنگان و سیاوشِ پاک‌نهاد + اطلس ۴۰ خانه (خانه‌های ۰ تا ۱۳)</h2>
+    <div class="hero-grid" style="margin-bottom:3mm;">
+      
+  <article class="hero-card" style="--accent:#10b981; --secondary:#f472b6;">
+    <div class="hc-inner">
+      <div class="hc-art">
+        <img src="../packages/assets/pack/hero_tahmineh.webp" alt="تهمینه" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+        <div class="hc-fallback" style="display:none;"><span>💎</span><strong>تهمینه</strong></div>
+        <span class="hc-corner tl"></span><span class="hc-corner tr"></span>
+        <span class="hc-corner bl"></span><span class="hc-corner br"></span>
+        <div class="hc-motif">❖ تذهیبِ نگینِ سمنگان ❖</div>
+      </div>
+      <div class="hc-ribbon">
+        <div class="hc-diamond"><span></span></div>
+        <div class="hc-medallion">
+          <img src="../packages/assets/pack/token_bazuband.webp" alt="مُهرهٔ بازوبندِ سمنگان" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+          <span class="hc-med-sym" style="display:none;">💎</span>
+        </div>
+      </div>
+      <div class="hc-body">
+        <div class="hc-rail">
+          <span class="hc-badge">💎</span>
+          <span class="hc-badge">🕊️</span>
+        </div>
+        <div class="hc-info">
+          <h4>تهمینه</h4>
+          <div class="hc-role"><span>✦ ✦ ✦</span> | بانوی فرزانهٔ سمنگان</div>
+          <div class="hc-power">
+            <strong>فَرّهٔ ویژه — پیمانِ سمنگان:</strong> یک‌بار در هر دور، هنگام خرید زمین یا بستن «درفش صلح و پیمان» ۲۵ زر پاداش پیوند بگیرید و هنگام فکّ رهن از بهرهٔ ۱۰٪ معاف شوید.
+          </div>
+          <p class="hc-story"><strong>داستان:</strong> دختر خردمند و شجاع شاه سمنگان که آگاهانه و با وقار، رستمِ تهمتن را در بارگاه پدر برگزید و مادر سهرابِ نامدار شد؛ نماد تدبیر، پیمان و وفاداری.</p>
+          <p class="hc-why"><strong>چرایی انتخاب «مُهرهٔ بازوبندِ سمنگان»:</strong> مشهورترین و پرمعناترین یادگار پیوندخورده با تهمینه در شاهنامه، مُهرهٔ بازوبند گوهرنشان رستم است که به امانت نزد تهمینه ماند تا نشانهٔ پیمان و شناخت باشد.</p>
+        </div>
+      </div>
+      <div class="hc-footer">مُلکِ جَم • مهره: مُهرهٔ بازوبندِ سمنگان • ۹/۱۰</div>
+    </div>
+  </article>
+
+
+  <article class="hero-card" style="--accent:#f59e0b; --secondary:#ef4444;">
+    <div class="hc-inner">
+      <div class="hc-art">
+        <img src="../packages/assets/pack/hero_siavash.webp" alt="سیاوشِ پاک‌نهاد" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+        <div class="hc-fallback" style="display:none;"><span>🔥</span><strong>سیاوشِ پاک‌نهاد</strong></div>
+        <span class="hc-corner tl"></span><span class="hc-corner tr"></span>
+        <span class="hc-corner bl"></span><span class="hc-corner br"></span>
+        <div class="hc-motif">❖ تذهیبِ شعلهٔ وَر ❖</div>
+      </div>
+      <div class="hc-ribbon">
+        <div class="hc-diamond"><span></span></div>
+        <div class="hc-medallion">
+          <img src="../packages/assets/pack/token_siavash.webp" alt="شُعلهٔ پاکِ سیاوش" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+          <span class="hc-med-sym" style="display:none;">🔥</span>
+        </div>
+      </div>
+      <div class="hc-body">
+        <div class="hc-rail">
+          <span class="hc-badge">🔥</span>
+          <span class="hc-badge">⚖️</span>
+        </div>
+        <div class="hc-info">
+          <h4>سیاوشِ پاک‌نهاد</h4>
+          <div class="hc-role"><span>✦ ✦ ✦</span> | شهریارِ راستی و وَرِ آتش</div>
+          <div class="hc-power">
+            <strong>فَرّهٔ ویژه — گذر از آتش:</strong> یک‌بار در هر دور، از پرداخت خراجِ دیوان، نذرِ جشنِ سَده یا جریمه‌های نقدی کارت‌های رویداد کاملاً معاف و بی‌گزند عبور کنید.
+          </div>
+          <p class="hc-story"><strong>داستان:</strong> شاهزادهٔ پاکدامن ایران و پدر کیخسرو که به ناحق متهم شد، اما برای اثبات راستی خود از میان کوه آتش گذشت و در توران شهر آرمانی سیاوش‌گرد را بنا نهاد.</p>
+          <p class="hc-why"><strong>چرایی انتخاب «شُعلهٔ پاکِ سیاوش»:</strong> گذر بی‌گزند سیاوش از کوه آتش (آزمون وَر) درخشان‌ترین نماد پاکی و مصونیت در کل شاهنامه است و به او توان عبور بی‌گزند از خراج‌ها و جریمه‌ها را می‌دهد.</p>
+        </div>
+      </div>
+      <div class="hc-footer">مُلکِ جَم • مهره: شُعلهٔ پاکِ سیاوش • ۱۰/۱۰</div>
+    </div>
+  </article>
+
+    </div>
+    <h3 style="margin-top:2mm;">۵. اطلس کامل ۴۰ خانهٔ مُلکِ جَم (خانه‌های ۰ تا ۹)</h3>
+    <table class="atlas-table">
+      <thead><tr><th>#</th><th>نام خانه و اقلیم</th><th>ارزش</th><th>داستان شاهنامه‌ای و چرایی انتخاب</th></tr></thead>
+      <tbody>
+        
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۰</td>
+      <td style="width:19%;"><strong>درگاهِ نوروز</strong><br/><span class="atlas-pill" style="background:#1e324e;color:#f4efe4;">گوشهٔ آغاز</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">—</td>
+      <td>
+        <div>با دمیدن سپیدهٔ نوروز و برپایی تخت جمشید، پهلوانان از خزانهٔ کیانی ۲۰۰ زر توشهٔ راه می‌گیرند.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> نقطهٔ آغاز چرخهٔ سال و نماد تخت‌نشینی جمشید در روز هرمز فروردین؛ عبور از آن ۲۰۰ زر توشه و شارژ دوبارهٔ توکن فَرّه و قابلیت مهره را به همراه دارد.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۱</td>
+      <td style="width:19%;"><strong>بیشهٔ نَیزارِ هامون</strong><br/><span class="atlas-pill" style="background:#7a4b2a;color:#fff;">مرزهای هامون</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">۶۰ زر</td>
+      <td>
+        <div>نیزارهای پهناور سیستان در کنار دریاچهٔ هامون؛ نخستین منزل مرزی زابلستان.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> نخستین منزل مرزی سیستان و زادبوم خاندان سام؛ به عنوان ارزان‌ترین سرزمین نقشه، دروازهٔ ورود بازیکنان به مالکیت و سرمایه‌گذاری است.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۲</td>
+      <td style="width:19%;"><strong>گنج‌نامه و داد</strong><br/><span class="atlas-pill" style="background:#1e324e;color:#f4efe4;">گنج‌نامه و داد</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">—</td>
+      <td>
+        <div>احکام دادگری، گنج‌های نیاکان و جشن‌های ایران باستان.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> نخستین خانهٔ گنج‌نامه و داد؛ بازتاب احکام دادگری، جشن‌های ملی و پیشامدهای خزانه در روزگار باستان.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۳</td>
+      <td style="width:19%;"><strong>دشتِ سَمنگان</strong><br/><span class="atlas-pill" style="background:#7a4b2a;color:#fff;">مرزهای هامون</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">۶۰ زر</td>
+      <td>
+        <div>سرزمینِ پیوند رستم و تهمینه؛ دشتی سرسبز بر سر راه شکارگاه توران.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> دشت شکارگاه رستم و محل پیوند رستم و تهمینه (آغاز حماسهٔ رستم و سهراب)؛ همراه با هامون ارزان‌ترین اقلیم نقشه را برای انحصار سریع می‌سازد.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۴</td>
+      <td style="width:19%;"><strong>خَراجِ دیوان</strong><br/><span class="atlas-pill" style="background:#1e324e;color:#f4efe4;">خراج و نذر</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">خراج ۲۰۰ زر</td>
+      <td>
+        <div>باج و خراج سالانهٔ دیوان سالار برای نگهداری سپاه مرزداران.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> نخستین خراج سنگین نقشه (۲۰۰ زر) که تعادل نقدینگی ابتدای بازی را کنترل می‌کند و نشان‌دهندهٔ هزینهٔ نگهداری سپاه مرزداران است.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۵</td>
+      <td style="width:19%;"><strong>چاپارخانهٔ بلخ</strong><br/><span class="atlas-pill" style="background:#3b4252;color:#f3d27a;">راه‌های شاهی</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">۲۰۰ زر</td>
+      <td>
+        <div>تندروترین ایستگاه چاپاری شرق ایران که خبرهای رزم و بزم را به پایتخت می‌رساند.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> نخستین ایستگاه از ۴ راه شاهی در شرق ایران؛ ستون ارتباطی خراسان و مبنای شبکهٔ درآمدی راه‌های شاهی.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۶</td>
+      <td style="width:19%;"><strong>زابلستان</strong><br/><span class="atlas-pill" style="background:#5fa8d3;color:#0c1b2a;">خاستگاه پهلوانان</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">۱۰۰ زر</td>
+      <td>
+        <div>مهد دلیران و خاندان سام و زال و رستم؛ دژ تسخیرناپذیرِ پهلوانی.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> پایتخت خاندان رستم و مهد دلیران ایران؛ به عنوان آغازگر اقلیم آبی روشن، یکی از بهترین سرمایه‌گذاری‌های میانهٔ بازی است.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۷</td>
+      <td style="width:19%;"><strong>پیکِ سروش</strong><br/><span class="atlas-pill" style="background:#1e324e;color:#f4efe4;">پیکِ سروش</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">—</td>
+      <td>
+        <div>پیام‌آور غیبی و چرخش ناگهانی گردون سپهر.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> نخستین خانهٔ پیک سروش؛ نماد چرخش‌های غیبی و غیرمنتظرهٔ سپهر که ریتم حرکت روی نقشه را پویا می‌کند.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۸</td>
+      <td style="width:19%;"><strong>کابلستان</strong><br/><span class="atlas-pill" style="background:#5fa8d3;color:#0c1b2a;">خاستگاه پهلوانان</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">۱۰۰ زر</td>
+      <td>
+        <div>دیار رودابه و باغ‌های پرشکوفه بر دامنهٔ هندوکش.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> دیار رودابه و مهراب شاه؛ سرزمین عشق زال و رودابه که در کنار زابلستان پیوند تاریخی دو خاندان بزرگ شاهنامه را نشان می‌دهد.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۹</td>
+      <td style="width:19%;"><strong>شهرِ کهن مَرو</strong><br/><span class="atlas-pill" style="background:#5fa8d3;color:#0c1b2a;">خاستگاه پهلوانان</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">۱۲۰ زر</td>
+      <td>
+        <div>نگین خراسان و شاهراه کاروان‌های ابریشم در روزگار کیانیان.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> نگین خراسان و شاهراه کاروان‌های ابریشم در روزگار کیانی؛ ارزشمندترین خانهٔ اقلیم آبی روشن.</div>
+      </td>
+    </tr>
+  
+      </tbody>
+    </table>
+    <span class="page-num">صفحه ۷</span>
+  </section>
+
+  <!-- PAGE 8: ATLAS PART 2 (TILES 10-24) -->
+  <section class="page">
+    <h2 class="sec-title">۵. اطلس کامل ۴۰ خانهٔ مُلکِ جَم (خانه‌های ۱۰ تا ۲۴)</h2>
+    <table class="atlas-table">
+      <thead><tr><th>#</th><th>نام خانه و اقلیم</th><th>ارزش</th><th>داستان شاهنامه‌ای و چرایی انتخاب</th></tr></thead>
+      <tbody>
+        
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۱۰</td>
+      <td style="width:19%;"><strong>چاهِ بیژن</strong><br/><span class="atlas-pill" style="background:#1e324e;color:#f4efe4;">گوشهٔ اسارت</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">—</td>
+      <td>
+        <div>چاه تاریکی که افراسیاب بیژن را در آن افکند تا رستم سنگِ اکوان را از سر آن برگیرد.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> گوشهٔ دوم نقشه و نماد اسارت در شاهنامه؛ چاه تاریکی که افراسیاب بیژن را در آن افکند و رستم سنگ اکوان را از سر آن برداشت.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۱۱</td>
+      <td style="width:19%;"><strong>دژِ سِپند</strong><br/><span class="atlas-pill" style="background:#9c356c;color:#fff;">دژهای اساطیری</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">۱۴۰ زر</td>
+      <td>
+        <div>کوهستانِ استواری که رستم در جامهٔ نمک‌فروشان بر آن چیره شد.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> نخستین دژ از سه‌گانهٔ دژهای اقلیم ارغوانی؛ جایی که رستم در نوجوانی با تدبیر نمک‌فروشان بر آن چیره شد.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۱۲</td>
+      <td style="width:19%;"><strong>کاریزِ آناهیتا</strong><br/><span class="atlas-pill" style="background:#1e9e9a;color:#fff;">منابع ایزدی</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">۱۵۰ زر</td>
+      <td>
+        <div>سرچشمهٔ آب‌های پاک و ایزدبانوی فراوانی و برکت.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> نخستین منبع ایزدی (عنصر مقدس آب)؛ درآمد آن بر پایهٔ عدد تاس (چرخ سپهر) است و نماد برکت و آبادانی ایران باستان به شمار می‌رود.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۱۳</td>
+      <td style="width:19%;"><strong>دژِ بهمن</strong><br/><span class="atlas-pill" style="background:#9c356c;color:#fff;">دژهای اساطیری</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">۱۴۰ زر</td>
+      <td>
+        <div>دژِ آتشینِ جادوان که به نام کیخسرو و فرّه ایزدی گشوده شد.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> دومین دژ افسانه‌ای اقلیم ارغوانی؛ دژ آتشین جادوان که تنها با فرّه ایزدی کیخسرو گشوده شد.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۱۴</td>
+      <td style="width:19%;"><strong>دژِ سپید</strong><br/><span class="atlas-pill" style="background:#9c356c;color:#fff;">دژهای اساطیری</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">۱۶۰ زر</td>
+      <td>
+        <div>دژ مرزی استواری که گُردآفرید در آن یک‌تنه در برابر سپاه سهراب ایستاد تا پرچم ایران بر زمین نیفتد.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> سومین دژ افسانه‌ای اقلیم ارغوانی و سنگر حماسه‌ساز گردآفرید در برابر سهراب؛ جایگزین گنگ‌دژ برای یکدستی سه‌گانهٔ دژها و جلوگیری از هم‌پوشانی با سیاوش‌گرد.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۱۵</td>
+      <td style="width:19%;"><strong>کاروانسرای تیسفون</strong><br/><span class="atlas-pill" style="background:#3b4252;color:#f3d27a;">راه‌های شاهی</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">۲۰۰ زر</td>
+      <td>
+        <div>منزلگاه شاهانهٔ بازرگانان در کنار رود دجله.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> دومین راه شاهی در غرب ایران و کرانهٔ دجله؛ پیونددهندهٔ کاروان‌های بازرگانی غرب به مرکز شاهنشاهی.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۱۶</td>
+      <td style="width:19%;"><strong>بیشهٔ مازندران</strong><br/><span class="atlas-pill" style="background:#d97724;color:#fff;">سرزمین‌های آزمون</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">۱۸۰ زر</td>
+      <td>
+        <div>میدان هفت‌خوانِ رستم! ورود به این بیشهٔ پررمزوراز، یک پله شما را در هفت‌خوان پیش می‌برد.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> میدان اصلی هفت‌خوان رستم؛ به همین دلیل اثر مکانیکی ویژه دارد و ورود به آن یک پله بازیکن را در نوار هفت‌خوان پیش می‌برد.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۱۷</td>
+      <td style="width:19%;"><strong>گنج‌نامه و داد</strong><br/><span class="atlas-pill" style="background:#1e324e;color:#f4efe4;">گنج‌نامه و داد</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">—</td>
+      <td>
+        <div>احکام دادگری، گنج‌های نیاکان و جشن‌های ایران باستان.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> دومین خانهٔ گنج‌نامه و داد در میانهٔ ضلع غربی برای ایجاد توازن رویدادها در میانهٔ بازی.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۱۸</td>
+      <td style="width:19%;"><strong>هاماوران</strong><br/><span class="atlas-pill" style="background:#d97724;color:#fff;">سرزمین‌های آزمون</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">۱۸۰ زر</td>
+      <td>
+        <div>سرزمین سودابه و نبرد سرنوشت‌ساز کاووس و سپاهیان تهمتن.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> سرزمین سودابه و نبرد بزرگ رستم برای رهایی کیکاووس؛ بخشی از اقلیم پرتردد و راهبردی نارنجی.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۱۹</td>
+      <td style="width:19%;"><strong>دیارِ توران</strong><br/><span class="atlas-pill" style="background:#d97724;color:#fff;">سرزمین‌های آزمون</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">۲۰۰ زر</td>
+      <td>
+        <div>قلمرو افراسیاب و پیران ویسه در آن سوی رود جیحون.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> قلمرو افراسیاب و کانون نبردهای بزرگ ایران و توران؛ گران‌ترین خانهٔ اقلیم نارنجی که بیشترین برخورد و رزم پهلوانی در آن رخ می‌دهد.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۲۰</td>
+      <td style="width:19%;"><strong>خوانِ رستم</strong><br/><span class="atlas-pill" style="background:#1e324e;color:#f4efe4;">گوشهٔ آرامش</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">—</td>
+      <td>
+        <div>بزم و آرامش پهلوانی؛ در اینجا هیچ خراجی گرفته نمی‌شود و سپاه می‌آساید.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> گوشهٔ سوم نقشه و نقطهٔ امن میانی؛ یادآور گشاده‌دستی و بزم پهلوانی رستم که در آن هیچ خراج و خطری نیست.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۲۱</td>
+      <td style="width:19%;"><strong>بلخِ بامی</strong><br/><span class="atlas-pill" style="background:#b52d2d;color:#fff;">پایتخت‌های کیانی</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">۲۲۰ زر</td>
+      <td>
+        <div>ام‌البلاد و تختگاه گشتاسپ و لُهراسپ؛ کانون خرد و آیین مزدایی.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> پایتخت لهراسپ و گشتاسپ و کانون خرد و آیین مزدایی؛ آغازگر اقلیم سرخ و پایتخت‌های کیانی.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۲۲</td>
+      <td style="width:19%;"><strong>پیکِ سروش</strong><br/><span class="atlas-pill" style="background:#1e324e;color:#f4efe4;">پیکِ سروش</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">—</td>
+      <td>
+        <div>پیام‌آور غیبی و چرخش ناگهانی گردون سپهر.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> دومین خانهٔ پیک سروش در نیمهٔ دوم نقشه برای ایجاد چرخش‌های سرنوشت‌ساز در مرحلهٔ میانی.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۲۳</td>
+      <td style="width:19%;"><strong>سیاوش‌گِرد</strong><br/><span class="atlas-pill" style="background:#b52d2d;color:#fff;">پایتخت‌های کیانی</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">۲۲۰ زر</td>
+      <td>
+        <div>شهر بهشتی که سیاوش با دستان پاک خود پی افکند.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> شهر آرمانی که سیاوشِ پاک‌نهاد با دستان خود بنا کرد؛ یادگار پاکی و دادگری او در اقلیم سرخ.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۲۴</td>
+      <td style="width:19%;"><strong>استخرِ پارس</strong><br/><span class="atlas-pill" style="background:#b52d2d;color:#fff;">پایتخت‌های کیانی</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">۲۴۰ زر</td>
+      <td>
+        <div>پایتخت پرشکوه کیانی و خزانهٔ سنگ‌نبشته‌های کهن.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> خزانهٔ سنگ‌نبشته‌ها و پایتخت کهن پارس؛ گران‌ترین خانهٔ اقلیم سرخ و پل گذار به سرزمین‌های طلایی.</div>
+      </td>
+    </tr>
+  
+      </tbody>
+    </table>
+    <span class="page-num">صفحه ۸</span>
+  </section>
+
+  <!-- PAGE 9: ATLAS PART 3 (TILES 25-39) -->
+  <section class="page">
+    <h2 class="sec-title">۵. اطلس کامل ۴۰ خانهٔ مُلکِ جَم (خانه‌های ۲۵ تا ۳۹)</h2>
+    <table class="atlas-table">
+      <thead><tr><th>#</th><th>نام خانه و اقلیم</th><th>ارزش</th><th>داستان شاهنامه‌ای و چرایی انتخاب</th></tr></thead>
+      <tbody>
+        
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۲۵</td>
+      <td style="width:19%;"><strong>بندرگاه سیراف</strong><br/><span class="atlas-pill" style="background:#3b4252;color:#f3d27a;">راه‌های شاهی</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">۲۰۰ زر</td>
+      <td>
+        <div>بندر طلایی خلیج فارس که کشتی‌های گوهر و ادویه در آن لنگر می‌اندازند.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> سومین راه شاهی و دروازهٔ تجارت دریایی خلیج فارس؛ نماد پیوند ایران با دریاها و کاروان‌های گوهر.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۲۶</td>
+      <td style="width:19%;"><strong>چشمهٔ آب حیات</strong><br/><span class="atlas-pill" style="background:#d4a017;color:#1b1404;">آسمان و حیات</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">۲۶۰ زر</td>
+      <td>
+        <div>چشمهٔ جاودانگی در دل ظلمات که تنها دل‌های پاک راه آن را می‌یابند.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> چشمهٔ جاودانگی در دل ظلمات (داستان اسکندر و خضر)؛ آغازگر اقلیم زرد و سرزمین‌های رازآمیز.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۲۷</td>
+      <td style="width:19%;"><strong>آشیانهٔ سیمرغ</strong><br/><span class="atlas-pill" style="background:#d4a017;color:#1b1404;">آسمان و حیات</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">۲۶۰ زر</td>
+      <td>
+        <div>فراز کوه قاف؛ پناهگاه زال و سرچشمهٔ پرِ جادویی رهایی.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> فراز کوه قاف و پناهگاه زال؛ خاستگاه پرِ جادویی رهایی و یکی از نمادین‌ترین مکان‌های شاهنامه.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۲۸</td>
+      <td style="width:19%;"><strong>آذرگاهِ مِهر</strong><br/><span class="atlas-pill" style="background:#1e9e9a;color:#fff;">منابع ایزدی</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">۱۵۰ زر</td>
+      <td>
+        <div>آتشِ جاویدانِ ایزد مهر، نگهبانِ راستی و پیمان.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> دومین منبع ایزدی (عنصر مقدس آتش)؛ مکمل کاریز آناهیتا و نماد پیمان، راستی و روشنایی ایزد مهر.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۲۹</td>
+      <td style="width:19%;"><strong>باغِ تَمیشه</strong><br/><span class="atlas-pill" style="background:#d4a017;color:#1b1404;">آسمان و حیات</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">۲۸۰ زر</td>
+      <td>
+        <div>کاخ تابستانی فریدون فرخ در کرانهٔ سرسبز مازندران.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> کاخ تابستانی فریدون در کرانهٔ سرسبز مازندران؛ گران‌ترین خانهٔ اقلیم زرد.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۳۰</td>
+      <td style="width:19%;"><strong>کمینگاهِ شَغاد</strong><br/><span class="atlas-pill" style="background:#1e324e;color:#f4efe4;">گوشهٔ کمینگاه</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">—</td>
+      <td>
+        <div>چاه پرنیرنگِ شغاد! بدون دریافت توشهٔ نوروزی به چاه بیژن می‌افتید.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> گوشهٔ چهارم نقشه و نماد نیرنگ و غافلگیری در شاهنامه؛ بازیکن را بی‌درنگ و بی‌توشهٔ نوروز به چاه بیژن می‌فرستد.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۳۱</td>
+      <td style="width:19%;"><strong>شهرِ توس</strong><br/><span class="atlas-pill" style="background:#24734d;color:#fff;">مقدسات ایران‌زمین</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">۳۰۰ زر</td>
+      <td>
+        <div>خاستگاه فردوسیِ پاک‌زاد؛ جایی که سخن به کاخِ بلند بی‌گزند بدل شد.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> خاستگاه حکیم ابوالقاسم فردوسی؛ ادای احترام به سرایندهٔ شاهنامه در آغاز اقلیم سبز و گران‌قیمت نقشه.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۳۲</td>
+      <td style="width:19%;"><strong>کوهِ البرز</strong><br/><span class="atlas-pill" style="background:#24734d;color:#fff;">مقدسات ایران‌زمین</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">۳۰۰ زر</td>
+      <td>
+        <div>مأمن کیقباد و تختگاه سیمرغ؛ مرز آسمان و زمین.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> مرز آسمان و زمین، مأمن کیقباد و جایگاه رهاسازی تیر آرش؛ ستون کوهستانی اقلیم سبز.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۳۳</td>
+      <td style="width:19%;"><strong>گنج‌نامه و داد</strong><br/><span class="atlas-pill" style="background:#1e324e;color:#f4efe4;">گنج‌نامه و داد</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">—</td>
+      <td>
+        <div>احکام دادگری، گنج‌های نیاکان و جشن‌های ایران باستان.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> سومین خانهٔ گنج‌نامه و داد در ربع پایانی نقشه برای ایجاد تنش و فرصت در نزدیکی خانه‌های گران.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۳۴</td>
+      <td style="width:19%;"><strong>آتشکدهٔ آذرگُشَسب</strong><br/><span class="atlas-pill" style="background:#24734d;color:#fff;">مقدسات ایران‌زمین</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">۳۲۰ زر</td>
+      <td>
+        <div>آتشکدهٔ شاهان و جنگاوران که کیخسرو پیش از نبرد بزرگ در آن نیایش کرد.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> آتشکدهٔ شاهان و جنگاوران که کیخسرو پیش از نبرد بزرگ در آن نیایش کرد؛ گران‌ترین خانهٔ اقلیم سبز.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۳۵</td>
+      <td style="width:19%;"><strong>گذرگاهِ جیحون</strong><br/><span class="atlas-pill" style="background:#3b4252;color:#f3d27a;">راه‌های شاهی</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">۲۰۰ زر</td>
+      <td>
+        <div>پل و معبر بزرگ بین ایران و توران؛ نقطهٔ تلاقی سپاهیان.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> چهارمین راه شاهی و مرز تاریخی ایران و توران؛ پل راهبردی تلاقی سپاهیان و کاروان‌ها.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۳۶</td>
+      <td style="width:19%;"><strong>پیکِ سروش</strong><br/><span class="atlas-pill" style="background:#1e324e;color:#f4efe4;">پیکِ سروش</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">—</td>
+      <td>
+        <div>پیام‌آور غیبی و چرخش ناگهانی گردون سپهر.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> سومین خانهٔ پیک سروش در آخرین ضلع نقشه که می‌تواند سرنوشت پایان دور را دگرگون کند.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۳۷</td>
+      <td style="width:19%;"><strong>کوهِ دماوند</strong><br/><span class="atlas-pill" style="background:#1b3b6f;color:#fff;">اوجِ فرّه</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">۳۵۰ زر</td>
+      <td>
+        <div>بندگاهِ ضحاکِ ماردوش به دست فریدون؛ نماد پایداری و پیروزی نور.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> بندگاه ضحاک به دست فریدون و نماد جاودانهٔ پایداری و پیروزی نور؛ دومین سرزمین گران‌قیمت کل نقشه.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۳۸</td>
+      <td style="width:19%;"><strong>نذرِ جشنِ سَده</strong><br/><span class="atlas-pill" style="background:#1e324e;color:#f4efe4;">خراج و نذر</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">خراج ۱۰۰ زر</td>
+      <td>
+        <div>هزینهٔ برافروختن آتش سده در سراسر شهرها و دهکده‌ها.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> دومین خانهٔ مالیات (۱۰۰ زر) برای یادآوری آیین کهن جشن سده و حفظ تعادل اقتصادی در پایان هر دور.</div>
+      </td>
+    </tr>
+  
+
+    <tr>
+      <td style="width:6%; text-align:center; font-weight:800;">۳۹</td>
+      <td style="width:19%;"><strong>تختِ جمشید</strong><br/><span class="atlas-pill" style="background:#1b3b6f;color:#fff;">اوجِ فرّه</span></td>
+      <td style="width:10%; font-weight:700; color:#7c2020;">۴۰۰ زر</td>
+      <td>
+        <div>ایران‌ویج و اوج شکوه شاهنشاهی جمشید؛ گرامی‌ترین نگین سراسر صفحه.</div>
+        <div class="atlas-why"><strong>چرایی انتخاب:</strong> ایران‌ویج، اوج شکوه شاهنشاهی جمشید و نام‌بخش کل بازی «مُلکِ جَم»؛ گران‌ترین و پرافتخارترین نگین کل نقشه.</div>
+      </td>
+    </tr>
+  
+      </tbody>
+    </table>
+    <span class="page-num">صفحه ۹</span>
+  </section>
+<!-- GENERATED_HEROES_AND_ATLAS_END -->
+</body>
+</html>

@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MolkEJam.Api/MolkEJam.Api.csproj" />
+    <Project Path="src/MolkEJam.AppHost/MolkEJam.AppHost.csproj" />
+    <Project Path="src/MolkEJam.Engine/MolkEJam.Engine.csproj" />
+    <Project Path="src/MolkEJam.ServiceDefaults/MolkEJam.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MolkEJam.Engine.Tests/MolkEJam.Engine.Tests.csproj" />
+  </Folder>
+</Solution>

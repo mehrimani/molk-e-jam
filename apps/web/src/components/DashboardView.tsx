@@ -1,0 +1,745 @@
+import React, { useEffect, useState } from 'react';
+import type { GameState } from '@molk/contracts';
+import { TOKENS } from '@molk/game-data';
+import { toFa, type ThemePalette } from '@molk/theme';
+import {
+  BoltSvg,
+  CornerFiligreeSvg,
+  FarrahGem3DSvg,
+  MiniCoinSvg,
+  MiniCrestSvg,
+  MiniGemSvg,
+  SimurghCoin3DSvg,
+  ToranjCrestSvg,
+  WeeklyFarrahChartSvg,
+  WingedCrestSvg
+} from './TazhibSvgs';
+
+interface DashboardViewProps {
+  state: GameState;
+  theme: ThemePalette;
+  assetUrls: Record<string, string>;
+  onEnterBoard: () => void;
+  onSelectHeroKey?: (key: string) => void;
+}
+
+const HERO_PROFILES: Record<
+  string,
+  { name: string; title: string; imgKey: string; stats: [string, string, string, string, string] }
+> = {
+  rostam: {
+    name: 'رستمِ دستان',
+    title: 'جهان‌پهلوانِ زابلستان • تذهیبِ ببرِ بیان',
+    imgKey: 'hero_rostam',
+    stats: ['۸۴', '۱۳۲', '۶۷', '۹۸', '۱۱۰']
+  },
+  gordafarid: {
+    name: 'گردآفریدِ دژسپید',
+    title: 'بانوی جنگاورِ ایران • تذهیبِ نیزه و شمسه',
+    imgKey: 'hero_gordafarid',
+    stats: ['۷۸', '۱۴۵', '۹۴', '۸۸', '۱۲۲']
+  },
+  kaykhosrow: {
+    name: 'کیخسروِ کیانی',
+    title: 'شاهِ جهان‌بین • نگهبانِ جامِ جَم',
+    imgKey: 'hero_kaykhosrow',
+    stats: ['۷۴', '۹۶', '۱۵۰', '۹۲', '۱۴۰']
+  },
+  arash: {
+    name: 'آرشِ کمانگیر',
+    title: 'مرزآفرینِ البرز • تذهیبِ تیرِ زرین',
+    imgKey: 'hero_arash',
+    stats: ['۸۱', '۱۴۸', '۸۹', '۹۰', '۱۱۸']
+  }
+};
+
+export const DashboardView: React.FC<DashboardViewProps> = ({
+  state,
+  theme,
+  assetUrls,
+  onEnterBoard,
+  onSelectHeroKey
+}) => {
+  const defaultHero = theme.id === 'atash' ? 'gordafarid' : 'rostam';
+  const [heroKey, setHeroKey] = useState<string>(defaultHero);
+  const [chestSec, setChestSec] = useState(3 * 3600 + 42 * 60 + 18);
+
+  useEffect(() => {
+    setHeroKey(defaultHero);
+    onSelectHeroKey?.(HERO_PROFILES[defaultHero].imgKey);
+  }, [theme.id, defaultHero]);
+
+  useEffect(() => {
+    const id = setInterval(() => setChestSec((s) => (s > 0 ? s - 1 : 0)), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const hero = HERO_PROFILES[heroKey] || HERO_PROFILES.rostam;
+  const h = String(Math.floor(chestSec / 3600)).padStart(2, '0');
+  const m = String(Math.floor((chestSec % 3600) / 60)).padStart(2, '0');
+  const s = String(chestSec % 60).padStart(2, '0');
+
+  const human = state.players.find((p) => !p.isAI) || state.players[0];
+  const eventImg = assetUrls[theme.eventTileKey] || assetUrls.tile_37_damavand;
+
+  const chooseHero = (key: string) => {
+    setHeroKey(key);
+    onSelectHeroKey?.(HERO_PROFILES[key].imgKey);
+  };
+
+  return (
+    <section className="dash-grid">
+      {/* RIGHT COLUMN IN RTL (5fr): HERO CARD + DAILY KHANS + ACHIEVEMENTS */}
+      <div className="stack-20">
+        {/* HERO BREAKOUT CARD */}
+        <div className="tazhib-card" style={{ padding: 0, overflow: 'visible' }}>
+          <ToranjCrestSvg />
+
+          <div className="hero-portrait-wrap">
+            {assetUrls[hero.imgKey] && <img src={assetUrls[hero.imgKey]} alt={hero.name} />}
+            <div className="hero-scrim-bottom" />
+            <div className="hero-scrim-side" />
+            <CornerFiligreeSvg side="right" />
+            <CornerFiligreeSvg side="left" />
+
+            {/* Top Controls */}
+            <div className="hero-top-controls">
+              <div className="hero-badge-row">
+                <span className="hero-level-pill">رتبه ۴۷</span>
+                <div className="hero-switcher-group">
+                  {[
+                    ['rostam', 'رستم'],
+                    ['gordafarid', 'گردآفرید'],
+                    ['kaykhosrow', 'کیخسرو'],
+                    ['arash', 'آرش']
+                  ].map(([k, label]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => chooseHero(k)}
+                      className={`hero-dot ${heroKey === k ? 'active' : ''}`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="hero-power-pill">
+                <BoltSvg />
+                <span>۱۲٬۸۴۰</span>
+              </div>
+            </div>
+
+            {/* Hero Name & Title */}
+            <div className="hero-name-overlay">
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'rgba(252,211,77,0.92)', marginBottom: 2 }}>
+                {hero.title}
+              </div>
+              <div className="flex-between" style={{ alignItems: 'flex-end' }}>
+                <h1 className="gold-text" style={{ margin: 0, fontSize: 30, fontWeight: 900, filter: 'drop-shadow(0 4px 16px rgba(0,0,0,0.9))' }}>
+                  {hero.name}
+                </h1>
+                <span className="muted-sm" style={{ color: '#cbd5e1' }}>۵٬۵۵۰ فَرّه تا رتبه ۴۸</span>
+              </div>
+            </div>
+          </div>
+
+          {/* XP Bar & 5 Mythic Stats */}
+          <div style={{ padding: '8px 20px 20px' }}>
+            <div className="flex-between" style={{ fontSize: 11, color: '#cbd5e1', marginBottom: 6 }}>
+              <span style={{ fontWeight: 700, color: '#fde68a' }}>
+                ۱۸٬۴۵۰ <span style={{ color: '#94a3b8', fontWeight: 400 }}>/ ۲۴٬۰۰۰ فَرّه</span>
+              </span>
+              <span style={{ color: 'var(--accent-glow)', fontWeight: 700 }}>۷۷٪</span>
+            </div>
+            <div className="bar-track" style={{ height: 10, padding: 1, marginBottom: 16 }}>
+              <div className="bar-fill-luminous" style={{ width: '77%' }} />
+            </div>
+
+            <div className="hero-stats-grid">
+              {[
+                ['زور بازو', hero.stats[0], false],
+                ['تاخت', hero.stats[1], true],
+                ['خرد', hero.stats[2], false],
+                ['پایداری', hero.stats[3], false],
+                ['فَرّه', hero.stats[4], false]
+              ].map(([label, val, hi], i) => (
+                <div key={String(label)} className={`hero-stat-cell ${hi ? 'highlight' : ''}`}>
+                  <div style={{ fontSize: 10, color: hi ? 'var(--accent-glow)' : '#94a3b8' }}>{label}</div>
+                  <div
+                    style={{
+                      fontSize: 16,
+                      fontWeight: 900,
+                      marginTop: 2,
+                      color: hi ? '#fff' : i === 4 ? '#fcd34d' : '#fef3c7'
+                    }}
+                  >
+                    {val}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* 3D POP-OUT OVERLAPPING SIMURGH COIN */}
+          <SimurghCoin3DSvg />
+        </div>
+
+        {/* DAILY KHANS */}
+        <div className="tazhib-card" style={{ padding: 20 }}>
+          <MiniCrestSvg />
+          <div className="flex-between" style={{ marginBottom: 14 }}>
+            <h2 className="gold-text" style={{ margin: 0, fontSize: 14, fontWeight: 900 }}>خوان‌های روزانه</h2>
+            <span className="muted-sm">۲ از ۳ تکمیل • تجدید در ۹ ساعت</span>
+          </div>
+          <div className="quests-grid">
+            {[
+              { title: 'آشیانهٔ سیمرغ', sub: '۲۰ / ۲۰ پرِ طلایی', reward: '+۴۰۰ فَرّه', img: 'tile_27_simurgh', done: true, pct: '100%' },
+              { title: 'کاخِ آپادانا', sub: 'کاروانسرا ساخته شد', reward: '+۲۵۰ زر', img: 'tile_39_persepolis', done: true, pct: '100%' },
+              { title: 'دژِ سپید', sub: '۱ از ۳ رَزم پهلوانی', reward: '+۶۰۰ فَرّه', img: 'tile_14_dezh_sepid', done: false, pct: '33%' }
+            ].map((q) => (
+              <div
+                key={q.title}
+                onClick={onEnterBoard}
+                className={`quest-card ${!q.done ? 'active-quest' : ''}`}
+              >
+                {assetUrls[q.img] && <img src={assetUrls[q.img]} alt={q.title} />}
+                <div className="quest-scrim" />
+                <div
+                  className="flex-between"
+                  style={{ position: 'absolute', top: 8, right: 8, left: 8 }}
+                >
+                  <span
+                    style={{
+                      fontSize: 10,
+                      fontWeight: 800,
+                      padding: '2px 8px',
+                      borderRadius: 999,
+                      background: 'rgba(0,0,0,0.65)',
+                      border: '1px solid rgba(252,211,77,0.4)',
+                      color: '#fde68a'
+                    }}
+                  >
+                    {q.reward}
+                  </span>
+                  {q.done ? (
+                    <span
+                      style={{
+                        width: 20,
+                        height: 20,
+                        borderRadius: '50%',
+                        background: '#34d399',
+                        color: '#020617',
+                        fontSize: 11,
+                        fontWeight: 900,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                      }}
+                    >
+                      ✓
+                    </span>
+                  ) : (
+                    <span
+                      style={{
+                        fontSize: 9,
+                        fontWeight: 900,
+                        padding: '2px 6px',
+                        borderRadius: 999,
+                        background: 'var(--accent-glow)',
+                        color: '#020617'
+                      }}
+                    >
+                      فعال
+                    </span>
+                  )}
+                </div>
+                <div style={{ position: 'absolute', bottom: 10, right: 10, left: 10 }}>
+                  <div style={{ fontSize: 12, fontWeight: 800, color: '#fff' }}>{q.title}</div>
+                  <div style={{ fontSize: 10, color: '#cbd5e1', marginTop: 2 }}>{q.sub}</div>
+                  <div style={{ height: 4, borderRadius: 999, background: 'rgba(255,255,255,0.16)', marginTop: 6, overflow: 'hidden' }}>
+                    <div
+                      style={{
+                        height: '100%',
+                        width: q.pct,
+                        background: q.done ? '#34d399' : 'var(--accent-glow)'
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* ACHIEVEMENTS RIBBON */}
+        <div className="tazhib-card flex-between" style={{ padding: '16px 20px', flexWrap: 'wrap', gap: 16 }}>
+          <div>
+            <div style={{ fontSize: 10, fontWeight: 700, color: 'rgba(252,211,77,0.85)' }}>نشان‌های افتخار</div>
+            <div className="gold-text" style={{ fontSize: 24, fontWeight: 900, lineHeight: 1.2, marginTop: 2 }}>
+              ۸۶ <span style={{ fontSize: 12, WebkitTextFillColor: '#94a3b8', fontWeight: 400 }}>از ۱۴۰</span>
+            </div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            {[
+              ['token_gorz', 'دیوکش'],
+              ['token_arash', 'مرزآفرین'],
+              ['token_simurgh', 'سیمرغ‌یار']
+            ].map(([imgKey, label]) => (
+              <div key={label} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+                <div className="relic-slot" style={{ width: 44, height: 44 }}>
+                  {assetUrls[imgKey] && <img src={assetUrls[imgKey]} alt={label} />}
+                </div>
+                <span style={{ fontSize: 10, color: '#cbd5e1' }}>{label}</span>
+              </div>
+            ))}
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+              <div
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: '50%',
+                  border: '1px dashed rgba(252,211,77,0.45)',
+                  background: 'rgba(255,255,255,0.05)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: '#fde68a'
+                }}
+              >
+                +۸۲
+              </div>
+              <span style={{ fontSize: 10, color: '#94a3b8' }}>همه</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* LEFT COLUMN IN RTL (7fr) */}
+      <div className="stack-20">
+        {/* TOP ROW: GOLD + FARRAH GEMS + SEASON */}
+        <div className="sub-row-12 sub-row-3-eq">
+          {/* Gold Counter */}
+          <div className="tazhib-card" style={{ padding: 16, overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+            <div className="glow-aura" style={{ width: 96, height: 96, top: -24, left: -24, background: 'rgba(245,158,11,0.25)' }} />
+            <div className="flex-between" style={{ position: 'relative', zIndex: 2 }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: 'rgba(252,211,77,0.92)' }}>زرِ کیانی</span>
+              <div
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: '50%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  border: '1px solid rgba(252,211,77,0.6)',
+                  background: 'rgba(245,158,11,0.15)',
+                  boxShadow: '0 0 16px rgba(244,200,91,0.45)'
+                }}
+              >
+                <MiniCoinSvg />
+              </div>
+            </div>
+            <div className="gold-text" style={{ fontSize: 30, fontWeight: 900, marginTop: 8, position: 'relative', zIndex: 2 }}>
+              ۱۲۸٬۴۵۰
+            </div>
+          </div>
+
+          {/* Farrah Gems Counter */}
+          <div className="tazhib-card" style={{ padding: 16, overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+            <div className="glow-aura" style={{ width: 96, height: 96, top: -24, left: -24, background: 'var(--accent-glow-soft)' }} />
+            <div className="flex-between" style={{ position: 'relative', zIndex: 2 }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-glow)' }}>گوهرِ فَرّه</span>
+              <div
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: '50%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  border: '1px solid var(--accent-glow-soft)',
+                  background: 'var(--accent-glow-faint)',
+                  boxShadow: '0 0 16px var(--accent-glow-soft)'
+                }}
+              >
+                <MiniGemSvg />
+              </div>
+            </div>
+            <div style={{ fontSize: 30, fontWeight: 900, color: '#fff', marginTop: 8, position: 'relative', zIndex: 2 }}>
+              ۱٬۲۴۰
+            </div>
+          </div>
+
+          {/* Season Card */}
+          <div className="tazhib-card" style={{ padding: 0, overflow: 'hidden', minHeight: 112 }}>
+            {assetUrls.tile_27_simurgh && (
+              <img
+                src={assetUrls.tile_27_simurgh}
+                alt="سیمرغ"
+                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.55 }}
+              />
+            )}
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                background: 'linear-gradient(to left, var(--bg-base), rgba(6,12,26,0.7), transparent)'
+              }}
+            />
+            <div style={{ position: 'relative', zIndex: 2, padding: 16, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+              <div>
+                <div style={{ fontSize: 10, fontWeight: 700, color: '#fcd34d' }}>فصل هفتم</div>
+                <div style={{ fontSize: 14, fontWeight: 900, color: '#fff', marginTop: 2 }}>سیمرغ و اختران</div>
+              </div>
+              <div style={{ marginTop: 10 }}>
+                <div className="flex-between" style={{ fontSize: 10, color: '#fde68a', marginBottom: 4 }}>
+                  <span>پله ۲۳ از ۵۰</span>
+                  <span>۴۶٪</span>
+                </div>
+                <div style={{ height: 6, borderRadius: 999, background: 'rgba(255,255,255,0.16)', overflow: 'hidden' }}>
+                  <div className="bar-fill-luminous" style={{ width: '46%', boxShadow: 'none' }} />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* SECOND ROW: SHAHANSHAH LEAGUE + ROYAL CHEST TIMER + 3D GEM */}
+        <div className="sub-row-12 sub-row-league">
+          <div className="tazhib-card" style={{ padding: 16, display: 'flex', alignItems: 'center', gap: 16 }}>
+            <MiniCrestSvg />
+            <div
+              style={{
+                width: 56,
+                height: 56,
+                flexShrink: 0,
+                borderRadius: 16,
+                border: '1px solid rgba(252,211,77,0.45)',
+                background: 'linear-gradient(to bottom, rgba(245,158,11,0.2), rgba(0,0,0,0.5))',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 0 22px -4px var(--gold-soft)'
+              }}
+            >
+              <WingedCrestSvg />
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="flex-between" style={{ flexWrap: 'wrap', gap: 6 }}>
+                <div>
+                  <div style={{ fontSize: 10, color: '#94a3b8' }}>لیگِ شاهنشاهی</div>
+                  <div className="gold-text" style={{ fontSize: 18, fontWeight: 900 }}>مرزبانِ کیانی دوم</div>
+                </div>
+                <span
+                  style={{
+                    fontSize: 11,
+                    color: '#fde68a',
+                    background: 'rgba(245,158,11,0.1)',
+                    border: '1px solid rgba(251,191,36,0.28)',
+                    padding: '4px 10px',
+                    borderRadius: 999
+                  }}
+                >
+                  ۱۶۰ امتیاز تا کیانی یکم
+                </span>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, marginTop: 10 }}>
+                <div style={{ height: 6, borderRadius: 999, background: 'var(--accent-glow)', boxShadow: '0 0 8px var(--accent-glow)' }} />
+                <div style={{ height: 6, borderRadius: 999, background: 'var(--accent-glow)', boxShadow: '0 0 8px var(--accent-glow)' }} />
+                <div style={{ height: 6, borderRadius: 999, background: 'rgba(255,255,255,0.15)', overflow: 'hidden' }}>
+                  <div style={{ height: '100%', width: '66%', background: '#fcd34d' }} />
+                </div>
+                <div style={{ height: 6, borderRadius: 999, background: 'rgba(255,255,255,0.1)' }} />
+              </div>
+            </div>
+          </div>
+
+          <div className="tazhib-card" style={{ padding: 16, display: 'flex', alignItems: 'center', gap: 14, overflow: 'visible' }}>
+            <div className="relic-slot" style={{ width: 56, height: 56 }}>
+              {assetUrls.token_jam && <img src={assetUrls.token_jam} alt="جام جم" />}
+            </div>
+            <div>
+              <div style={{ fontSize: 10, fontWeight: 700, color: 'rgba(252,211,77,0.92)' }}>گشودنِ صندوقِ گنج‌نامه</div>
+              <div style={{ fontSize: 24, fontWeight: 900, color: '#fff', letterSpacing: 2, marginTop: 2, fontVariantNumeric: 'tabular-nums' }}>
+                {toFa(`${h}:${m}:${s}`)}
+              </div>
+            </div>
+
+            {/* 3D POP-OUT FACETED FARRAH JEWEL */}
+            <FarrahGem3DSvg />
+          </div>
+        </div>
+
+        {/* THIRD ROW: EVENT BANNER + WEEKLY FARRAH CHART */}
+        <div className="sub-row-12 sub-row-event">
+          <div className="tazhib-card" style={{ padding: 0, overflow: 'hidden', minHeight: 228, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+            {eventImg && (
+              <img
+                src={eventImg}
+                alt={theme.eventTitleFa}
+                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', transform: 'scale(1.04)' }}
+              />
+            )}
+            <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.45) 55%, rgba(0,0,0,0.28) 100%)' }} />
+            <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to left, rgba(0,0,0,0.72), transparent)' }} />
+
+            <div style={{ position: 'relative', zIndex: 2, padding: 16 }}>
+              <span
+                style={{
+                  padding: '4px 12px',
+                  borderRadius: 999,
+                  fontSize: 11,
+                  fontWeight: 700,
+                  background: 'rgba(0,0,0,0.65)',
+                  border: '1px solid rgba(252,211,77,0.4)',
+                  color: '#fde68a',
+                  backdropFilter: 'blur(8px)'
+                }}
+              >
+                رویداد حماسی • ۴ روز و ۱۲ ساعت باقی‌مانده
+              </span>
+            </div>
+
+            <div style={{ position: 'relative', zIndex: 2, padding: '32px 20px 20px' }}>
+              <h2 style={{ margin: 0, fontSize: 23, fontWeight: 900, color: '#fff', textShadow: '0 4px 18px rgba(0,0,0,0.95)' }}>
+                {theme.eventTitleFa}
+              </h2>
+              <p style={{ margin: '4px 0 0', fontSize: 12, color: 'rgba(226,232,240,0.88)' }}>
+                {theme.eventDescFa}
+              </p>
+              <div className="flex-between" style={{ marginTop: 16, gap: 16 }}>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 11, color: '#fde68a', marginBottom: 4 }}>۱٬۸۵۰ / ۳٬۰۰۰ امتیاز حماسی</div>
+                  <div style={{ height: 8, borderRadius: 999, background: 'rgba(255,255,255,0.16)', overflow: 'hidden' }}>
+                    <div
+                      style={{
+                        height: '100%',
+                        width: '62%',
+                        borderRadius: 999,
+                        background: 'linear-gradient(90deg, #ff5638, var(--gold))',
+                        boxShadow: '0 0 12px #ff5638'
+                      }}
+                    />
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={onEnterBoard}
+                  className="cta-luminous"
+                  style={{ padding: '10px 20px', borderRadius: 999, fontSize: 12, flexShrink: 0 }}
+                >
+                  ورود به رَزم
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="tazhib-card" style={{ padding: 20, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+            <div className="flex-between" style={{ alignItems: 'flex-start' }}>
+              <div>
+                <div style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>فَرّهِ این هفته</div>
+                <div style={{ fontSize: 24, fontWeight: 900, color: '#fff', marginTop: 2 }}>
+                  ۲۱٬۴۸۰ <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-glow)' }}>فَرّه</span>
+                </div>
+              </div>
+              <span
+                style={{
+                  padding: '4px 10px',
+                  borderRadius: 999,
+                  fontSize: 11,
+                  fontWeight: 700,
+                  background: 'rgba(16,185,129,0.15)',
+                  border: '1px solid rgba(52,211,153,0.35)',
+                  color: '#6ee7b7'
+                }}
+              >
+                +۱۸٪ ↑
+              </span>
+            </div>
+            <WeeklyFarrahChartSvg />
+          </div>
+        </div>
+
+        {/* FOURTH ROW: HAFT-KHAN + TREASURY RELICS + RANKING */}
+        <div className="sub-row-12 sub-row-bottom">
+          {/* Haft-Khan Story Progress */}
+          <div className="tazhib-card" style={{ padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+            <div style={{ position: 'relative', height: 128, overflow: 'hidden' }}>
+              {assetUrls.board_center && (
+                <img src={assetUrls.board_center} alt="هفت‌خوان" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              )}
+              <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, var(--bg-base), rgba(0,0,0,0.4), transparent)' }} />
+              <span
+                style={{
+                  position: 'absolute',
+                  top: 12,
+                  right: 12,
+                  padding: '2px 10px',
+                  borderRadius: 999,
+                  fontSize: 10,
+                  fontWeight: 700,
+                  background: 'rgba(0,0,0,0.65)',
+                  border: '1px solid rgba(252,211,77,0.4)',
+                  color: '#fde68a'
+                }}
+              >
+                هفت‌خوانِ رستم
+              </span>
+              <div style={{ position: 'absolute', bottom: 8, right: 14, fontSize: 15, fontWeight: 900, color: '#fff' }}>
+                گذر از بیشهٔ مازندران
+              </div>
+            </div>
+            <div style={{ padding: '8px 16px 16px' }}>
+              <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '12px 0' }}>
+                <div style={{ position: 'absolute', right: 8, left: 8, top: '50%', height: 2, background: 'rgba(255,255,255,0.16)', transform: 'translateY(-50%)' }} />
+                <div
+                  style={{
+                    position: 'absolute',
+                    right: 8,
+                    width: `${Math.min(100, Math.max(15, (Math.max(1, human.haftKhan) / 7) * 100))}%`,
+                    top: '50%',
+                    height: 2,
+                    background: 'linear-gradient(270deg, var(--gold), var(--accent-glow))',
+                    transform: 'translateY(-50%)'
+                  }}
+                />
+                {[1, 2, 3, 4, 5, 6, 7].map((n) => {
+                  const cur = Math.max(1, human.haftKhan);
+                  const done = n < cur;
+                  const active = n === cur;
+                  return (
+                    <span
+                      key={n}
+                      style={{
+                        position: 'relative',
+                        zIndex: 2,
+                        width: active ? 24 : 20,
+                        height: active ? 24 : 20,
+                        borderRadius: '50%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: active ? 11 : 10,
+                        fontWeight: 900,
+                        background: active ? '#fcd34d' : done ? 'var(--accent-glow)' : '#0f172a',
+                        color: active || done ? '#020617' : '#94a3b8',
+                        border: active || done ? 'none' : '1px solid rgba(255,255,255,0.25)',
+                        boxShadow: active
+                          ? '0 0 0 4px rgba(251,191,36,0.25)'
+                          : done
+                          ? '0 0 10px var(--accent-glow)'
+                          : 'none'
+                      }}
+                    >
+                      {toFa(n)}
+                    </span>
+                  );
+                })}
+              </div>
+              <div className="flex-between" style={{ marginTop: 12 }}>
+                <div>
+                  <div style={{ fontSize: 10, color: '#94a3b8' }}>خوان {toFa(Math.max(1, human.haftKhan))} از ۷</div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: '#fef3c7' }}>ادامهٔ سفر روی تخته</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={onEnterBoard}
+                  className="cta-luminous"
+                  style={{ width: 36, height: 36, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}
+                >
+                  ←
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Mythic Relics Inventory */}
+          <div className="tazhib-card" style={{ padding: 16, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+            <div className="flex-between" style={{ marginBottom: 12 }}>
+              <span className="gold-text" style={{ fontSize: 12, fontWeight: 900 }}>گنجینه</span>
+              <span style={{ fontSize: 10, color: '#94a3b8' }}>۶۴/۸۰</span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, placeItems: 'center' }}>
+              {[
+                ['token_rakhsh', 'رخش'],
+                ['token_simurgh', 'پر سیمرغ'],
+                ['token_jam', 'جام جم'],
+                ['token_gorz', 'گرز گاوسار'],
+                ['token_arash', 'کمان آرش'],
+                ['token_derafsh', 'درفش کاویانی']
+              ].map(([k, title]) => (
+                <div key={k} className="relic-slot" style={{ width: 54, height: 54, cursor: 'pointer' }} title={title}>
+                  {assetUrls[k] && <img src={assetUrls[k]} alt={title} />}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Pahlavan Ranking */}
+          <div className="tazhib-card" style={{ padding: 16, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+            <div className="flex-between" style={{ marginBottom: 12 }}>
+              <span className="gold-text" style={{ fontSize: 12, fontWeight: 900 }}>ردهٔ پهلوانان</span>
+              <span style={{ fontSize: 10, color: 'var(--accent-glow)' }}>زنده</span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 12 }}>
+              {[...state.players]
+                .sort((a, b) => b.money - a.money)
+                .map((p, idx) => {
+                  const isMe = !p.isAI;
+                  const tok = TOKENS.find((t) => t.id === p.tokenId);
+                  return (
+                    <div
+                      key={p.id}
+                      className="flex-between"
+                      style={{
+                        padding: '8px 10px',
+                        borderRadius: 12,
+                        background: isMe ? 'var(--accent-glow-faint)' : 'rgba(255,255,255,0.03)',
+                        border: isMe ? '1px solid var(--accent-glow-soft)' : '1px solid rgba(255,255,255,0.06)',
+                        boxShadow: isMe ? '0 0 16px -4px var(--accent-glow-soft)' : 'none'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span
+                          style={{
+                            width: 20,
+                            height: 20,
+                            borderRadius: '50%',
+                            background: isMe
+                              ? 'var(--accent-glow)'
+                              : idx === 0
+                              ? '#fbbf24'
+                              : idx === 1
+                              ? '#cbd5e1'
+                              : '#b45309',
+                            color: idx === 2 && !isMe ? '#fef3c7' : '#020617',
+                            fontWeight: 900,
+                            fontSize: 10,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center'
+                          }}
+                        >
+                          {toFa(idx + 1)}
+                        </span>
+                        <span style={{ fontWeight: isMe ? 800 : 700, color: isMe ? '#fff' : '#e2e8f0' }}>
+                          {tok?.symbol} {p.name.replace(' (هوش مصنوعی)', '')}
+                        </span>
+                      </div>
+                      <span style={{ fontWeight: 800, color: isMe ? 'var(--accent-glow)' : '#fcd34d' }}>
+                        {toFa(p.money)}
+                      </span>
+                    </div>
+                  );
+                })}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};

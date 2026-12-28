@@ -1,0 +1,12 @@
+node_modules/
+dist/
+build/
+.expo/
+.turbo/
+*.log
+*.db
+*.db-shm
+*.db-wal
+apps/api/**/bin/
+apps/api/**/obj/
+.DS_Store

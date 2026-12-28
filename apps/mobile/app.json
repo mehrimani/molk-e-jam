@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "مُلکِ جَم",
+    "slug": "molk-e-jam",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "supportsRTL": true,
+    "android": {
+      "package": "ir.molkejam.game"
+    },
+    "ios": {
+      "bundleIdentifier": "ir.molkejam.game"
+    }
+  }
+}

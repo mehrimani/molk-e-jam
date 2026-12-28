@@ -1,0 +1,427 @@
+{
+  "version": "1.1.0",
+  "generatedAt": "2026-12-21T19:54:14.019Z",
+  "baseUrl": "/assets/pack",
+  "assets": [
+    {
+      "key": "board_center",
+      "file": "board_center.webp",
+      "sha256": "4bc25fc6c84a01a127c31a985e0aa5336cbcc021f04fe1ce767969f73e930f7d",
+      "bytes": 160272,
+      "category": "board"
+    },
+    {
+      "key": "card_back_chance",
+      "file": "card_back_chance.webp",
+      "sha256": "3826d119265a90e3640d101125b8803ac5c14456ddf8d6ed0663a192c6c330c5",
+      "bytes": 268292,
+      "category": "card"
+    },
+    {
+      "key": "card_back_chest",
+      "file": "card_back_chest.webp",
+      "sha256": "b612653f7b9374a55ac531814a361c37eae9ac0f18549576553750449b6cffe3",
+      "bytes": 247706,
+      "category": "card"
+    },
+    {
+      "key": "hero_arash",
+      "file": "hero_arash.webp",
+      "sha256": "42e46c007440d1eeb6707bb6865a98a6a0ed61120741b3674fbb3bdf9b63c00f",
+      "bytes": 138178,
+      "category": "hero"
+    },
+    {
+      "key": "hero_fereydun",
+      "file": "hero_fereydun.webp",
+      "sha256": "7c2794a2e4a302eda1ffc6f118282270622ead481bc8e5a3b7b4a7a4b9c19415",
+      "bytes": 146816,
+      "category": "hero"
+    },
+    {
+      "key": "hero_gordafarid",
+      "file": "hero_gordafarid.webp",
+      "sha256": "32ec39e22773f523ce3c4502f5252a2e207dd8fb71ed3c71d5fc839d6f8877da",
+      "bytes": 139802,
+      "category": "hero"
+    },
+    {
+      "key": "hero_jamshid",
+      "file": "hero_jamshid.webp",
+      "sha256": "5f97d80548de780c5c12c9daf9659e7a0ae483039b704585be12b504feb50bbb",
+      "bytes": 191264,
+      "category": "hero"
+    },
+    {
+      "key": "hero_kaveh",
+      "file": "hero_kaveh.webp",
+      "sha256": "f6a34f52befc81dc6f011b545eeac07ed3bdbc3a2af18c752602e4ebe2836e15",
+      "bytes": 143912,
+      "category": "hero"
+    },
+    {
+      "key": "hero_kaykhosrow",
+      "file": "hero_kaykhosrow.webp",
+      "sha256": "6b6011487247871be0502419a65fc27d3a729f2382812d3b85adc0ea803595bc",
+      "bytes": 141090,
+      "category": "hero"
+    },
+    {
+      "key": "hero_rostam",
+      "file": "hero_rostam.webp",
+      "sha256": "de85e95b32f267557acc11e03d302e88cd2bbb33d7c29e73dd50b7aabb1fc624",
+      "bytes": 168610,
+      "category": "hero"
+    },
+    {
+      "key": "hero_siavash",
+      "file": "hero_siavash.webp",
+      "sha256": "0864caa457cebcc6e7f29fd498dcbe6733fee8d91a245c3a79633b6624751118",
+      "bytes": 158078,
+      "category": "hero"
+    },
+    {
+      "key": "hero_tahmineh",
+      "file": "hero_tahmineh.webp",
+      "sha256": "2e3d840ce135cea7880db30d01a8a39d96df0ffa457aa100426817fec7a7b5f7",
+      "bytes": 186438,
+      "category": "hero"
+    },
+    {
+      "key": "hero_zal",
+      "file": "hero_zal.webp",
+      "sha256": "df1cb75fc9092c4b88298ef2a63d636080dd8d80343dc01e5fff7d2a13a701ec",
+      "bytes": 155230,
+      "category": "hero"
+    },
+    {
+      "key": "tile_00_nowruz",
+      "file": "tile_00_nowruz.webp",
+      "sha256": "a882752f2c6683dc9fecc1e4ae3cdeeca76b1cedb9818b4564960a322842966f",
+      "bytes": 142352,
+      "category": "tile"
+    },
+    {
+      "key": "tile_01_hamoun",
+      "file": "tile_01_hamoun.webp",
+      "sha256": "496192da2c6b3eb956dd089dbd4d346e9c5567273c47ae1b8ee302d6cb84819f",
+      "bytes": 157758,
+      "category": "tile"
+    },
+    {
+      "key": "tile_03_samangan",
+      "file": "tile_03_samangan.webp",
+      "sha256": "7bcc62322a6b6bc0d22f9c674a0eb72f272c862a7e6eab4fd5af910535b7788f",
+      "bytes": 161292,
+      "category": "tile"
+    },
+    {
+      "key": "tile_05_balkh_chapar",
+      "file": "tile_05_balkh_chapar.webp",
+      "sha256": "0d0813f9e6f3654516588b411342c0d9460b5dec5700fb492c67174c9ad3a8e6",
+      "bytes": 150082,
+      "category": "tile"
+    },
+    {
+      "key": "tile_06_zabulistan",
+      "file": "tile_06_zabulistan.webp",
+      "sha256": "f019306be9bc7391e3fc5efc4b65ddce77d5d834d8d46c1882338f43fea36271",
+      "bytes": 146976,
+      "category": "tile"
+    },
+    {
+      "key": "tile_08_kabulistan",
+      "file": "tile_08_kabulistan.webp",
+      "sha256": "4bf31c8e4e787d6b1742c33381d9d383fb5aaf5db4504a56d0b4b70ee70413ce",
+      "bytes": 169266,
+      "category": "tile"
+    },
+    {
+      "key": "tile_09_merv",
+      "file": "tile_09_merv.webp",
+      "sha256": "558deed2c1cefd9ad4f92ee875fc8b1098312087370ece7c9901df408d2763a0",
+      "bytes": 166612,
+      "category": "tile"
+    },
+    {
+      "key": "tile_10_bizhan",
+      "file": "tile_10_bizhan.webp",
+      "sha256": "c172d0b38a40ccef768a1e44846950b1529f0a5456cd33b36926bbc06121f099",
+      "bytes": 153334,
+      "category": "tile"
+    },
+    {
+      "key": "tile_11_sepand",
+      "file": "tile_11_sepand.webp",
+      "sha256": "90b7ed9887e8d748b022f209683d71d1cdf3e994e544f62e1894c78e2ea3c646",
+      "bytes": 145028,
+      "category": "tile"
+    },
+    {
+      "key": "tile_12_anahita",
+      "file": "tile_12_anahita.webp",
+      "sha256": "8c2d4a9730f34de2b4739598dee527125ab8a60e4dd2c6e82999b3340a857837",
+      "bytes": 175498,
+      "category": "tile"
+    },
+    {
+      "key": "tile_13_bahman",
+      "file": "tile_13_bahman.webp",
+      "sha256": "3786cab51ceeebf1ad1af6751866ab8e6496147cadadc41946b1c88d931b1682",
+      "bytes": 118338,
+      "category": "tile"
+    },
+    {
+      "key": "tile_14_dezh_sepid",
+      "file": "tile_14_dezh_sepid.webp",
+      "sha256": "22c1195554bc721468576022e4f62c2cbcbee50720b01f1eb5307b7d3375cc37",
+      "bytes": 126358,
+      "category": "tile"
+    },
+    {
+      "key": "tile_15_ctesiphon",
+      "file": "tile_15_ctesiphon.webp",
+      "sha256": "04ea78716ee016512885fcda2fc0fdfde35c1ca4dfac0ae7eafc1305154b62c4",
+      "bytes": 159572,
+      "category": "tile"
+    },
+    {
+      "key": "tile_16_mazandaran",
+      "file": "tile_16_mazandaran.webp",
+      "sha256": "ed2299aebeab4f12ebc21a13f40bb6e448bdb480f805ed4d9d3ec5e7551f88b9",
+      "bytes": 151532,
+      "category": "tile"
+    },
+    {
+      "key": "tile_18_hamavaran",
+      "file": "tile_18_hamavaran.webp",
+      "sha256": "064d914092b10ef600b4f58ed46306d5ffb13d4b8715e772fb736cc252782ad5",
+      "bytes": 150244,
+      "category": "tile"
+    },
+    {
+      "key": "tile_19_turan",
+      "file": "tile_19_turan.webp",
+      "sha256": "29a11c0c53ec0c5ca56336d5f16e4287e45a0b800e09bb346b79e29b813e8af5",
+      "bytes": 121008,
+      "category": "tile"
+    },
+    {
+      "key": "tile_20_khan_rostam",
+      "file": "tile_20_khan_rostam.webp",
+      "sha256": "063ad0eb31b5f9793b7e1fdf4de77e2109b8c5a6cff492f766e23764a0f63aaa",
+      "bytes": 167394,
+      "category": "tile"
+    },
+    {
+      "key": "tile_21_balkh_bami",
+      "file": "tile_21_balkh_bami.webp",
+      "sha256": "230ea8620de193ba52c7b50ee196e3eace50004a7717c02869ce7541af696e8f",
+      "bytes": 147436,
+      "category": "tile"
+    },
+    {
+      "key": "tile_23_siavashgerd",
+      "file": "tile_23_siavashgerd.webp",
+      "sha256": "ad3018d1f8f7edfc2e8c3ad605e06ad07fb5c974ca446dd1b41d04241693690f",
+      "bytes": 162650,
+      "category": "tile"
+    },
+    {
+      "key": "tile_23_siavashgerd_v2",
+      "file": "tile_23_siavashgerd_v2.webp",
+      "sha256": "a3cdeec5f06b1f5ec31fd566d273b40040d378bbc4b6ac1902ab721291942406",
+      "bytes": 165442,
+      "category": "tile"
+    },
+    {
+      "key": "tile_24_istakhr",
+      "file": "tile_24_istakhr.webp",
+      "sha256": "78aa90c0d5a8c81c96dc34f3a7c5a5a95702e0be7c99e1a0616a7b77dfdec104",
+      "bytes": 156088,
+      "category": "tile"
+    },
+    {
+      "key": "tile_25_siraf",
+      "file": "tile_25_siraf.webp",
+      "sha256": "bf18626f11d8681c8df9cd7c610afa2ef010825c09b25c519b40f6ea71d81efb",
+      "bytes": 165526,
+      "category": "tile"
+    },
+    {
+      "key": "tile_26_ab_hayat",
+      "file": "tile_26_ab_hayat.webp",
+      "sha256": "f17be2d914b2ba7f59d2be05a2fd382b223dd7667e6f602c0767641ed189286c",
+      "bytes": 148322,
+      "category": "tile"
+    },
+    {
+      "key": "tile_27_simurgh",
+      "file": "tile_27_simurgh.webp",
+      "sha256": "22698be4b5470526bd0195880aa7af96e57f6105a40a92aeb8411f3678664ef5",
+      "bytes": 135528,
+      "category": "tile"
+    },
+    {
+      "key": "tile_28_mehr_fire",
+      "file": "tile_28_mehr_fire.webp",
+      "sha256": "ee48dd21fa1b72e263b2f44ab1195f21ccfd126633d7c0803b0b69dec20d2abd",
+      "bytes": 174288,
+      "category": "tile"
+    },
+    {
+      "key": "tile_29_tamisheh",
+      "file": "tile_29_tamisheh.webp",
+      "sha256": "9d40967fd58a74d7e3539a1f259ff174c1472edf30ee5ca3a57c63394bc8b22a",
+      "bytes": 179090,
+      "category": "tile"
+    },
+    {
+      "key": "tile_30_shaghad",
+      "file": "tile_30_shaghad.webp",
+      "sha256": "5fd0a4560b9b3f4566e79b72c2336376960b93cc4c0b78247d3645740f60395a",
+      "bytes": 174942,
+      "category": "tile"
+    },
+    {
+      "key": "tile_31_tus",
+      "file": "tile_31_tus.webp",
+      "sha256": "3f6721100c2758d17519a4759bac228be4fc1cf4a7bf9a91d6a26f3ad2313a81",
+      "bytes": 128056,
+      "category": "tile"
+    },
+    {
+      "key": "tile_32_alborz",
+      "file": "tile_32_alborz.webp",
+      "sha256": "b79626dfa6999cf1edd212a6f732db2aeba31149d42ec2e2ea6c333bacc5d544",
+      "bytes": 171708,
+      "category": "tile"
+    },
+    {
+      "key": "tile_34_azargoshnasb",
+      "file": "tile_34_azargoshnasb.webp",
+      "sha256": "e26b8e8162a67c30392c5f77d9a20062e90326abfd558b11101bd7b5a9cc3f3b",
+      "bytes": 125814,
+      "category": "tile"
+    },
+    {
+      "key": "tile_35_oxus",
+      "file": "tile_35_oxus.webp",
+      "sha256": "7e27501d082de3be92c1f8e7a54ec5772a9ced8626ff454746966473bf77b4f6",
+      "bytes": 136564,
+      "category": "tile"
+    },
+    {
+      "key": "tile_37_damavand",
+      "file": "tile_37_damavand.webp",
+      "sha256": "d7e72b490a6ffe2f24d30528f08a9ced6f6e3cd5fc0d3e3207aab13fb3fd7f1c",
+      "bytes": 122378,
+      "category": "tile"
+    },
+    {
+      "key": "tile_39_persepolis",
+      "file": "tile_39_persepolis.webp",
+      "sha256": "546382ce4b1caf4ec9ef2edd8631ba4c3e9bde9cb9d2669f73fb56876d42481d",
+      "bytes": 121220,
+      "category": "tile"
+    },
+    {
+      "key": "tile_event_chance",
+      "file": "tile_event_chance.webp",
+      "sha256": "3d5a121ba43b8a6e7b8f8c4e28957942f876ac447a0678cbef8e0900bf8a8b92",
+      "bytes": 145714,
+      "category": "tile"
+    },
+    {
+      "key": "tile_event_chest",
+      "file": "tile_event_chest.webp",
+      "sha256": "15b51b409d95c4d06c1d17d0e5730830605779fa99c481c39a7d97b75df24425",
+      "bytes": 166688,
+      "category": "tile"
+    },
+    {
+      "key": "tile_tax_divan",
+      "file": "tile_tax_divan.webp",
+      "sha256": "cdc96b0f92295999a79743db68fc918ebd8f35aec7242c6ba672bdc941c73dbd",
+      "bytes": 160822,
+      "category": "tile"
+    },
+    {
+      "key": "tile_tax_sadeh",
+      "file": "tile_tax_sadeh.webp",
+      "sha256": "6ae9d3eec6f76c119ab425c53449cfb6c5c35e5dc662b09b7c2370ef92e1b530",
+      "bytes": 167830,
+      "category": "tile"
+    },
+    {
+      "key": "token_arash",
+      "file": "token_arash.webp",
+      "sha256": "5ebb4c7f8665d336885e8933098429d27847269ed8d61354d7b0245072f340d1",
+      "bytes": 157218,
+      "category": "token"
+    },
+    {
+      "key": "token_bazuband",
+      "file": "token_bazuband.webp",
+      "sha256": "b32fa22dd168a834103ee7516470f43bcd2b14d731ba76a69a4e398ce5a9bf76",
+      "bytes": 120880,
+      "category": "token"
+    },
+    {
+      "key": "token_derafsh",
+      "file": "token_derafsh.webp",
+      "sha256": "358f718c9009a056410e321dea8fe10fe5771ff0f3dc6f0250d1c7a68fb302ed",
+      "bytes": 148640,
+      "category": "token"
+    },
+    {
+      "key": "token_gorz",
+      "file": "token_gorz.webp",
+      "sha256": "468950fa176f6949f449a38b138ffd0d64132115326d80e8465b42b6ddd925a9",
+      "bytes": 142922,
+      "category": "token"
+    },
+    {
+      "key": "token_jam",
+      "file": "token_jam.webp",
+      "sha256": "a6c0aea4db07427183109baceb1b17dc243a749db7990d59393072e330664869",
+      "bytes": 124910,
+      "category": "token"
+    },
+    {
+      "key": "token_kaveh",
+      "file": "token_kaveh.webp",
+      "sha256": "ada8abf5555cf92a98faa5ed83437c19c004bc6439873e848bcc01858a2d1c0e",
+      "bytes": 145020,
+      "category": "token"
+    },
+    {
+      "key": "token_rakhsh",
+      "file": "token_rakhsh.webp",
+      "sha256": "d441ac7c149175ec51afbd6d44c375fb20ebe026cb54657b1de30f480f13f717",
+      "bytes": 143704,
+      "category": "token"
+    },
+    {
+      "key": "token_siavash",
+      "file": "token_siavash.webp",
+      "sha256": "e181f6dcee1d2383c25ed03a054b3f3dc7e6120e161088fdbd1b9eac1960c7d4",
+      "bytes": 116368,
+      "category": "token"
+    },
+    {
+      "key": "token_simurgh",
+      "file": "token_simurgh.webp",
+      "sha256": "2392075f2eee4d199d35b9f4f3a650c74f27e4272bbc102da249579f35f7442d",
+      "bytes": 139478,
+      "category": "token"
+    },
+    {
+      "key": "token_taj",
+      "file": "token_taj.webp",
+      "sha256": "a8557d7bcab71244e414f698fa47db023f0547b9c2aa2a8f401c5b24bba6a790",
+      "bytes": 172720,
+      "category": "token"
+    }
+  ]
+}

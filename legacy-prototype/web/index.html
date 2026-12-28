@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مُلکِ جَم: نبرد فَرّه و گنج | بازی رومیزی شاهنامه</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Board Area -->
+    <main class="board-stage">
+      <div id="board" class="monopoly-board" aria-label="صفحه بازی مُلکِ جَم">
+        <!-- 40 perimeter tiles will be rendered here by JS -->
+        <!-- Center Sanctuary (9x9) -->
+        <section class="board-center">
+          <div class="shamsa-bg" aria-hidden="true"></div>
+
+          <header class="center-header">
+            <div class="brand-lockup">
+              <span class="brand-emblem">☀️</span>
+              <div>
+                <h1>مُلکِ جَم</h1>
+                <p class="brand-sub">نبردِ فَرّه و گنج</p>
+              </div>
+            </div>
+            <div class="cycle-pill" id="cycle-indicator">
+              <span>🌀 سپهر کیانی:</span>
+              <strong id="cycle-num">۱ / ۱۲</strong>
+            </div>
+          </header>
+
+          <!-- Card Decks + Active Turn Arena -->
+          <div class="center-arena">
+            <div class="deck-card deck-chance" title="پیکِ سروش">
+              <div class="deck-icon">🕊️</div>
+              <div class="deck-title">پیکِ سروش</div>
+              <div class="deck-count" id="chance-count">۱۶ کارت</div>
+            </div>
+
+            <div class="turn-console" id="turn-console">
+              <div class="turn-banner" id="turn-banner">
+                <span class="turn-token" id="turn-token">👑</span>
+                <div class="turn-meta">
+                  <div class="turn-player-name" id="turn-player-name">در حال آماده‌سازی...</div>
+                  <div class="turn-phase-label" id="turn-phase-label">پهلوان آمادهٔ نبرد است</div>
+                </div>
+              </div>
+
+              <div class="dice-row">
+                <div class="die-box" id="die-1">۱</div>
+                <div class="die-box" id="die-2">۱</div>
+                <div class="dice-sum-badge" id="dice-sum">مجموع: ۲</div>
+              </div>
+
+              <div class="action-buttons" id="action-buttons"></div>
+              <div class="power-bar" id="power-bar"></div>
+            </div>
+
+            <div class="deck-card deck-chest" title="گنج‌نامه و داد">
+              <div class="deck-icon">📜</div>
+              <div class="deck-title">گنج‌نامه و داد</div>
+              <div class="deck-count" id="chest-count">۱۶ کارت</div>
+            </div>
+          </div>
+
+          <!-- Haft Khan Progress Track -->
+          <div class="haft-khan-strip" id="haft-khan-strip">
+            <div class="strip-title">⚔️ مسیر هفت‌خوانِ رستم:</div>
+            <div class="khan-steps" id="khan-steps"></div>
+          </div>
+
+          <!-- Action Log -->
+          <div class="center-log" id="game-log"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-toolbar">
+        <button class="btn btn-gold" id="btn-new-game">بازی جدید</button>
+        <button class="btn btn-teal" id="btn-manage-props">املاک و ساخت</button>
+        <button class="btn btn-outline" id="btn-diplomacy">پیمان و معامله</button>
+        <button class="btn btn-outline" id="btn-rulebook">دفترچه قوانین</button>
+      </div>
+
+      <section class="panel">
+        <h2 class="panel-title">پهلوانان در میدان</h2>
+        <div id="players-list" class="players-list"></div>
+      </section>
+
+      <section class="panel inspector-panel" id="tile-inspector">
+        <h2 class="panel-title">بازرس سرزمین</h2>
+        <div id="inspector-body" class="inspector-body">
+          <p class="muted">روی هر خانه از صفحه کلیک کنید تا سند، نرخ راهداری و داستان شاهنامه‌ای آن را ببینید.</p>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- Modal Backdrop -->
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div id="modal-box" class="modal-box"></div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

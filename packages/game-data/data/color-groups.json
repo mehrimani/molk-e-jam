@@ -1,0 +1,62 @@
+{
+  "brown": {
+    "name": "مرزهای هامون",
+    "color": "#7a4b2a",
+    "textColor": "#fff",
+    "size": 2
+  },
+  "lightblue": {
+    "name": "خاستگاه پهلوانان",
+    "color": "#5fa8d3",
+    "textColor": "#0c1b2a",
+    "size": 3
+  },
+  "magenta": {
+    "name": "دژهای اساطیری",
+    "color": "#9c356c",
+    "textColor": "#fff",
+    "size": 3
+  },
+  "orange": {
+    "name": "سرزمین‌های آزمون",
+    "color": "#d97724",
+    "textColor": "#fff",
+    "size": 3
+  },
+  "red": {
+    "name": "پایتخت‌های کیانی",
+    "color": "#b52d2d",
+    "textColor": "#fff",
+    "size": 3
+  },
+  "yellow": {
+    "name": "آسمان و حیات",
+    "color": "#d4a017",
+    "textColor": "#1b1404",
+    "size": 3
+  },
+  "green": {
+    "name": "مقدسات ایران‌زمین",
+    "color": "#24734d",
+    "textColor": "#fff",
+    "size": 3
+  },
+  "darkblue": {
+    "name": "اوجِ فرّه",
+    "color": "#1b3b6f",
+    "textColor": "#fff",
+    "size": 2
+  },
+  "railroad": {
+    "name": "راه‌های شاهی",
+    "color": "#3b4252",
+    "textColor": "#f3d27a",
+    "size": 4
+  },
+  "utility": {
+    "name": "منابع ایزدی",
+    "color": "#1e9e9a",
+    "textColor": "#fff",
+    "size": 2
+  }
+}

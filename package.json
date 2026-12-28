@@ -1,0 +1,28 @@
+{
+  "name": "molk-e-jam-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "مُلکِ جَم: نبرد فَرّه و گنج — Shahnameh Monopoly Monorepo (React Web, Expo React Native, C# .NET 11 + SignalR)",
+  "workspaces": [
+    "packages/*",
+    "apps/web",
+    "apps/mobile"
+  ],
+  "scripts": {
+    "dev": "dotnet run --project apps/api/src/MolkEJam.AppHost/MolkEJam.AppHost.csproj",
+    "dev:web": "npm run dev --workspace=@molk/web",
+    "dev:mobile": "npm run start --workspace=@molk/mobile",
+    "dev:api": "dotnet run --project apps/api/src/MolkEJam.Api/MolkEJam.Api.csproj",
+    "build:web": "npm run build --workspace=@molk/web",
+    "build:api": "dotnet build apps/api/MolkEJam.slnx",
+    "test:engine": "npm test --workspace=@molk/engine",
+    "test:api": "dotnet test apps/api/MolkEJam.slnx",
+    "test": "npm run test:engine && npm run test:api",
+    "typecheck": "npm run typecheck --workspace=@molk/engine && npm run typecheck --workspace=@molk/ui && npm run typecheck --workspace=@molk/web",
+    "assets:manifest": "node scripts/build-asset-manifest.mjs"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.6",
+    "typescript": "^5.8.3"
+  }
+}

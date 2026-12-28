@@ -1,0 +1,235 @@
+import type { CardDef, TokenId } from '@molk/game-data';
+
+export type GameMode = 'advanced' | 'classic';
+export type DifficultyLevel = 'easy' | 'normal' | 'master';
+
+export type GamePhase =
+  | 'pre_roll'
+  | 'dice_decision'
+  | 'landed_unowned'
+  | 'rent_decision'
+  | 'card_drawn'
+  | 'duel_offer'
+  | 'duel_resolve'
+  | 'auction'
+  | 'debt'
+  | 'post_action'
+  | 'game_over';
+
+export interface PlayerSetupInput {
+  id?: string;
+  name: string;
+  tokenId: TokenId;
+  isAI?: boolean;
+  aiDifficulty?: DifficultyLevel;
+}
+
+export interface PlayerState {
+  id: string;
+  name: string;
+  tokenId: TokenId;
+  isAI: boolean;
+  aiDifficulty: DifficultyLevel;
+  connected: boolean;
+  money: number;
+  position: number;
+  inJail: boolean;
+  jailTurns: number;
+  jailFreeCards: Array<'chance' | 'chest'>;
+  taxImmunity: number;
+  haftKhan: number;
+  farrahBadges: number;
+  firstFortressBuilt: boolean;
+  farrahRerollReady: boolean;
+  powerReady: boolean;
+  lapCount: number;
+  mazandaranBonusThisLap: boolean;
+  bankrupt: boolean;
+}
+
+export interface PropertyState {
+  ownerId: string | null;
+  level: number; // 0..4 Caravanserai, 5 Royal Fortress (دژ شاهی)
+  mortgaged: boolean;
+  fortAwarded: boolean;
+}
+
+export interface PeacePact {
+  p1: string;
+  p2: string;
+  roundsRemaining: number;
+}
+
+export interface DrawnCardState {
+  card: CardDef & { deckType: 'chance' | 'chest' };
+  deckType: 'chance' | 'chest';
+  canSwap: boolean;
+}
+
+export interface PendingRentState {
+  tileId: number;
+  ownerId: string;
+  amount: number;
+  canUseGorz: boolean;
+  ownerOnTile: boolean;
+}
+
+export interface PendingDuelOffer {
+  challengerId: string;
+  opponentIds: string[];
+  tileId: number;
+  stakeType: 'gold50' | 'rent_waiver';
+  rentAmount: number;
+}
+
+export interface ActiveDuelState {
+  challengerId: string;
+  opponentId: string;
+  tileId: number;
+  stakeType: 'gold50' | 'rent_waiver';
+  rentAmount: number;
+  challengerRoll: number;
+  opponentRoll: number;
+  challengerRerolled: boolean;
+  opponentRerolled: boolean;
+}
+
+export interface PendingDebtState {
+  debtorId: string;
+  creditorId: string | null;
+  amount: number;
+  reason: string;
+}
+
+export interface AuctionState {
+  tileId: number;
+  highestBid: number;
+  highestBidderId: string | null;
+  eligibleIds: string[];
+  passedIds: string[];
+  turnCursor: number;
+}
+
+export interface PeekModalState {
+  deckType: 'chance' | 'chest';
+  cards: Array<CardDef & { deckType: 'chance' | 'chest' }>;
+}
+
+export interface StandingEntry {
+  playerId: string;
+  name: string;
+  tokenId: TokenId;
+  bankrupt: boolean;
+  farrahBadges: number;
+  money: number;
+  netWorth: number;
+}
+
+export interface WinnerState {
+  playerId: string;
+  reason: string;
+  standings: StandingEntry[];
+}
+
+export interface LogEntry {
+  id: number;
+  cycle: number;
+  text: string;
+  type: 'info' | 'good' | 'warn' | 'danger' | 'epic' | 'victory' | 'system';
+}
+
+export interface GameState {
+  mode: GameMode;
+  players: PlayerState[];
+  currentPlayerIndex: number;
+  cycleAnchorId: string;
+  cycle: number;
+  doublesStreak: number;
+  rolledDoublesThisTurn: boolean;
+  lastDice: [number, number];
+  lastMoveTotal: number;
+  movementShift: number;
+  properties: Record<number, PropertyState>;
+  bankSupply: {
+    caravanserais: number;
+    fortresses: number;
+  };
+  pacts: PeacePact[];
+  decks: {
+    chance: Array<CardDef & { deckType: 'chance' | 'chest' }>;
+    chest: Array<CardDef & { deckType: 'chance' | 'chest' }>;
+  };
+  phase: GamePhase;
+  pendingTileId: number | null;
+  pendingRent: PendingRentState | null;
+  pendingCard: DrawnCardState | null;
+  pendingDuel: PendingDuelOffer | null;
+  activeDuel: ActiveDuelState | null;
+  pendingDebt: PendingDebtState | null;
+  auction: AuctionState | null;
+  peekModal: PeekModalState | null;
+  winner: WinnerState | null;
+  logs: LogEntry[];
+  logCounter: number;
+}
+
+export type PlayerIntent =
+  | { type: 'START_ROLL' }
+  | { type: 'USE_FARRAH_REROLL'; dieIndex: 0 | 1 }
+  | { type: 'USE_RAKHSH_SHIFT'; delta: 1 | -1 }
+  | { type: 'CONFIRM_DICE_MOVE' }
+  | { type: 'BUY_PROPERTY' }
+  | { type: 'DECLINE_TO_AUCTION' }
+  | { type: 'PLACE_BID'; playerId: string; amount: number }
+  | { type: 'PASS_BID'; playerId: string }
+  | { type: 'RESOLVE_RENT'; choice: 'pay' | 'gorz' | 'duel_rent' }
+  | { type: 'SIMURGH_SWAP_CARD' }
+  | { type: 'RESOLVE_CARD' }
+  | { type: 'OFFER_DUEL_DECISION'; accept: boolean; opponentId?: string }
+  | { type: 'DUEL_FARRAH_REROLL'; playerId: string }
+  | { type: 'FINALIZE_DUEL' }
+  | { type: 'PEEK_CARDS'; deckType: 'chance' | 'chest' }
+  | { type: 'REORDER_PEEKED'; deckType: 'chance' | 'chest'; orderedIds: string[] }
+  | { type: 'FLY_ARASH'; targetRailroadId: number }
+  | { type: 'LEAVE_JAIL'; method: 'pay' | 'card' | 'simurgh' }
+  | { type: 'BUILD'; tileId: number }
+  | { type: 'SELL_BUILDING'; tileId: number }
+  | { type: 'TOGGLE_MORTGAGE'; tileId: number }
+  | { type: 'FORM_PACT'; partnerId: string }
+  | { type: 'BREAK_PACT'; partnerId: string }
+  | {
+      type: 'TRADE';
+      toId: string;
+      offerMoney: number;
+      requestMoney: number;
+      offerTileIds: number[];
+      requestTileIds: number[];
+    }
+  | { type: 'SETTLE_DEBT' }
+  | { type: 'DECLARE_BANKRUPTCY' }
+  | { type: 'END_TURN' };
+
+export interface RoomSummary {
+  roomCode: string;
+  hostName: string;
+  mode: GameMode;
+  playerCount: number;
+  maxPlayers: number;
+  started: boolean;
+  isPublic: boolean;
+}
+
+export interface AssetManifestEntry {
+  key: string;
+  file: string;
+  sha256: string;
+  bytes: number;
+  category: 'hero' | 'board' | 'token' | 'tile' | 'card';
+}
+
+export interface AssetManifest {
+  version: string;
+  generatedAt: string;
+  baseUrl: string;
+  assets: AssetManifestEntry[];
+}
