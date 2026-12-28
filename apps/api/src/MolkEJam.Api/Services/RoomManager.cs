@@ -31,6 +31,7 @@ public sealed class GameRoom
     public bool IsRanked { get; init; }
     public int? CampaignChapter { get; init; }
     public string? CampaignUserId { get; init; }
+    public string? LiveEventId { get; init; }
     public bool Started { get; set; }
     public bool Settled { get; set; }
     public bool HistoryRecorded { get; set; }
@@ -128,6 +129,63 @@ public sealed class RoomManager(IServiceScopeFactory scopeFactory, TimeProvider 
             IsPublic = false,
             CampaignChapter = chapter,
             CampaignUserId = userId,
+            Started = true,
+            State = state
+        };
+
+        foreach (var player in state.Players)
+        {
+            room.Members.Add(new RoomMember
+            {
+                PlayerId = player.Id,
+                UserId = player.IsAI ? null : userId,
+                Name = player.Name,
+                TokenId = player.TokenId,
+                IsAI = player.IsAI
+            });
+        }
+
+        _rooms[code] = room;
+        await PersistRoomAsync(room);
+        return room;
+    }
+
+    public async Task<GameRoom> CreateEventRoomAsync(
+        string eventId,
+        EventModifier modifier,
+        string userId,
+        string playerName,
+        string tokenId)
+    {
+        var code = GenerateCode();
+        var chosenHumanToken = GameDataLoader.Tokens.Any(t => t.Id == tokenId)
+            ? tokenId
+            : GameDataLoader.Tokens[0].Id;
+
+        var botToken = GameDataLoader.Tokens.First(t => !string.Equals(t.Id, chosenHumanToken, StringComparison.OrdinalIgnoreCase)).Id;
+        var setups = new List<PlayerSetupInput>
+        {
+            new("p1", string.IsNullOrWhiteSpace(playerName) ? "پهلوان" : playerName, chosenHumanToken, IsAI: false, AiDifficulty: "normal"),
+            new("p2", "نگهبانِ رویداد", botToken, IsAI: true, AiDifficulty: "normal")
+        };
+
+        var state = GameEngine.CreateGame(
+            setups,
+            "advanced",
+            ruleset: new RulesetFlags
+            {
+                IsRanked = false,
+                EventModifier = modifier
+            });
+
+        var room = new GameRoom
+        {
+            MatchId = Guid.NewGuid(),
+            RoomCode = code,
+            HostName = playerName,
+            Mode = "advanced",
+            IsPublic = false,
+            LiveEventId = eventId,
             Started = true,
             State = state
         };

@@ -31,6 +31,8 @@ builder.Services.AddScoped<IChestService, ChestService>();
 builder.Services.AddSingleton<IMatchSettlementHook, ChestSettlementHook>();
 builder.Services.AddScoped<CampaignService>();
 builder.Services.AddSingleton<IMatchSettlementHook, CampaignSettlementHook>();
+builder.Services.AddScoped<LiveEventService>();
+builder.Services.AddSingleton<IMatchSettlementHook, LiveEventSettlementHook>();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<RoomManager>();
 builder.Services.AddSingleton<SpectatorBroadcastService>();
@@ -385,6 +387,30 @@ app.MapPost("/api/friends/{id}/accept", async (string id, ClaimsPrincipal user, 
     return MapSocialActionResult(result);
 }).RequireAuthorization();
 
+app.MapGet("/api/events/active", async (ClaimsPrincipal user, LiveEventService liveEvents, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var active = await liveEvents.GetActiveEventAsync(userId, ct);
+    return Results.Ok(active);
+}).RequireAuthorization();
+
+app.MapPost("/api/events/{eventId}/play", async (string eventId, PlayLiveEventRequest? req, ClaimsPrincipal user, LiveEventService liveEvents, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var result = await liveEvents.PlayEventAsync(userId, eventId, req?.TokenId, ct);
+    return MapLiveEventActionResult(result);
+}).RequireAuthorization();
+
+app.MapPost("/api/events/{eventId}/milestones/{milestoneIndex:int}/claim", async (string eventId, int milestoneIndex, ClaimsPrincipal user, LiveEventService liveEvents, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var result = await liveEvents.ClaimMilestoneAsync(userId, eventId, milestoneIndex, ct);
+    return MapLiveEventActionResult(result);
+}).RequireAuthorization();
+
 app.MapDefaultEndpoints();
 app.MapHub<GameHub>("/hubs/game");
 app.MapHub<PresenceHub>("/hubs/presence");
@@ -439,6 +465,15 @@ static IResult MapSocialActionResult<T>(SocialActionResult<T> result) =>
         SocialActionError.Conflict => Results.Conflict(new { error = result.ErrorMessage, code = result.Code }),
         SocialActionError.Forbidden => Results.Json(new { error = result.ErrorMessage, code = result.Code }, statusCode: StatusCodes.Status403Forbidden),
         _ => Results.BadRequest(new { error = result.ErrorMessage, code = result.Code })
+    };
+
+static IResult MapLiveEventActionResult<T>(LiveEventActionResult<T> result) =>
+    result.Error switch
+    {
+        LiveEventActionError.None => Results.Ok(result.Value),
+        LiveEventActionError.NotFound or LiveEventActionError.UserNotFound => Results.NotFound(new { error = result.ErrorMessage }),
+        LiveEventActionError.Inactive => Results.Conflict(new { error = result.ErrorMessage }),
+        _ => Results.BadRequest(new { error = result.ErrorMessage })
     };
 
 public partial class Program;

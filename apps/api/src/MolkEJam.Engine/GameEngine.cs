@@ -45,7 +45,24 @@ public static class GameEngine
                 state.Properties[tile.Id] = new PropertyState();
         }
 
+        var mod = state.Ruleset.EventModifier;
+        if (mod is not null)
+        {
+            var startingHaftKhan = Math.Clamp(mod.StartingHaftKhan, 0, 7);
+            foreach (var p in state.Players)
+            {
+                if (startingHaftKhan > 0)
+                    p.HaftKhan = startingHaftKhan;
+                if (mod.StartingGoldBonus != 0)
+                    p.Money = Math.Max(0, p.Money + mod.StartingGoldBonus);
+            }
+        }
+
         AddLog(state, $"بازی «مُلکِ جَم» با {state.Players.Count} پهلوان در حالت {(mode == "advanced" ? "پیشرفته" : "کلاسیک")} آغاز شد.", "system");
+        if (mod is not null && !string.IsNullOrWhiteSpace(mod.EventName))
+        {
+            AddLog(state, $"رویداد حماسی «{mod.EventName}» با قوانین ویژه فعال شد.", "epic");
+        }
         return state;
     }
 
@@ -153,9 +170,23 @@ public static class GameEngine
 
         if (tile.Type == "utility")
         {
-            if (utilityDiceMult > 0) return diceSum * utilityDiceMult;
-            var count = GameDataLoader.Tiles.Count(t => t.Group == "utility" && state.Properties[t.Id].OwnerId == prop.OwnerId && !state.Properties[t.Id].Mortgaged);
-            return diceSum * (count >= 2 ? 10 : 4);
+            int baseRent;
+            if (utilityDiceMult > 0)
+            {
+                baseRent = diceSum * utilityDiceMult;
+            }
+            else
+            {
+                var count = GameDataLoader.Tiles.Count(t => t.Group == "utility" && state.Properties[t.Id].OwnerId == prop.OwnerId && !state.Properties[t.Id].Mortgaged);
+                baseRent = diceSum * (count >= 2 ? 10 : 4);
+            }
+
+            var mult = state.Ruleset.EventModifier is { UtilityRentMultiplier: > 0 } evMod
+                ? evMod.UtilityRentMultiplier
+                : 1.0;
+            return Math.Abs(mult - 1.0) > 1e-9
+                ? (int)Math.Round(baseRent * mult, MidpointRounding.AwayFromZero)
+                : baseRent;
         }
 
         if (tile.Type == "property" && tile.Rents is not null)
@@ -445,11 +476,17 @@ public static class GameEngine
                 var c = state.Players.First(p => p.Id == d.ChallengerId);
                 var o = state.Players.First(p => p.Id == d.OpponentId);
 
+                var duelMult = state.Ruleset.EventModifier is { DuelStakeMultiplier: > 0 } duelMod
+                    ? duelMod.DuelStakeMultiplier
+                    : 1.0;
+                var duelGoldStake = (int)Math.Round(50 * duelMult, MidpointRounding.AwayFromZero);
+                var duelRentPenalty = (int)Math.Round(25 * duelMult, MidpointRounding.AwayFromZero);
+
                 if (d.ChallengerRoll > d.OpponentRoll)
                 {
                     if (d.StakeType != "rent_waiver")
                     {
-                        var prize = Math.Min(50, o.Money);
+                        var prize = Math.Min(duelGoldStake, o.Money);
                         o.Money -= prize;
                         c.Money += prize;
                     }
@@ -459,7 +496,7 @@ public static class GameEngine
                 else if (d.OpponentRoll > d.ChallengerRoll)
                 {
                     AdvanceHaftKhan(state, o, $"دفاع در رَزم برابر {c.Name}");
-                    var owed = d.StakeType == "rent_waiver" ? d.RentAmount + 25 : 50;
+                    var owed = d.StakeType == "rent_waiver" ? d.RentAmount + duelRentPenalty : duelGoldStake;
                     if (state.Phase != "game_over" && ApplyPayment(state, c, owed, o.Id, "باخت در رَزم پهلوانی"))
                         state.Phase = "post_action";
                 }
