@@ -1,12 +1,26 @@
 namespace MolkEJam.Engine;
 
-public sealed record PlayerSetupInput(string? Id, string Name, string TokenId, bool IsAI = false, string AiDifficulty = "normal");
+public sealed class PlayerCosmeticLoadout
+{
+    public string DiceSkinId { get; set; } = "dice_default_ivory";
+    public string FrameId { get; set; } = "frame_default_gold";
+    public string TokenMotif { get; set; } = "gorz";
+}
+
+public sealed record PlayerSetupInput(
+    string? Id,
+    string Name,
+    string TokenId,
+    bool IsAI = false,
+    string AiDifficulty = "normal",
+    PlayerCosmeticLoadout? Cosmetics = null);
 
 public sealed class PlayerState
 {
     public string Id { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string TokenId { get; set; } = "gorz";
+    public PlayerCosmeticLoadout Cosmetics { get; set; } = new();
     public bool IsAI { get; set; }
     public bool BotTakeover { get; set; }
     public string AiDifficulty { get; set; } = "normal";

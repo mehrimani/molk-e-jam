@@ -24,15 +24,27 @@ public static class GameEngine
         {
             Mode = mode,
             Ruleset = ruleset ?? new RulesetFlags(),
-            Players = players.Select((p, i) => new PlayerState
+            Players = players.Select((p, i) =>
             {
-                Id = string.IsNullOrWhiteSpace(p.Id) ? $"p{i + 1}" : p.Id,
-                Name = string.IsNullOrWhiteSpace(p.Name) ? $"پهلوان {i + 1}" : p.Name,
-                TokenId = string.IsNullOrWhiteSpace(p.TokenId) ? GameDataLoader.Tokens[i].Id : p.TokenId,
-                IsAI = p.IsAI,
-                AiDifficulty = p.AiDifficulty,
-                FarrahRerollReady = mode == "advanced",
-                PowerReady = mode == "advanced"
+                var tokenId = string.IsNullOrWhiteSpace(p.TokenId) ? GameDataLoader.Tokens[i].Id : p.TokenId;
+                return new PlayerState
+                {
+                    Id = string.IsNullOrWhiteSpace(p.Id) ? $"p{i + 1}" : p.Id,
+                    Name = string.IsNullOrWhiteSpace(p.Name) ? $"پهلوان {i + 1}" : p.Name,
+                    TokenId = tokenId,
+                    Cosmetics = p.Cosmetics is not null
+                        ? new PlayerCosmeticLoadout
+                        {
+                            DiceSkinId = string.IsNullOrWhiteSpace(p.Cosmetics.DiceSkinId) ? "dice_default_ivory" : p.Cosmetics.DiceSkinId,
+                            FrameId = string.IsNullOrWhiteSpace(p.Cosmetics.FrameId) ? "frame_default_gold" : p.Cosmetics.FrameId,
+                            TokenMotif = string.IsNullOrWhiteSpace(p.Cosmetics.TokenMotif) ? tokenId : p.Cosmetics.TokenMotif
+                        }
+                        : new PlayerCosmeticLoadout { TokenMotif = tokenId },
+                    IsAI = p.IsAI,
+                    AiDifficulty = p.AiDifficulty,
+                    FarrahRerollReady = mode == "advanced",
+                    PowerReady = mode == "advanced"
+                };
             }).ToList(),
             ChanceDeck = Shuffle(GameDataLoader.Cards.Chance, random),
             ChestDeck = Shuffle(GameDataLoader.Cards.Chest, random)

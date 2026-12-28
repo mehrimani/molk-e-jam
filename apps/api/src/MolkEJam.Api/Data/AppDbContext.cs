@@ -56,6 +56,10 @@ public sealed class PlayerProfileEntity
     public DateTime? LastLeaverStrikeAtUtc { get; set; }
     public DateTime? QueueBanUntilUtc { get; set; }
     public string PinnedAchievementsJson { get; set; } = "[]";
+    public string EquippedThemeId { get; set; } = "theme_lapis";
+    public string EquippedDiceId { get; set; } = "dice_default_ivory";
+    public string EquippedFrameId { get; set; } = "frame_default_gold";
+    public string PinnedRelicIdsJson { get; set; } = "[]";
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
     public UserEntity? User { get; set; }
 }

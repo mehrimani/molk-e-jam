@@ -11,7 +11,8 @@ public sealed class GameHub(
     RoomManager rooms,
     TurnTimerService turnTimers,
     IMatchSettlementService settlementService,
-    RankedLeagueService rankedLeague) : Hub
+    RankedLeagueService rankedLeague,
+    ITreasuryService treasury) : Hub
 {
     private string GetAuthenticatedUserId()
     {
@@ -24,7 +25,8 @@ public sealed class GameHub(
     public async Task<object> CreateRoom(string playerName, string tokenId, string mode = "advanced", bool isPublic = true)
     {
         var userId = GetAuthenticatedUserId();
-        var room = rooms.CreateRoom(playerName, tokenId, mode, isPublic, Context.ConnectionId, userId);
+        var cosmetics = await treasury.GetPublicCosmeticsAsync(userId, tokenId, Context.ConnectionAborted);
+        var room = rooms.CreateRoom(playerName, tokenId, mode, isPublic, Context.ConnectionId, userId, cosmetics);
         await Groups.AddToGroupAsync(Context.ConnectionId, room.RoomCode);
         return new { roomCode = room.RoomCode, playerId = "p1", members = room.Members };
     }
@@ -77,12 +79,14 @@ public sealed class GameHub(
                 ? GameDataLoader.Tokens.First(t => room.Members.All(m => m.TokenId != t.Id)).Id
                 : tokenId;
 
+            var cosmetics = await treasury.GetPublicCosmeticsAsync(userId, chosenToken, Context.ConnectionAborted);
             var member = new RoomMember
             {
                 PlayerId = $"p{room.Members.Count + 1}",
                 UserId = userId,
                 Name = playerName,
                 TokenId = chosenToken,
+                Cosmetics = cosmetics,
                 ConnectionId = Context.ConnectionId
             };
             room.Members.Add(member);
@@ -116,11 +120,12 @@ public sealed class GameHub(
                     PlayerId = $"p{room.Members.Count + 1}",
                     Name = $"پهلوان بات {room.Members.Count + 1}",
                     TokenId = nextToken,
+                    Cosmetics = new PlayerCosmeticLoadout { TokenMotif = nextToken },
                     IsAI = true
                 });
             }
 
-            var setups = room.Members.Select(m => new PlayerSetupInput(m.PlayerId, m.Name, m.TokenId, m.IsAI)).ToList();
+            var setups = room.Members.Select(m => new PlayerSetupInput(m.PlayerId, m.Name, m.TokenId, m.IsAI, Cosmetics: m.Cosmetics)).ToList();
             room.MatchId = Guid.NewGuid();
             room.Settled = false;
             room.HistoryRecorded = false;
