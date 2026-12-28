@@ -42,6 +42,7 @@ public sealed class PlayerProfileEntity
 {
     public string UserId { get; set; } = string.Empty;
     public string DisplayName { get; set; } = "پهلوانِ مهمان";
+    public string PlayerTag { get; set; } = GeneratePlayerTag();
     public bool StartersLocked { get; set; }
     public string StarterHeroesJson { get; set; } = "[]";
     public string UnlockedHeroesJson { get; set; } = "[]";
@@ -63,6 +64,17 @@ public sealed class PlayerProfileEntity
     public string PinnedRajazJson { get; set; } = "[]";
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
     public UserEntity? User { get; set; }
+
+    public static string GeneratePlayerTag()
+    {
+        const string chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        Span<char> code = stackalloc char[6];
+        for (var i = 0; i < code.Length; i++)
+        {
+            code[i] = chars[Random.Shared.Next(chars.Length)];
+        }
+        return $"JAM-{new string(code)}";
+    }
 }
 
 public sealed class RefreshTokenEntity
@@ -199,6 +211,29 @@ public sealed class CampaignProgressEntity
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 }
 
+public sealed class NotificationEntity
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string UserId { get; set; } = string.Empty;
+    public string Type { get; set; } = "system";
+    public string Title { get; set; } = string.Empty;
+    public string Body { get; set; } = string.Empty;
+    public string? PayloadJson { get; set; }
+    public bool IsRead { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime? ReadAtUtc { get; set; }
+}
+
+public sealed class FriendshipEntity
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string RequesterUserId { get; set; } = string.Empty;
+    public string AddresseeUserId { get; set; } = string.Empty;
+    public string Status { get; set; } = "pending";
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
 public sealed class LiveEventEntity
 {
     public string Id { get; set; } = string.Empty;
@@ -243,6 +278,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<PlayerChestEntity> PlayerChests => Set<PlayerChestEntity>();
     public DbSet<PlayerOwnedCosmeticEntity> PlayerOwnedCosmetics => Set<PlayerOwnedCosmeticEntity>();
     public DbSet<CampaignProgressEntity> CampaignProgress => Set<CampaignProgressEntity>();
+    public DbSet<NotificationEntity> Notifications => Set<NotificationEntity>();
+    public DbSet<FriendshipEntity> Friendships => Set<FriendshipEntity>();
     public DbSet<LiveEventEntity> LiveEvents => Set<LiveEventEntity>();
     public DbSet<PlayerEventProgressEntity> PlayerEventProgress => Set<PlayerEventProgressEntity>();
 
@@ -274,6 +311,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         modelBuilder.Entity<PlayerProfileEntity>(e =>
         {
             e.HasKey(p => p.UserId);
+            e.HasIndex(p => p.PlayerTag).IsUnique();
         });
 
         modelBuilder.Entity<RefreshTokenEntity>(e =>
@@ -344,6 +382,21 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         {
             e.HasKey(c => c.Id);
             e.HasIndex(c => new { c.UserId, c.Chapter }).IsUnique();
+        });
+
+        modelBuilder.Entity<NotificationEntity>(e =>
+        {
+            e.HasKey(n => n.Id);
+            e.HasIndex(n => new { n.UserId, n.CreatedAtUtc });
+            e.HasIndex(n => new { n.UserId, n.IsRead });
+        });
+
+        modelBuilder.Entity<FriendshipEntity>(e =>
+        {
+            e.HasKey(f => f.Id);
+            e.HasIndex(f => new { f.RequesterUserId, f.AddresseeUserId }).IsUnique();
+            e.HasIndex(f => f.RequesterUserId);
+            e.HasIndex(f => f.AddresseeUserId);
         });
 
         modelBuilder.Entity<LiveEventEntity>(e =>

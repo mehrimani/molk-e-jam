@@ -34,6 +34,9 @@ interface BoardViewProps {
   rajazError?: string | null;
   onSendRajaz?: (kind: RajazKind, itemId: string) => void;
   onOpenRajazBrowser?: () => void;
+  isSpectator?: boolean;
+  spectatorRoomCode?: string | null;
+  onLeaveSpectator?: () => void;
   onSelectTile: (id: number) => void;
   onSendIntent: (intent: PlayerIntent) => void;
   onReclaimControl?: () => void;
@@ -127,6 +130,9 @@ export const BoardView: React.FC<BoardViewProps> = ({
   rajazError,
   onSendRajaz,
   onOpenRajazBrowser,
+  isSpectator = false,
+  spectatorRoomCode = null,
+  onLeaveSpectator,
   onSelectTile,
   onSendIntent,
   onReclaimControl,
@@ -202,6 +208,45 @@ export const BoardView: React.FC<BoardViewProps> = ({
 
   return (
     <>
+      {isSpectator && (
+        <div
+          className="tazhib-card"
+          style={{
+            marginBottom: 14,
+            padding: '10px 16px',
+            borderRadius: 14,
+            border: '1px solid rgba(56, 189, 248, 0.5)',
+            background: 'rgba(14, 116, 144, 0.22)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 10
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span style={{ fontSize: 18 }}>👁️</span>
+            <div>
+              <div style={{ fontWeight: 800, fontSize: 13, color: '#7dd3fc' }}>
+                حالت تماشاگر {spectatorRoomCode ? `• اتاق ${spectatorRoomCode}` : ''}
+              </div>
+              <div className="muted-sm" style={{ fontSize: 11 }}>
+                پخش با تأخیر ۵ ثانیه‌ای • کارت‌های پنهان (جامِ جَم) برای حفظ عدالت مخفی هستند
+              </div>
+            </div>
+          </div>
+          {onLeaveSpectator && (
+            <button
+              type="button"
+              className="btn-ghost-gold"
+              onClick={onLeaveSpectator}
+              style={{ padding: '6px 14px', borderRadius: 999, fontSize: 11 }}
+            >
+              خروج از تماشا
+            </button>
+          )}
+        </div>
+      )}
       <section className="board-layout">
         {/* RIGHT HUD COLUMN (3fr): ACTIVE HERO + PLAYERS + LIVE BATTLE LOG */}
         <div className="stack-16">

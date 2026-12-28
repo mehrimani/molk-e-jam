@@ -13,7 +13,10 @@ public sealed class GameHub(
     IMatchSettlementService settlementService,
     RankedLeagueService rankedLeague,
     ITreasuryService treasury,
-    RajazService rajazService) : Hub
+    RajazService rajazService,
+    IPresenceStore presenceStore,
+    SocialService socialService,
+    SpectatorBroadcastService spectatorBroadcast) : Hub
 {
     private string GetAuthenticatedUserId()
     {
@@ -29,6 +32,8 @@ public sealed class GameHub(
         var cosmetics = await treasury.GetPublicCosmeticsAsync(userId, tokenId, Context.ConnectionAborted);
         var room = rooms.CreateRoom(playerName, tokenId, mode, isPublic, Context.ConnectionId, userId, cosmetics);
         await Groups.AddToGroupAsync(Context.ConnectionId, room.RoomCode);
+        var presence = await presenceStore.SetInMatchAsync(userId, room.RoomCode, Context.ConnectionAborted);
+        await socialService.NotifyFriendsPresenceChangedAsync(presence, Context.ConnectionAborted);
         return new { roomCode = room.RoomCode, playerId = "p1", members = room.Members };
     }
 
@@ -92,6 +97,8 @@ public sealed class GameHub(
             };
             room.Members.Add(member);
             await Groups.AddToGroupAsync(Context.ConnectionId, room.RoomCode);
+            var presence = await presenceStore.SetInMatchAsync(userId, room.RoomCode, Context.ConnectionAborted);
+            await socialService.NotifyFriendsPresenceChangedAsync(presence, Context.ConnectionAborted);
             await Clients.Group(room.RoomCode).SendAsync("LobbyUpdated", room.Members);
             return new { roomCode = room.RoomCode, playerId = member.PlayerId, reconnected = false, members = room.Members };
         }
@@ -134,6 +141,7 @@ public sealed class GameHub(
             room.Started = true;
             await rooms.PersistRoomAsync(room);
             await Clients.Group(room.RoomCode).SendAsync("StateUpdated", room.State);
+            spectatorBroadcast.ScheduleSpectatorState(room, room.State);
             await turnTimers.ScheduleAndBroadcastAsync(room);
         }
         finally
@@ -171,6 +179,7 @@ public sealed class GameHub(
             {
                 await rooms.PersistRoomAsync(room);
                 await Clients.Group(room.RoomCode).SendAsync("StateUpdated", room.State);
+                spectatorBroadcast.ScheduleSpectatorState(room, room.State);
                 if (room.State.Phase == "game_over")
                 {
                     turnTimers.CancelTimer(room);
@@ -217,6 +226,7 @@ public sealed class GameHub(
             {
                 await rooms.PersistRoomAsync(room);
                 await Clients.Group(room.RoomCode).SendAsync("StateUpdated", room.State);
+                spectatorBroadcast.ScheduleSpectatorState(room, room.State);
                 if (room.Started && room.State.Phase != "game_over" &&
                     TurnTimerPolicy.GetActingPlayerId(room.State) == member.PlayerId)
                 {
@@ -242,6 +252,8 @@ public sealed class GameHub(
 
             member.ConnectionId = null;
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, room.RoomCode);
+            var leftPresence = await presenceStore.SetInMatchAsync(userId, null, Context.ConnectionAborted);
+            await socialService.NotifyFriendsPresenceChangedAsync(leftPresence, Context.ConnectionAborted);
 
             if (room.IsRanked && room.Started && room.State is not null && room.State.Phase != "game_over")
             {
@@ -270,6 +282,7 @@ public sealed class GameHub(
                     reason = "abandoned"
                 });
                 await Clients.Group(room.RoomCode).SendAsync("StateUpdated", room.State);
+                spectatorBroadcast.ScheduleSpectatorState(room, room.State);
             }
         }
         finally
@@ -300,8 +313,44 @@ public sealed class GameHub(
         return broadcast;
     }
 
+    public async Task<object> JoinAsSpectator(string roomCode)
+    {
+        var userId = GetAuthenticatedUserId();
+        var room = rooms.GetRoom(roomCode) ?? throw new HubException("اتاق مورد نظر برای تماشا پیدا نشد.");
+        await room.Gate.WaitAsync();
+        try
+        {
+            room.SpectatorConnectionIds[Context.ConnectionId] = userId;
+            await Groups.AddToGroupAsync(Context.ConnectionId, SpectatorBroadcastService.SpectatorGroup(room.RoomCode));
+            var redactedState = SpectatorBroadcastService.RedactState(room.State);
+            return new
+            {
+                roomCode = room.RoomCode,
+                isSpectator = true,
+                delaySeconds = (int)SpectatorBroadcastService.SpectatorDelay.TotalSeconds,
+                members = room.Members,
+                state = redactedState
+            };
+        }
+        finally
+        {
+            room.Gate.Release();
+        }
+    }
+
+    public async Task LeaveSpectator(string roomCode)
+    {
+        var room = rooms.GetRoom(roomCode);
+        if (room is not null)
+        {
+            room.SpectatorConnectionIds.TryRemove(Context.ConnectionId, out _);
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, SpectatorBroadcastService.SpectatorGroup(room.RoomCode));
+        }
+    }
+
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
+        rooms.RemoveSpectatorConnection(Context.ConnectionId);
         var (room, member) = rooms.MarkDisconnected(Context.ConnectionId);
         if (room is not null && member is not null && room.State is not null)
         {

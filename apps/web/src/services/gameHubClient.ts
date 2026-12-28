@@ -4,6 +4,7 @@ import type {
   MatchSummaryDto,
   RajazBroadcastEvent,
   RajazKind,
+  SpectatorJoinResponseDto,
   TurnTimerEvent
 } from '@molk/contracts';
 import { getValidAccessToken } from './authClient';
@@ -66,4 +67,12 @@ export function sendRajaz(
   itemId: string
 ): Promise<RajazBroadcastEvent> {
   return connection.invoke<RajazBroadcastEvent>('SendRajaz', roomCode, kind, itemId);
+}
+
+export function joinRoomAsSpectator(connection: HubConnection, roomCode: string): Promise<SpectatorJoinResponseDto> {
+  return connection.invoke<SpectatorJoinResponseDto>('JoinAsSpectator', roomCode);
+}
+
+export function leaveRoomSpectator(connection: HubConnection, roomCode: string): Promise<void> {
+  return connection.invoke('LeaveSpectator', roomCode);
 }
