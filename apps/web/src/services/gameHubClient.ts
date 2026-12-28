@@ -1,5 +1,5 @@
 import { HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
-import type { BotTakeoverEvent, MatchSummaryDto, TurnTimerEvent } from '@molk/contracts';
+import type { BotTakeoverEvent, MatchSummaryDto, SpectatorJoinResponseDto, TurnTimerEvent } from '@molk/contracts';
 import { getValidAccessToken } from './authClient';
 
 export function createAuthenticatedGameHubConnection(hubUrl = '/hubs/game'): HubConnection {
@@ -44,4 +44,12 @@ export function bindMatchLifecycleEvents(connection: HubConnection, handlers: Ma
 
 export function reclaimMatchControl(connection: HubConnection, roomCode: string): Promise<void> {
   return connection.invoke('ReclaimControl', roomCode);
+}
+
+export function joinRoomAsSpectator(connection: HubConnection, roomCode: string): Promise<SpectatorJoinResponseDto> {
+  return connection.invoke<SpectatorJoinResponseDto>('JoinAsSpectator', roomCode);
+}
+
+export function leaveRoomSpectator(connection: HubConnection, roomCode: string): Promise<void> {
+  return connection.invoke('LeaveSpectator', roomCode);
 }

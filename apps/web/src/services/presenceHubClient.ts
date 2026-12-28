@@ -1,5 +1,11 @@
 import { HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } from '@microsoft/signalr';
-import type { MatchFoundEventDto, RankedQueueStatusDto } from '@molk/contracts';
+import type {
+  FriendPresenceChangedEventDto,
+  MatchFoundEventDto,
+  MatchInviteEventDto,
+  NotificationReceivedEventDto,
+  RankedQueueStatusDto
+} from '@molk/contracts';
 import { getValidAccessToken } from './authClient';
 
 export function createAuthenticatedPresenceHubConnection(hubUrl = '/hubs/presence'): HubConnection {
@@ -15,6 +21,9 @@ export function createAuthenticatedPresenceHubConnection(hubUrl = '/hubs/presenc
 export interface PresenceQueueHandlers {
   onQueueStatusUpdated?: (status: RankedQueueStatusDto) => void;
   onMatchFound?: (evt: MatchFoundEventDto) => void;
+  onNotificationReceived?: (evt: NotificationReceivedEventDto) => void;
+  onMatchInviteReceived?: (evt: MatchInviteEventDto) => void;
+  onFriendPresenceChanged?: (evt: FriendPresenceChangedEventDto) => void;
 }
 
 export function bindPresenceQueueEvents(connection: HubConnection, handlers: PresenceQueueHandlers): () => void {
@@ -24,6 +33,15 @@ export function bindPresenceQueueEvents(connection: HubConnection, handlers: Pre
   if (handlers.onMatchFound) {
     connection.on('MatchFound', handlers.onMatchFound);
   }
+  if (handlers.onNotificationReceived) {
+    connection.on('NotificationReceived', handlers.onNotificationReceived);
+  }
+  if (handlers.onMatchInviteReceived) {
+    connection.on('MatchInviteReceived', handlers.onMatchInviteReceived);
+  }
+  if (handlers.onFriendPresenceChanged) {
+    connection.on('FriendPresenceChanged', handlers.onFriendPresenceChanged);
+  }
 
   return () => {
     if (handlers.onQueueStatusUpdated) {
@@ -31,6 +49,15 @@ export function bindPresenceQueueEvents(connection: HubConnection, handlers: Pre
     }
     if (handlers.onMatchFound) {
       connection.off('MatchFound', handlers.onMatchFound);
+    }
+    if (handlers.onNotificationReceived) {
+      connection.off('NotificationReceived', handlers.onNotificationReceived);
+    }
+    if (handlers.onMatchInviteReceived) {
+      connection.off('MatchInviteReceived', handlers.onMatchInviteReceived);
+    }
+    if (handlers.onFriendPresenceChanged) {
+      connection.off('FriendPresenceChanged', handlers.onFriendPresenceChanged);
     }
   };
 }
@@ -52,4 +79,13 @@ export async function joinRankedSoloQueue(
 export async function leaveRankedSoloQueue(connection: HubConnection): Promise<RankedQueueStatusDto> {
   await ensurePresenceConnected(connection);
   return connection.invoke<RankedQueueStatusDto>('LeaveRankedQueue');
+}
+
+export async function sendMatchInvite(
+  connection: HubConnection,
+  targetUserId: string,
+  roomCode: string
+): Promise<MatchInviteEventDto> {
+  await ensurePresenceConnected(connection);
+  return connection.invoke<MatchInviteEventDto>('SendMatchInvite', targetUserId, roomCode);
 }

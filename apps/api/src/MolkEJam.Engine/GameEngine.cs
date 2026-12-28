@@ -175,6 +175,48 @@ public static class GameEngine
 
         switch (intent.Type)
         {
+            case "PEEK_CARDS":
+            {
+                if (state.Mode != "advanced" || player.TokenId != "jam" || !player.PowerReady) return false;
+                if (state.Phase is not ("pre_roll" or "post_action")) return false;
+                var deckType = string.Equals(intent.DeckType, "chest", StringComparison.OrdinalIgnoreCase) ? "chest" : "chance";
+                var deck = deckType == "chest" ? state.ChestDeck : state.ChanceDeck;
+                if (deck.Count == 0) return false;
+                state.PeekModal = new PeekModalState
+                {
+                    DeckType = deckType,
+                    Cards = deck.Take(3).ToList()
+                };
+                player.PowerReady = false;
+                AddLog(state, $"{player.Name} در جامِ جَم نگریست و ۳ کارت بالای دسته را مشاهده کرد.", "epic");
+                return true;
+            }
+
+            case "REORDER_PEEKED":
+            {
+                if (state.PeekModal is null) return false;
+                var deckType = state.PeekModal.DeckType;
+                var deck = deckType == "chest" ? state.ChestDeck : state.ChanceDeck;
+                if (intent.OrderedIds is { Count: > 0 })
+                {
+                    var topCount = Math.Min(3, deck.Count);
+                    var topCards = deck.Take(topCount).ToList();
+                    var reordered = new List<CardDef>();
+                    foreach (var id in intent.OrderedIds)
+                    {
+                        var found = topCards.FirstOrDefault(c => c.Id == id);
+                        if (found is not null && !reordered.Contains(found)) reordered.Add(found);
+                    }
+                    foreach (var c in topCards)
+                    {
+                        if (!reordered.Contains(c)) reordered.Add(c);
+                    }
+                    for (var i = 0; i < reordered.Count; i++) deck[i] = reordered[i];
+                }
+                state.PeekModal = null;
+                return true;
+            }
+
             case "START_ROLL":
             {
                 if (state.Phase != "pre_roll") return false;

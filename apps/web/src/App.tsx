@@ -5,10 +5,13 @@ import type {
   CampaignOverview,
   ChestOverviewDto,
   DailyQuestsResponse,
+  FriendDto,
+  FriendsOverviewResponseDto,
   GameState,
   HeroCatalogEntry,
   LeaderboardEntryDto,
   LeagueStatusDto,
+  NotificationDto,
   PlayerIntent,
   PlayerProfile,
   RankedQueueStatusDto,
@@ -24,6 +27,7 @@ import { BoardView } from './components/BoardView';
 import { StarterHeroOnboardingModal } from './components/StarterHeroOnboardingModal';
 import { AccountUpgradeModal } from './components/AccountUpgradeModal';
 import { AchievementsModal } from './components/AchievementsModal';
+import { FriendsDrawer } from './components/FriendsDrawer';
 import { BellSvg, BrandShamsehSvg, NavCrestSvg } from './components/TazhibSvgs';
 import { ensureGuestSession, fetchHeroes, fetchProfile } from './services/authClient';
 import { fetchWallet } from './services/walletClient';
@@ -40,11 +44,25 @@ import { fetchLeaderboard, fetchMyLeague } from './services/leagueClient';
 import {
   bindPresenceQueueEvents,
   createAuthenticatedPresenceHubConnection,
+  ensurePresenceConnected,
   joinRankedSoloQueue,
-  leaveRankedSoloQueue
+  leaveRankedSoloQueue,
+  sendMatchInvite
 } from './services/presenceHubClient';
 import { fetchCampaignOverview, normalizeServerGameState, startCampaignChapter } from './services/campaignClient';
-import { bindMatchLifecycleEvents, createAuthenticatedGameHubConnection } from './services/gameHubClient';
+import {
+  bindMatchLifecycleEvents,
+  createAuthenticatedGameHubConnection,
+  joinRoomAsSpectator,
+  leaveRoomSpectator
+} from './services/gameHubClient';
+import {
+  acceptFriendRequest,
+  fetchFriends,
+  fetchNotifications,
+  markAllNotificationsRead,
+  requestFriendByTag
+} from './services/socialClient';
 
 type ViewMode = 'dashboard' | 'board';
 
@@ -107,6 +125,13 @@ export const App: React.FC = () => {
   const [campaignLaunching, setCampaignLaunching] = useState(false);
   const [campaignError, setCampaignError] = useState<string | null>(null);
   const [onlineRoomCode, setOnlineRoomCode] = useState<string | null>(null);
+  const [isSpectator, setIsSpectator] = useState(false);
+  const [spectatorRoomCode, setSpectatorRoomCode] = useState<string | null>(null);
+  const [notifications, setNotifications] = useState<NotificationDto[]>([]);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [friendsOverview, setFriendsOverview] = useState<FriendsOverviewResponseDto | null>(null);
+  const [showFriendsDrawer, setShowFriendsDrawer] = useState(false);
   const hubRef = useRef<HubConnection | null>(null);
   const [heroCatalog, setHeroCatalog] = useState<HeroCatalogEntry[]>([]);
   const [showAccountUpgrade, setShowAccountUpgrade] = useState(false);
@@ -182,6 +207,52 @@ export const App: React.FC = () => {
         .catch(() => {
           // Offline fallback shows static Haft-Khan track
         });
+      fetchNotifications()
+        .then((res) => {
+          if (active) {
+            setNotifications(res.notifications);
+            setUnreadNotifications(res.unreadCount);
+          }
+        })
+        .catch(() => {});
+      fetchFriends()
+        .then((res) => {
+          if (active) setFriendsOverview(res);
+        })
+        .catch(() => {});
+
+      const presenceConn = createAuthenticatedPresenceHubConnection();
+      bindPresenceQueueEvents(presenceConn, {
+        onQueueStatusUpdated: (status) => setQueueStatus(status),
+        onMatchFound: (evt) => {
+          setQueueStatus(null);
+          setMatchedRoomCode(evt.roomCode);
+          setView('board');
+        },
+        onNotificationReceived: (evt) => {
+          setNotifications((prev) => [evt.notification, ...prev.filter((n) => n.id !== evt.notification.id)].slice(0, 50));
+          setUnreadNotifications(evt.unreadCount);
+          if (evt.notification.type === 'friend_request' || evt.notification.type === 'friend_accepted') {
+            fetchFriends().then(setFriendsOverview).catch(() => {});
+          }
+        },
+        onFriendPresenceChanged: (evt) => {
+          setFriendsOverview((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  friends: prev.friends.map((f) =>
+                    f.userId === evt.userId
+                      ? { ...f, presenceStatus: evt.status, activeRoomCode: evt.activeRoomCode }
+                      : f
+                  )
+                }
+              : prev
+          );
+        }
+      });
+      presenceHubRef.current = presenceConn;
+      ensurePresenceConnected(presenceConn).catch(() => {});
     });
     fetchLeaderboard(10)
       .then((lb) => {
@@ -244,6 +315,7 @@ export const App: React.FC = () => {
   }, []);
 
   const sendIntent = (intent: PlayerIntent) => {
+    if (isSpectator) return;
     if (onlineRoomCode && hubRef.current) {
       hubRef.current.invoke('SendIntent', onlineRoomCode, intent).catch(() => {});
       return;
@@ -252,6 +324,73 @@ export const App: React.FC = () => {
       setSelectedTileId(currentPlayer(state).position);
       setTick((t) => t + 1);
     }
+  };
+
+  const handleMarkAllNotificationsRead = async () => {
+    try {
+      await markAllNotificationsRead();
+      setUnreadNotifications(0);
+      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleRequestFriend = async (playerTag: string) => {
+    await requestFriendByTag(playerTag);
+    const refreshed = await fetchFriends();
+    setFriendsOverview(refreshed);
+  };
+
+  const handleAcceptFriend = async (friendshipId: string) => {
+    await acceptFriendRequest(friendshipId);
+    const refreshed = await fetchFriends();
+    setFriendsOverview(refreshed);
+  };
+
+  const handleInviteFriend = async (friend: FriendDto) => {
+    const roomToInvite = onlineRoomCode || matchedRoomCode;
+    if (!roomToInvite) throw new Error('اتاق فعالی برای دعوت وجود ندارد.');
+    let conn = presenceHubRef.current;
+    if (!conn) {
+      conn = createAuthenticatedPresenceHubConnection();
+      presenceHubRef.current = conn;
+    }
+    await sendMatchInvite(conn, friend.userId, roomToInvite);
+  };
+
+  const handleSpectateRoom = async (roomCode: string) => {
+    try {
+      await hubRef.current?.stop().catch(() => {});
+      const conn = createAuthenticatedGameHubConnection();
+      conn.on('StateUpdated', (rawState: unknown) => {
+        setState(normalizeServerGameState(rawState as Record<string, unknown>));
+      });
+      await conn.start();
+      const res = await joinRoomAsSpectator(conn, roomCode);
+      hubRef.current = conn;
+      setOnlineRoomCode(null);
+      setIsSpectator(true);
+      setSpectatorRoomCode(res.roomCode);
+      if (res.state) {
+        setState(normalizeServerGameState(res.state as unknown as Record<string, unknown>));
+      }
+      setShowFriendsDrawer(false);
+      setView('board');
+    } catch {
+      // ignore spectate error
+    }
+  };
+
+  const handleLeaveSpectator = () => {
+    if (spectatorRoomCode && hubRef.current) {
+      leaveRoomSpectator(hubRef.current, spectatorRoomCode).catch(() => {});
+    }
+    hubRef.current?.stop().catch(() => {});
+    hubRef.current = null;
+    setIsSpectator(false);
+    setSpectatorRoomCode(null);
+    setView('dashboard');
   };
 
   const handleNewMatch = () => {
@@ -488,13 +627,105 @@ export const App: React.FC = () => {
 
             <button
               type="button"
-              className="bell-btn hide-mobile"
-              onClick={() => setShowEncyclopedia(true)}
-              aria-label="راهنما"
+              className="btn-ghost-gold hide-mobile"
+              onClick={() => {
+                setShowFriendsDrawer(true);
+                fetchFriends().then(setFriendsOverview).catch(() => {});
+              }}
+              style={{ padding: '6px 12px', borderRadius: 999, fontSize: 11 }}
             >
-              <BellSvg />
-              <span className="bell-dot" />
+              دوستان {friendsOverview?.incomingRequests.length ? `(${toFa(friendsOverview.incomingRequests.length)})` : ''}
             </button>
+
+            <div style={{ position: 'relative' }} className="hide-mobile">
+              <button
+                type="button"
+                className="bell-btn"
+                onClick={() => setShowNotifications((v) => !v)}
+                aria-label="اعلان‌ها"
+              >
+                <BellSvg />
+                {unreadNotifications > 0 && (
+                  <span
+                    style={{
+                      position: 'absolute',
+                      top: -4,
+                      right: -4,
+                      minWidth: 18,
+                      height: 18,
+                      borderRadius: 999,
+                      background: '#ef4444',
+                      color: '#fff',
+                      fontSize: 10,
+                      fontWeight: 800,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: '0 4px'
+                    }}
+                  >
+                    {toFa(unreadNotifications)}
+                  </span>
+                )}
+              </button>
+
+              {showNotifications && (
+                <div
+                  className="tazhib-card"
+                  style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 10px)',
+                    left: 0,
+                    width: 320,
+                    maxHeight: 380,
+                    overflowY: 'auto',
+                    padding: 14,
+                    zIndex: 1100,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 10
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span className="gold-text" style={{ fontWeight: 800, fontSize: 13 }}>
+                      اعلان‌ها ({toFa(unreadNotifications)})
+                    </span>
+                    {unreadNotifications > 0 && (
+                      <button
+                        type="button"
+                        className="btn-ghost-gold"
+                        onClick={handleMarkAllNotificationsRead}
+                        style={{ padding: '3px 9px', borderRadius: 999, fontSize: 10 }}
+                      >
+                        خواندن همه
+                      </button>
+                    )}
+                  </div>
+                  {notifications.length === 0 ? (
+                    <div className="muted-sm" style={{ fontSize: 12, textAlign: 'center', padding: '12px 0' }}>
+                      اعلان جدیدی وجود ندارد.
+                    </div>
+                  ) : (
+                    notifications.map((n) => (
+                      <div
+                        key={n.id}
+                        style={{
+                          padding: '8px 10px',
+                          borderRadius: 10,
+                          background: n.isRead ? 'rgba(255,255,255,0.03)' : 'rgba(250,204,21,0.1)',
+                          border: `1px solid ${n.isRead ? 'rgba(255,255,255,0.08)' : 'rgba(250,204,21,0.35)'}`
+                        }}
+                      >
+                        <div style={{ fontWeight: 700, fontSize: 12 }}>{n.title}</div>
+                        <div className="muted-sm" style={{ fontSize: 11, marginTop: 2 }}>
+                          {n.body}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
 
             <button
               type="button"
@@ -546,6 +777,9 @@ export const App: React.FC = () => {
             state={state}
             selectedTileId={selectedTileId}
             assetUrls={assetUrls}
+            isSpectator={isSpectator}
+            spectatorRoomCode={spectatorRoomCode}
+            onLeaveSpectator={handleLeaveSpectator}
             onSelectTile={setSelectedTileId}
             onSendIntent={sendIntent}
             onNewMatch={handleNewMatch}
@@ -654,6 +888,18 @@ export const App: React.FC = () => {
         onClose={() => setShowAchievements(false)}
         onClaim={handleClaimAchievement}
         onPinChange={handlePinAchievements}
+      />
+
+      {/* Friends & Live Presence Drawer */}
+      <FriendsDrawer
+        open={showFriendsDrawer}
+        friendsOverview={friendsOverview}
+        activeRoomCode={onlineRoomCode || matchedRoomCode}
+        onClose={() => setShowFriendsDrawer(false)}
+        onRequestFriend={handleRequestFriend}
+        onAcceptFriend={handleAcceptFriend}
+        onInviteFriend={handleInviteFriend}
+        onSpectateRoom={handleSpectateRoom}
       />
     </div>
   );

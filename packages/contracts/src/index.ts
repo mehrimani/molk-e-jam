@@ -248,6 +248,7 @@ export interface AuthTokenResponse {
   authType: AuthType;
   isGuest: boolean;
   displayName: string;
+  playerTag?: string;
   startersLocked: boolean;
   accessToken: string;
   accessExpiresAtUtc: string;
@@ -262,6 +263,7 @@ export interface PlayerProfile {
   phoneNumber: string | null;
   oauthProvider: string | null;
   displayName: string;
+  playerTag?: string;
   startersLocked: boolean;
   starterHeroIds: TokenId[];
   unlockedHeroIds: TokenId[];
@@ -591,4 +593,82 @@ export interface CampaignStartResponse {
   title: string;
   objectiveTitle: string;
   state: GameState;
+}
+
+export type NotificationType =
+  | 'friend_request'
+  | 'friend_accepted'
+  | 'match_invite'
+  | 'chest_ready'
+  | 'season_reward'
+  | 'system'
+  | string;
+
+export interface NotificationDto {
+  id: string;
+  type: NotificationType;
+  title: string;
+  body: string;
+  payloadJson: string | null;
+  isRead: boolean;
+  createdAtUtc: string;
+  readAtUtc: string | null;
+}
+
+export interface NotificationsResponseDto {
+  unreadCount: number;
+  notifications: NotificationDto[];
+}
+
+export interface NotificationReceivedEventDto {
+  notification: NotificationDto;
+  unreadCount: number;
+}
+
+export type PresenceStatus = 'online' | 'in_match' | 'offline';
+
+export interface FriendDto {
+  friendshipId: string;
+  userId: string;
+  displayName: string;
+  playerTag: string;
+  mmr: number;
+  presenceStatus: PresenceStatus;
+  activeRoomCode: string | null;
+}
+
+export interface PendingFriendRequestDto {
+  friendshipId: string;
+  userId: string;
+  displayName: string;
+  playerTag: string;
+  createdAtUtc: string;
+}
+
+export interface FriendsOverviewResponseDto {
+  myPlayerTag: string;
+  friends: FriendDto[];
+  incomingRequests: PendingFriendRequestDto[];
+  outgoingRequests: PendingFriendRequestDto[];
+}
+
+export interface MatchInviteEventDto {
+  roomCode: string;
+  senderUserId: string;
+  senderDisplayName: string;
+  senderPlayerTag: string;
+  sentAtUtc: string;
+}
+
+export interface FriendPresenceChangedEventDto {
+  userId: string;
+  status: PresenceStatus;
+  activeRoomCode: string | null;
+}
+
+export interface SpectatorJoinResponseDto {
+  roomCode: string;
+  isSpectator: boolean;
+  delaySeconds: number;
+  state: GameState | null;
 }
