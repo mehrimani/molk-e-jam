@@ -110,6 +110,7 @@ public interface IQuestsAndAchievementsService
 public sealed class QuestsAndAchievementsService(
     AppDbContext db,
     IWalletLedgerService walletLedger,
+    ISeasonService seasonService,
     TimeProvider timeProvider) : IQuestsAndAchievementsService
 {
     private const int MaxDailyRerolls = 1;
@@ -304,6 +305,11 @@ public sealed class QuestsAndAchievementsService(
             }
 
             await db.SaveChangesAsync(ct);
+
+            if (def.RewardFarrahXp > 0)
+            {
+                await seasonService.AddSeasonXpAsync(userId, def.RewardFarrahXp, "daily_quest", ct);
+            }
         }
 
         return Ok(new QuestClaimResponse(

@@ -19,6 +19,8 @@ import type {
   RajazCatalogResponse,
   RajazKind,
   RankedQueueStatusDto,
+  SeasonOverviewDto,
+  SeasonTrack,
   TreasuryOverviewDto,
   UpdateLoadoutRequest,
   WalletSnapshot
@@ -34,6 +36,7 @@ import { StarterHeroOnboardingModal } from './components/StarterHeroOnboardingMo
 import { AccountUpgradeModal } from './components/AccountUpgradeModal';
 import { AchievementsModal } from './components/AchievementsModal';
 import { TreasuryModal } from './components/TreasuryModal';
+import { SeasonPassModal } from './components/SeasonPassModal';
 import { RajazBrowserModal } from './components/RajazBrowserModal';
 import type { ActiveRajazToast } from './components/RajazMatchPanel';
 import { FriendsDrawer } from './components/FriendsDrawer';
@@ -61,6 +64,7 @@ import {
 } from './services/presenceHubClient';
 import { fetchCampaignOverview, normalizeServerGameState, startCampaignChapter } from './services/campaignClient';
 import { claimLiveEventMilestone, fetchActiveLiveEvent, playLiveEvent } from './services/liveEventClient';
+import { claimSeasonTier, fetchCurrentSeason, unlockRoyalPass } from './services/seasonClient';
 import {
   bindMatchLifecycleEvents,
   createAuthenticatedGameHubConnection,
@@ -128,6 +132,8 @@ export const App: React.FC = () => {
   const [showAchievements, setShowAchievements] = useState(false);
   const [treasury, setTreasury] = useState<TreasuryOverviewDto | null>(null);
   const [showTreasury, setShowTreasury] = useState(false);
+  const [season, setSeason] = useState<SeasonOverviewDto | null>(null);
+  const [showSeasonPass, setShowSeasonPass] = useState(false);
   const [chests, setChests] = useState<ChestOverviewDto | null>(null);
   const [league, setLeague] = useState<LeagueStatusDto | null>(null);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntryDto[]>([]);
@@ -280,6 +286,11 @@ export const App: React.FC = () => {
         .catch(() => {
           // Offline fallback shows theme placeholder banner
         });
+      fetchCurrentSeason()
+        .then((loadedSeason) => {
+          if (active) setSeason(loadedSeason);
+        })
+        .catch(() => {});
       fetchNotifications()
         .then((res) => {
           if (active) {
@@ -581,6 +592,22 @@ export const App: React.FC = () => {
           }
         : prev
     );
+    fetchCurrentSeason().then(setSeason).catch(() => {});
+  };
+
+  const handleClaimSeasonTier = async (tier: number, track: SeasonTrack) => {
+    const res = await claimSeasonTier(tier, track);
+    setSeason(res.season);
+    if (res.wallet) setWallet(res.wallet);
+    if (res.reward.type === 'cosmetic') {
+      fetchTreasury().then(setTreasury).catch(() => {});
+    }
+  };
+
+  const handleUnlockRoyalPass = async () => {
+    const res = await unlockRoyalPass();
+    setSeason(res.season);
+    setWallet(res.wallet);
   };
 
   const handleClaimAchievement = async (achievementId: string) => {
@@ -985,6 +1012,8 @@ export const App: React.FC = () => {
             }}
             treasury={treasury}
             onOpenTreasury={() => setShowTreasury(true)}
+            season={season}
+            onOpenSeasonPass={() => setShowSeasonPass(true)}
             onWalletUpdated={setWallet}
             league={league}
             leaderboard={leaderboard}
@@ -1137,6 +1166,17 @@ export const App: React.FC = () => {
         assetUrls={assetUrls}
         onClose={() => setShowTreasury(false)}
         onUpdateLoadout={handleUpdateTreasuryLoadout}
+      />
+
+      {/* 50-Tier Season Pass (گذرنامهٔ فصلی) Modal */}
+      <SeasonPassModal
+        visible={showSeasonPass}
+        season={season}
+        farrahGems={wallet?.farrahGems ?? 0}
+        assetUrls={assetUrls}
+        onClose={() => setShowSeasonPass(false)}
+        onClaimTier={handleClaimSeasonTier}
+        onUnlockRoyalPass={handleUnlockRoyalPass}
       />
 
       {/* Shahnameh Rajaz-Khani Browser & 3-Slot Verse Pinning Modal */}
