@@ -10,6 +10,7 @@ import type {
   LeagueStatusDto,
   OpenChestResponseDto,
   RankedQueueStatusDto,
+  TreasuryOverviewDto,
   WalletSnapshot
 } from '@molk/contracts';
 import { TOKENS } from '@molk/game-data';
@@ -46,6 +47,8 @@ interface DashboardViewProps {
   onOpenAchievements?: () => void;
   chests?: ChestOverviewDto | null;
   onChestsUpdated?: (overview: ChestOverviewDto) => void;
+  treasury?: TreasuryOverviewDto | null;
+  onOpenTreasury?: () => void;
   onWalletUpdated?: (wallet: WalletSnapshot) => void;
   league?: LeagueStatusDto | null;
   leaderboard?: LeaderboardEntryDto[];
@@ -117,6 +120,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onOpenAchievements,
   chests,
   onChestsUpdated,
+  treasury,
+  onOpenTreasury,
   onWalletUpdated,
   league,
   leaderboard = [],
@@ -1248,22 +1253,34 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             );
           })()}
 
-          {/* Mythic Relics Inventory */}
-          <div className="tazhib-card" style={{ padding: 16, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+          {/* Mythic Relics Inventory (گنجینه) */}
+          <div
+            className="tazhib-card"
+            onClick={() => onOpenTreasury?.()}
+            style={{ padding: 16, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', cursor: 'pointer' }}
+          >
             <div className="flex-between" style={{ marginBottom: 12 }}>
               <span className="gold-text" style={{ fontSize: 12, fontWeight: 900 }}>گنجینه</span>
-              <span style={{ fontSize: 10, color: '#94a3b8' }}>۶۴/۸۰</span>
+              <span style={{ fontSize: 10, color: '#94a3b8' }}>
+                {toFa(treasury?.ownedCount ?? 4)}/{toFa(treasury?.totalCount ?? 80)}
+              </span>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, placeItems: 'center' }}>
-              {[
-                ['token_rakhsh', 'رخش'],
-                ['token_simurgh', 'پر سیمرغ'],
-                ['token_jam', 'جام جم'],
-                ['token_gorz', 'گرز گاوسار'],
-                ['token_arash', 'کمان آرش'],
-                ['token_derafsh', 'درفش کاویانی']
-              ].map(([k, title]) => (
-                <div key={k} className="relic-slot" style={{ width: 54, height: 54, cursor: 'pointer' }} title={title}>
+              {(treasury && treasury.loadout.pinnedRelicIds.length > 0
+                ? treasury.loadout.pinnedRelicIds
+                    .map((id) => treasury.items.find((i) => i.id === id))
+                    .filter((i): i is NonNullable<typeof i> => Boolean(i))
+                    .map((i) => [i.previewKey, i.nameFa] as const)
+                : [
+                    ['token_rakhsh', 'رخش'],
+                    ['token_simurgh', 'پر سیمرغ'],
+                    ['token_jam', 'جام جم'],
+                    ['token_gorz', 'گرز گاوسار'],
+                    ['token_arash', 'کمان آرش'],
+                    ['token_derafsh', 'درفش کاویانی']
+                  ]
+              ).map(([k, title], idx) => (
+                <div key={`${k}-${idx}`} className="relic-slot" style={{ width: 54, height: 54, cursor: 'pointer' }} title={title}>
                   {assetUrls[k] && <img src={assetUrls[k]} alt={title} />}
                 </div>
               ))}

@@ -29,6 +29,7 @@ builder.Services.AddScoped<IQuestsAndAchievementsService, QuestsAndAchievementsS
 builder.Services.AddSingleton<IMatchSettlementHook, QuestsAndAchievementsSettlementHook>();
 builder.Services.AddScoped<IChestService, ChestService>();
 builder.Services.AddSingleton<IMatchSettlementHook, ChestSettlementHook>();
+builder.Services.AddScoped<ITreasuryService, TreasuryService>();
 builder.Services.AddScoped<CampaignService>();
 builder.Services.AddSingleton<IMatchSettlementHook, CampaignSettlementHook>();
 builder.Services.AddSignalR();
@@ -288,7 +289,33 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
         var result = await walletLedger.DebitAsync(userId, req.Currency, req.Amount, req.IdempotencyKey, req.Reason, req.ReferenceId, ct);
         return MapWalletMutationResult(result);
     }).RequireAuthorization();
+
+    app.MapPost("/api/treasury/grant", async (GrantCosmeticRequest req, ClaimsPrincipal user, ITreasuryService treasury, CancellationToken ct) =>
+    {
+        var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+        var result = await treasury.GrantCosmeticAsync(userId, req.CosmeticId, req.Source ?? "dev_grant", ct);
+        return result.Success
+            ? Results.Ok(result)
+            : Results.BadRequest(new { error = result.ErrorMessage, code = result.ErrorCode });
+    }).RequireAuthorization();
 }
+
+app.MapGet("/api/treasury", async (ClaimsPrincipal user, ITreasuryService treasury, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var overview = await treasury.GetTreasuryAsync(userId, ct);
+    return overview is null ? Results.NotFound() : Results.Ok(overview);
+}).RequireAuthorization();
+
+app.MapPut("/api/treasury/loadout", async (UpdateLoadoutRequest req, ClaimsPrincipal user, ITreasuryService treasury, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var result = await treasury.UpdateLoadoutAsync(userId, req, ct);
+    return MapTreasuryActionResult(result);
+}).RequireAuthorization();
 
 app.MapGet("/api/chests", async (ClaimsPrincipal user, IChestService chests, CancellationToken ct) =>
 {
@@ -385,6 +412,15 @@ static IResult MapChestActionResult<T>(ChestActionResult<T> result) =>
         ChestActionError.AnotherChestUnlocking or
         ChestActionError.AlreadyReady => Results.Conflict(new { error = result.ErrorMessage, code = result.ErrorCode }),
         _ => Results.BadRequest(new { error = result.ErrorMessage, code = result.ErrorCode })
+    };
+
+static IResult MapTreasuryActionResult<T>(TreasuryActionResult<T> result) =>
+    result.Error switch
+    {
+        TreasuryActionError.None => Results.Ok(result.Data),
+        TreasuryActionError.NotOwned => Results.Json(new { error = result.ErrorMessage, code = result.Code }, statusCode: StatusCodes.Status403Forbidden),
+        TreasuryActionError.NotFound or TreasuryActionError.UserNotFound => Results.NotFound(new { error = result.ErrorMessage, code = result.Code }),
+        _ => Results.BadRequest(new { error = result.ErrorMessage, code = result.Code })
     };
 
 public partial class Program;

@@ -12,6 +12,8 @@ import type {
   PlayerIntent,
   PlayerProfile,
   RankedQueueStatusDto,
+  TreasuryOverviewDto,
+  UpdateLoadoutRequest,
   WalletSnapshot
 } from '@molk/contracts';
 import { TILES } from '@molk/game-data';
@@ -24,8 +26,10 @@ import { BoardView } from './components/BoardView';
 import { StarterHeroOnboardingModal } from './components/StarterHeroOnboardingModal';
 import { AccountUpgradeModal } from './components/AccountUpgradeModal';
 import { AchievementsModal } from './components/AchievementsModal';
+import { TreasuryModal } from './components/TreasuryModal';
 import { BellSvg, BrandShamsehSvg, NavCrestSvg } from './components/TazhibSvgs';
 import { ensureGuestSession, fetchHeroes, fetchProfile } from './services/authClient';
+import { fetchTreasury, resolveThemeVariant, updateTreasuryLoadout } from './services/treasuryClient';
 import { fetchWallet } from './services/walletClient';
 import {
   claimAchievement,
@@ -95,6 +99,8 @@ export const App: React.FC = () => {
   const [dailyQuests, setDailyQuests] = useState<DailyQuestsResponse | null>(null);
   const [achievements, setAchievements] = useState<AchievementsResponse | null>(null);
   const [showAchievements, setShowAchievements] = useState(false);
+  const [treasury, setTreasury] = useState<TreasuryOverviewDto | null>(null);
+  const [showTreasury, setShowTreasury] = useState(false);
   const [chests, setChests] = useState<ChestOverviewDto | null>(null);
   const [league, setLeague] = useState<LeagueStatusDto | null>(null);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntryDto[]>([]);
@@ -119,6 +125,26 @@ export const App: React.FC = () => {
       window.localStorage.setItem('molk_theme', next);
     } catch {
       // ignore storage errors
+    }
+    const targetCosmeticId = next === 'atash' ? 'theme_atash' : 'theme_lapis';
+    if (treasury?.ownedCosmeticIds.includes(targetCosmeticId)) {
+      updateTreasuryLoadout({ equippedThemeId: targetCosmeticId })
+        .then((updated) => setTreasury(updated))
+        .catch(() => {});
+    }
+  };
+
+  const handleUpdateTreasuryLoadout = async (req: UpdateLoadoutRequest) => {
+    const updated = await updateTreasuryLoadout(req);
+    setTreasury(updated);
+    if (req.equippedThemeId) {
+      const nextTheme = resolveThemeVariant(updated.loadout.equippedThemeId, updated);
+      setThemeId(nextTheme);
+      try {
+        window.localStorage.setItem('molk_theme', nextTheme);
+      } catch {
+        // ignore storage errors
+      }
     }
   };
 
@@ -167,6 +193,21 @@ export const App: React.FC = () => {
         })
         .catch(() => {
           // Offline fallback keeps placeholder timer
+        });
+      fetchTreasury()
+        .then((loadedTreasury) => {
+          if (!active) return;
+          setTreasury(loadedTreasury);
+          const persistedTheme = resolveThemeVariant(loadedTreasury.loadout.equippedThemeId, loadedTreasury);
+          setThemeId(persistedTheme);
+          try {
+            window.localStorage.setItem('molk_theme', persistedTheme);
+          } catch {
+            // ignore storage errors
+          }
+        })
+        .catch(() => {
+          // Offline fallback keeps local theme
         });
       fetchMyLeague()
         .then((loadedLeague) => {
@@ -454,7 +495,11 @@ export const App: React.FC = () => {
             >
               میدان نبرد
             </button>
-            <button type="button" onClick={() => setView('dashboard')} className="nav-tab">
+            <button
+              type="button"
+              onClick={() => setShowTreasury(true)}
+              className={`nav-tab ${showTreasury ? 'active' : ''}`}
+            >
               گنجینه
             </button>
             <button type="button" onClick={() => setView('dashboard')} className="nav-tab">
@@ -524,7 +569,12 @@ export const App: React.FC = () => {
             onRerollQuest={handleRerollQuest}
             onOpenAchievements={() => setShowAchievements(true)}
             chests={chests}
-            onChestsUpdated={setChests}
+            onChestsUpdated={(overview) => {
+              setChests(overview);
+              fetchTreasury().then(setTreasury).catch(() => {});
+            }}
+            treasury={treasury}
+            onOpenTreasury={() => setShowTreasury(true)}
             onWalletUpdated={setWallet}
             league={league}
             leaderboard={leaderboard}
@@ -654,6 +704,15 @@ export const App: React.FC = () => {
         onClose={() => setShowAchievements(false)}
         onClaim={handleClaimAchievement}
         onPinChange={handlePinAchievements}
+      />
+
+      {/* 80-Item Treasury (گنجینه) & Loadout Modal */}
+      <TreasuryModal
+        visible={showTreasury}
+        data={treasury}
+        assetUrls={assetUrls}
+        onClose={() => setShowTreasury(false)}
+        onUpdateLoadout={handleUpdateTreasuryLoadout}
       />
     </div>
   );

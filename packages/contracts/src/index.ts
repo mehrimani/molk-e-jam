@@ -24,10 +24,17 @@ export interface PlayerSetupInput {
   aiDifficulty?: DifficultyLevel;
 }
 
+export interface PlayerCosmeticLoadout {
+  diceSkinId: string;
+  frameId: string;
+  tokenMotif: string;
+}
+
 export interface PlayerState {
   id: string;
   name: string;
   tokenId: TokenId;
+  cosmetics?: PlayerCosmeticLoadout;
   isAI: boolean;
   botTakeover?: boolean;
   aiDifficulty: DifficultyLevel;
@@ -591,4 +598,52 @@ export interface CampaignStartResponse {
   title: string;
   objectiveTitle: string;
   state: GameState;
+}
+
+export type TreasuryCategory =
+  | 'board_theme'
+  | 'dice_skin'
+  | 'avatar_frame'
+  | 'hero_skin'
+  | 'relic_crest'
+  | 'rajaz_pack';
+
+export type TreasuryRarity = 'common' | 'rare' | 'epic' | 'legendary';
+
+export interface PlayerLoadoutDto {
+  equippedThemeId: string;
+  equippedDiceId: string;
+  equippedFrameId: string;
+  pinnedRelicIds: string[];
+}
+
+export interface TreasuryItemDto {
+  id: string;
+  nameFa: string;
+  category: TreasuryCategory;
+  categoryFa: string;
+  rarity: TreasuryRarity;
+  descriptionFa: string;
+  previewKey: string;
+  badgeColor: string;
+  isDefault: boolean;
+  themeVariant: 'lapis' | 'atash' | null;
+  owned: boolean;
+  equipped: boolean;
+  pinned: boolean;
+}
+
+export interface TreasuryOverviewDto {
+  totalCount: number;
+  ownedCount: number;
+  loadout: PlayerLoadoutDto;
+  ownedCosmeticIds: string[];
+  items: TreasuryItemDto[];
+}
+
+export interface UpdateLoadoutRequest {
+  equippedThemeId?: string;
+  equippedDiceId?: string;
+  equippedFrameId?: string;
+  pinnedRelicIds?: string[];
 }

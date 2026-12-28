@@ -4,6 +4,7 @@ import { COLOR_GROUPS, TILES, TOKENS, type TileDef } from '@molk/game-data';
 import { MAX_CYCLES, RAILROAD_TILES, canBuildOnTile, currentPlayer } from '@molk/engine';
 import { HERO_ASSET_KEYS, TILE_ASSET_KEYS, TOKEN_ASSET_KEYS } from '@molk/assets';
 import { toFa } from '@molk/theme';
+import { getDiceBadgeDisplay, getFrameBadgeDisplay } from '../services/treasuryClient';
 import { BoardModals } from './BoardModals';
 import {
   computeTurnCountdown,
@@ -323,6 +324,8 @@ export const BoardView: React.FC<BoardViewProps> = ({
               const isAct = p.id === active.id;
               const tileHere = TILES[p.position]?.name || '';
               const presence = getPlayerPresenceBadge(p);
+              const diceBadge = getDiceBadgeDisplay(p.cosmetics?.diceSkinId);
+              const frameBadge = getFrameBadgeDisplay(p.cosmetics?.frameId);
               const hasPactWithHuman = state.pacts.some(
                 (pact) =>
                   pact.roundsRemaining > 0 &&
@@ -350,7 +353,8 @@ export const BoardView: React.FC<BoardViewProps> = ({
                           height: 28,
                           borderRadius: '50%',
                           objectFit: 'cover',
-                          border: isAct ? '1.5px solid var(--accent-glow)' : '1px solid rgba(252,211,77,0.45)',
+                          border: `2px solid ${frameBadge.color}`,
+                          boxShadow: isAct ? `0 0 10px ${frameBadge.color}` : 'none',
                           flexShrink: 0
                         }}
                       />
@@ -401,6 +405,26 @@ export const BoardView: React.FC<BoardViewProps> = ({
                           />
                           {presence.label}
                         </span>
+                        {p.cosmetics && (
+                          <span
+                            title={`پوستهٔ تاس: ${diceBadge.labelFa} • قاب: ${frameBadge.labelFa}`}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                              padding: '1px 6px',
+                              borderRadius: 999,
+                              fontSize: 9,
+                              fontWeight: 700,
+                              background: 'rgba(255,255,255,0.06)',
+                              border: `1px solid ${diceBadge.color}55`,
+                              color: diceBadge.color,
+                              flexShrink: 0
+                            }}
+                          >
+                            🎲 {diceBadge.labelFa}
+                          </span>
+                        )}
                       </div>
                       <div style={{ fontSize: 10, color: isAct ? 'var(--accent-glow)' : '#94a3b8' }}>
                         خانه: {tileHere}
