@@ -46,6 +46,8 @@ builder.Services.AddSingleton<ILeaderboardStore, InMemoryLeaderboardStore>();
 builder.Services.AddSingleton<IMatchmakingQueueStore, InMemoryMatchmakingQueueStore>();
 builder.Services.AddSingleton<RankedLeagueService>();
 builder.Services.AddSingleton<IMatchSettlementHook, RankedSettlementHook>();
+builder.Services.AddScoped<TelemetryService>();
+builder.Services.AddSingleton<IMatchSettlementHook, TelemetrySettlementHook>();
 builder.Services.AddSingleton<IMatchSettlementService, MatchSettlementService>();
 builder.Services.AddSingleton<TurnTimerService>();
 builder.Services.AddSingleton<RankedMatchmakingService>();
@@ -170,6 +172,22 @@ app.MapPost("/api/auth/link/oauth", async (LinkOAuthRequest req, ClaimsPrincipal
 }).RequireAuthorization();
 
 app.MapGet("/api/heroes", () => Results.Ok(GameDataLoader.Tokens));
+
+app.MapGet("/api/heroes/stats", async (ClaimsPrincipal user, TelemetryService telemetry, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var stats = await telemetry.GetHeroStatsAsync(userId, ct);
+    return stats is null ? Results.NotFound() : Results.Ok(stats);
+}).RequireAuthorization();
+
+app.MapGet("/api/analytics/weekly-farrah", async (ClaimsPrincipal user, TelemetryService telemetry, CancellationToken ct) =>
+{
+    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+    var analytics = await telemetry.GetWeeklyFarrahAsync(userId, ct);
+    return Results.Ok(analytics);
+}).RequireAuthorization();
 
 app.MapGet("/api/profile/me", async (ClaimsPrincipal user, AuthService auth, CancellationToken ct) =>
 {
