@@ -23,6 +23,7 @@ import {
 } from '@molk/engine';
 import { HERO_ASSET_KEYS, TILE_ASSET_KEYS, TOKEN_ASSET_KEYS, syncRemoteAssetPack, type AssetPackProgress } from '@molk/assets';
 import { getTheme, toFa, type ThemeId } from '@molk/theme';
+import { t, td } from '@molk/i18n';
 import { AssetLoaderOverlay } from './AssetLoaderOverlay.tsx';
 import { GameBoard } from './GameBoard.tsx';
 import { TazhibDashboard } from './TazhibDashboard.tsx';
@@ -43,10 +44,10 @@ function makeDefaultMatch(): GameState {
   return createGame({
     mode: 'advanced',
     players: [
-      { id: 'p1', name: 'رستمِ دستان (شما)', tokenId: 'rakhsh', isAI: false },
-      { id: 'p2', name: 'تهمینه (هوش مصنوعی)', tokenId: 'bazuband', isAI: true, aiDifficulty: 'normal' },
-      { id: 'p3', name: 'کیخسرو (هوش مصنوعی)', tokenId: 'jam', isAI: true, aiDifficulty: 'master' },
-      { id: 'p4', name: 'سیاوش (هوش مصنوعی)', tokenId: 'siavash', isAI: true, aiDifficulty: 'normal' }
+      { id: 'p1', name: t('ui.shell.p1Name'), tokenId: 'rakhsh', isAI: false },
+      { id: 'p2', name: t('ui.shell.p2Name'), tokenId: 'bazuband', isAI: true, aiDifficulty: 'normal' },
+      { id: 'p3', name: t('ui.shell.p3Name'), tokenId: 'jam', isAI: true, aiDifficulty: 'master' },
+      { id: 'p4', name: t('ui.shell.p4Name'), tokenId: 'siavash', isAI: true, aiDifficulty: 'normal' }
     ]
   });
 }
@@ -202,10 +203,10 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
   const centerNode = (
     <View style={styles.centerInner}>
       <View style={styles.centerTop}>
-        <Text style={[styles.brandTitle, { color: theme.goldBright }]}>☀️ مُلکِ جَم</Text>
+        <Text style={[styles.brandTitle, { color: theme.goldBright }]}>{t('ui.shell.brand')}</Text>
         <View style={[styles.cycleChip, { borderColor: theme.goldDim, backgroundColor: theme.scrimStrong }]}>
           <Text style={[styles.cycleText, { color: theme.goldBright }]}>
-            سپهر: {toFa(Math.min(state.cycle, MAX_CYCLES))}/{toFa(MAX_CYCLES)}
+            {t('ui.shell.cycle', { current: toFa(Math.min(state.cycle, MAX_CYCLES)), max: toFa(MAX_CYCLES) })}
           </Text>
         </View>
       </View>
@@ -248,7 +249,7 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
             <Text style={styles.dieText}>{toFa(state.lastDice[1])}</Text>
           </View>
           <Text style={[styles.sumText, { color: theme.accent }]}>
-            مجموع: {toFa(state.lastDice[0] + state.lastDice[1] + state.movementShift)}
+            {t('ui.shell.sum', { total: toFa(state.lastDice[0] + state.lastDice[1] + state.movementShift) })}
           </Text>
         </View>
 
@@ -260,7 +261,7 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
                   style={[styles.btnGold, { backgroundColor: theme.goldBright }]}
                   onPress={() => send({ type: 'START_ROLL' })}
                 >
-                  <Text style={[styles.btnGoldText, { color: theme.ctaText }]}>🎲 پرتاب تاس</Text>
+                  <Text style={[styles.btnGoldText, { color: theme.ctaText }]}>{t('ui.shell.roll')}</Text>
                 </Pressable>
                 {player.tokenId === 'arash' &&
                   player.powerReady &&
@@ -272,7 +273,7 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
                         send({ type: 'FLY_ARASH', targetRailroadId: target });
                       }}
                     >
-                      <Text style={[styles.btnGoldText, { color: theme.ctaText }]}>🏹 پرواز آرش</Text>
+                      <Text style={[styles.btnGoldText, { color: theme.ctaText }]}>{t('ui.shell.arashFly')}</Text>
                     </Pressable>
                   )}
               </>
@@ -284,14 +285,14 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
                   style={[styles.btnGold, { backgroundColor: theme.goldBright }]}
                   onPress={() => send({ type: 'START_ROLL' })}
                 >
-                  <Text style={[styles.btnGoldText, { color: theme.ctaText }]}>🎲 تاس آزادی</Text>
+                  <Text style={[styles.btnGoldText, { color: theme.ctaText }]}>{t('ui.shell.jailRoll')}</Text>
                 </Pressable>
                 {player.money >= 50 && (
                   <Pressable
                     style={[styles.btnTeal, { backgroundColor: theme.accent }]}
                     onPress={() => send({ type: 'LEAVE_JAIL', method: 'pay' })}
                   >
-                    <Text style={[styles.btnGoldText, { color: theme.ctaText }]}>💰 ۵۰ زر</Text>
+                    <Text style={[styles.btnGoldText, { color: theme.ctaText }]}>{t('ui.shell.jailPay')}</Text>
                   </Pressable>
                 )}
               </>
@@ -304,26 +305,26 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
                   onPress={() => send({ type: 'CONFIRM_DICE_MOVE' })}
                 >
                   <Text style={[styles.btnGoldText, { color: theme.ctaText }]}>
-                    🐎 حرکت ({toFa(state.lastDice[0] + state.lastDice[1] + state.movementShift)})
+                    {t('ui.shell.move', { total: toFa(state.lastDice[0] + state.lastDice[1] + state.movementShift) })}
                   </Text>
                 </Pressable>
                 {player.farrahRerollReady && (
                   <>
                     <Pressable style={[styles.btnOutline, { borderColor: theme.goldDim }]} onPress={() => send({ type: 'USE_FARRAH_REROLL', dieIndex: 0 })}>
-                      <Text style={styles.btnLightText}>✨ بازپرتاب ۱</Text>
+                      <Text style={styles.btnLightText}>{t('ui.shell.reroll1')}</Text>
                     </Pressable>
                     <Pressable style={[styles.btnOutline, { borderColor: theme.goldDim }]} onPress={() => send({ type: 'USE_FARRAH_REROLL', dieIndex: 1 })}>
-                      <Text style={styles.btnLightText}>✨ بازپرتاب ۲</Text>
+                      <Text style={styles.btnLightText}>{t('ui.shell.reroll2')}</Text>
                     </Pressable>
                   </>
                 )}
                 {player.tokenId === 'rakhsh' && player.powerReady && (
                   <>
                     <Pressable style={[styles.btnOutline, { borderColor: theme.goldDim }]} onPress={() => send({ type: 'USE_RAKHSH_SHIFT', delta: 1 })}>
-                      <Text style={styles.btnLightText}>🐎 +۱</Text>
+                      <Text style={styles.btnLightText}>{t('ui.shell.shiftPlus')}</Text>
                     </Pressable>
                     <Pressable style={[styles.btnOutline, { borderColor: theme.goldDim }]} onPress={() => send({ type: 'USE_RAKHSH_SHIFT', delta: -1 })}>
-                      <Text style={styles.btnLightText}>🐎 -۱</Text>
+                      <Text style={styles.btnLightText}>{t('ui.shell.shiftMinus')}</Text>
                     </Pressable>
                   </>
                 )}
@@ -337,14 +338,14 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
                   onPress={() => send({ type: 'BUY_PROPERTY' })}
                 >
                   <Text style={[styles.btnGoldText, { color: theme.ctaText }]}>
-                    🏰 خرید ({toFa(TILES[player.position].price || 0)} زر)
+                    {t('ui.shell.buy', { price: toFa(TILES[player.position].price || 0) })}
                   </Text>
                 </Pressable>
                 <Pressable
                   style={[styles.btnCrimson, { backgroundColor: theme.crimson }]}
                   onPress={() => send({ type: 'DECLINE_TO_AUCTION' })}
                 >
-                  <Text style={styles.btnLightText}>🔨 مزایده</Text>
+                  <Text style={styles.btnLightText}>{t('ui.shell.auction')}</Text>
                 </Pressable>
               </>
             )}
@@ -355,14 +356,14 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
                   style={[styles.btnCrimson, { backgroundColor: theme.crimson }]}
                   onPress={() => send({ type: 'RESOLVE_RENT', choice: 'pay' })}
                 >
-                  <Text style={styles.btnLightText}>💰 پرداخت ({toFa(state.pendingRent.amount)})</Text>
+                  <Text style={styles.btnLightText}>{t('ui.shell.payRent', { amount: toFa(state.pendingRent.amount) })}</Text>
                 </Pressable>
                 {state.pendingRent.canUseGorz && (
                   <Pressable
                     style={[styles.btnGold, { backgroundColor: theme.goldBright }]}
                     onPress={() => send({ type: 'RESOLVE_RENT', choice: 'gorz' })}
                   >
-                    <Text style={[styles.btnGoldText, { color: theme.ctaText }]}>🔨 گُرز (نصف)</Text>
+                    <Text style={[styles.btnGoldText, { color: theme.ctaText }]}>{t('ui.shell.gorzHalf')}</Text>
                   </Pressable>
                 )}
                 {state.pendingRent.ownerOnTile && (
@@ -370,7 +371,7 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
                     style={[styles.btnTeal, { backgroundColor: theme.accent }]}
                     onPress={() => send({ type: 'RESOLVE_RENT', choice: 'duel_rent' })}
                   >
-                    <Text style={[styles.btnGoldText, { color: theme.ctaText }]}>⚔️ رَزمِ معافیت</Text>
+                    <Text style={[styles.btnGoldText, { color: theme.ctaText }]}>{t('ui.shell.duelWaiver')}</Text>
                   </Pressable>
                 )}
               </>
@@ -382,7 +383,7 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
                 onPress={() => send({ type: 'END_TURN' })}
               >
                 <Text style={[styles.btnGoldText, { color: theme.ctaText }]}>
-                  {state.rolledDoublesThisTurn ? '🎲 تاس مجدد' : '⏭️ پایان نوبت'}
+                  {state.rolledDoublesThisTurn ? t('ui.shell.rollAgain') : t('ui.shell.endTurn')}
                 </Text>
               </Pressable>
             )}
@@ -453,8 +454,8 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
             <Text style={{ fontSize: 16 }}>☀️</Text>
           </View>
           <View>
-            <Text style={[styles.navBrandTitle, { color: theme.goldBright }]}>مُلکِ جَم</Text>
-            <Text style={[styles.navBrandSub, { color: theme.textMuted }]}>{theme.nameFa}</Text>
+            <Text style={[styles.navBrandTitle, { color: theme.goldBright }]}>{t('ui.shell.brandPlain')}</Text>
+            <Text style={[styles.navBrandSub, { color: theme.textMuted }]}>{td(theme.nameKey)}</Text>
           </View>
         </View>
 
@@ -476,7 +477,7 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
                 { color: activeView === 'dashboard' ? theme.goldBright : theme.textMuted }
               ]}
             >
-              🏛️ تالار فرماندهی
+              {t('ui.shell.navDashboard')}
             </Text>
           </Pressable>
           <Pressable
@@ -495,14 +496,14 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
                 { color: activeView === 'board' ? theme.goldBright : theme.textMuted }
               ]}
             >
-              🎲 میدان نبرد
+              {t('ui.shell.navBoard')}
             </Text>
           </Pressable>
           <Pressable
             onPress={() => setShowEncyclopedia(true)}
             style={styles.navTab}
           >
-            <Text style={[styles.navTabText, { color: theme.textMuted }]}>📖 آموزشگاه</Text>
+            <Text style={[styles.navTabText, { color: theme.textMuted }]}>{t('ui.shell.navGuide')}</Text>
           </Pressable>
         </View>
 
@@ -517,7 +518,7 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
           >
             <View style={[styles.themeDot, { backgroundColor: '#1BE4D4' }]} />
             <Text style={[styles.themeBtnText, { color: themeId === 'lapis' ? '#FFF' : '#94A3B8' }]}>
-              لاجورد
+              {t('ui.shell.themeLapis')}
             </Text>
           </Pressable>
           <Pressable
@@ -529,7 +530,7 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
           >
             <View style={[styles.themeDot, { backgroundColor: '#FF5638' }]} />
             <Text style={[styles.themeBtnText, { color: themeId === 'atash' ? '#FFF' : '#94A3B8' }]}>
-              آتشکده
+              {t('ui.shell.themeAtash')}
             </Text>
           </Pressable>
         </View>
@@ -590,10 +591,10 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
                     )}
                   </View>
                   <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={[styles.heroMiniTag, { color: theme.accent }]}>قهرمانِ شما</Text>
+                    <Text style={[styles.heroMiniTag, { color: theme.accent }]}>{t('ui.shell.yourHero')}</Text>
                     <Text style={[styles.heroMiniName, { color: theme.goldBright }]}>{humanPlayer.name}</Text>
                     <Text style={[styles.heroMiniGold, { color: theme.textLight }]}>
-                      {toFa(humanPlayer.money)} زرِ کیانی • فَرّه {toFa(humanPlayer.farrahBadges)}/۳
+                      {t('ui.shell.heroGoldMeta', { gold: toFa(humanPlayer.money), farrah: toFa(humanPlayer.farrahBadges) })}
                     </Text>
                   </View>
                 </View>
@@ -603,13 +604,13 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
                     style={[styles.btnGold, { backgroundColor: theme.goldBright }]}
                     onPress={handleNewMatch}
                   >
-                    <Text style={[styles.btnGoldText, { color: theme.ctaText }]}>🔥 بازی جدید</Text>
+                    <Text style={[styles.btnGoldText, { color: theme.ctaText }]}>{t('ui.shell.newMatch')}</Text>
                   </Pressable>
                   <Pressable
                     style={[styles.btnTeal, { backgroundColor: theme.accent }]}
                     onPress={() => setShowManageModal(true)}
                   >
-                    <Text style={[styles.btnGoldText, { color: theme.ctaText }]}>🏰 املاک و ساخت</Text>
+                    <Text style={[styles.btnGoldText, { color: theme.ctaText }]}>{t('ui.shell.manageProps')}</Text>
                   </Pressable>
                 </View>
               </View>
@@ -623,7 +624,7 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
                 ]}
               >
                 <Text style={[styles.panelTitle, { color: theme.goldBright, borderBottomColor: theme.goldDim }]}>
-                  پهلوانان در میدان
+                  {t('ui.shell.playersTitle')}
                 </Text>
                 <View style={{ gap: 6 }}>
                   {state.players.map((p) => {
@@ -647,16 +648,18 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
                               <Text>{tok.symbol}</Text>
                             )}
                             <Text style={[styles.playerName, { color: theme.textLight }]}>
-                              {p.name.replace(' (هوش مصنوعی)', '')}
+                              {p.name.replace(t('ui.shell.aiSuffix'), '')}
                             </Text>
                           </View>
                           <Text style={[styles.playerMoney, { color: theme.goldBright }]}>
-                            {toFa(p.money)} زر
+                            {t('ui.shell.moneyUnit', { amount: toFa(p.money) })}
                           </Text>
                         </View>
                         <Text style={[styles.playerSub, { color: theme.textMuted }]}>
-                          فَرّه: {toFa(p.farrahBadges)}/۳ | خوان: {toFa(p.haftKhan)}/۷ |{' '}
-                          {p.farrahRerollReady ? '✨ توکن فَرّه آماده' : '⏳ مصرف‌شده'}
+                          {t(p.farrahRerollReady ? 'ui.shell.playerSubReady' : 'ui.shell.playerSubSpent', {
+                            farrah: toFa(p.farrahBadges),
+                            khan: toFa(p.haftKhan)
+                          })}
                         </Text>
                       </View>
                     );
@@ -673,7 +676,7 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
                 ]}
               >
                 <Text style={[styles.panelTitle, { color: theme.goldBright, borderBottomColor: theme.goldDim }]}>
-                  سندِ سرزمین: {selectedTile.name}
+                  {t('ui.shell.deedTitle', { name: selectedTile.name })}
                 </Text>
 
                 {selectedTileArt && (
@@ -693,29 +696,30 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
                 {selectedTile.price && (
                   <View style={styles.deedStatsRow}>
                     <View style={[styles.deedStatBox, { borderColor: theme.cardBorder }]}>
-                      <Text style={styles.deedStatLabel}>بهای خرید</Text>
+                      <Text style={styles.deedStatLabel}>{t('ui.shell.deedPrice')}</Text>
                       <Text style={[styles.deedStatVal, { color: theme.goldBright }]}>
-                        {toFa(selectedTile.price)} زر
+                        {t('ui.shell.moneyUnit', { amount: toFa(selectedTile.price) })}
                       </Text>
                     </View>
                     <View style={[styles.deedStatBox, { borderColor: theme.cardBorderStrong, backgroundColor: theme.accentFaint }]}>
-                      <Text style={[styles.deedStatLabel, { color: theme.accent }]}>ساخت / رهن</Text>
+                      <Text style={[styles.deedStatLabel, { color: theme.accent }]}>{t('ui.shell.deedBuildMortgage')}</Text>
                       <Text style={[styles.deedStatVal, { color: '#FFFFFF' }]}>
-                        {toFa(selectedTile.buildCost || selectedTile.mortgage || 0)} زر
+                        {t('ui.shell.moneyUnit', { amount: toFa(selectedTile.buildCost || selectedTile.mortgage || 0) })}
                       </Text>
                     </View>
                   </View>
                 )}
                 {selectedProp && (
                   <Text style={[styles.deedMeta, { color: theme.goldBright }]}>
-                    مرزبان:{' '}
-                    {selectedProp.ownerId
-                      ? state.players.find((p) => p.id === selectedProp.ownerId)?.name
-                      : 'آزاد'}
+                    {t('ui.shell.deedOwner', {
+                      owner: selectedProp.ownerId
+                        ? state.players.find((p) => p.id === selectedProp.ownerId)?.name ?? t('ui.shell.deedFree')
+                        : t('ui.shell.deedFree')
+                    })}
                   </Text>
                 )}
                 <Text style={[styles.apiHint, { color: theme.textMuted }]}>
-                  سرور آنلاین C# SignalR: {apiBaseUrl}/hubs/game
+                  {t('ui.shell.apiHint', { url: apiBaseUrl })}
                 </Text>
               </View>
             </View>
@@ -745,11 +749,11 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
                 <View style={styles.btnWrap}>
                   {state.pendingCard.canSwap && (
                     <Pressable style={[styles.btnOutline, { borderColor: theme.goldDim }]} onPress={() => send({ type: 'SIMURGH_SWAP_CARD' })}>
-                      <Text style={styles.btnLightText}>🪶 تعویض با پَرِ سیمرغ</Text>
+                      <Text style={styles.btnLightText}>{t('ui.shell.swapSimurgh')}</Text>
                     </Pressable>
                   )}
                   <Pressable style={[styles.btnGold, { backgroundColor: theme.goldBright }]} onPress={() => send({ type: 'RESOLVE_CARD' })}>
-                    <Text style={[styles.btnGoldText, { color: theme.ctaText }]}>اجرای حکم کارت</Text>
+                    <Text style={[styles.btnGoldText, { color: theme.ctaText }]}>{t('ui.shell.resolveCard')}</Text>
                   </Pressable>
                 </View>
               </>
@@ -762,9 +766,9 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
       <Modal visible={state.phase === 'duel_offer' && !!state.pendingDuel && !player.isAI} transparent animationType="fade">
         <View style={styles.modalBg}>
           <View style={[styles.modalCard, { backgroundColor: theme.lapisDeep, borderColor: theme.goldBright }]}>
-            <Text style={[styles.modalTitle, { color: theme.goldBright }]}>⚔️ اعلام رَزمِ پهلوانی!</Text>
+            <Text style={[styles.modalTitle, { color: theme.goldBright }]}>{t('ui.shell.duelOfferTitle')}</Text>
             <Text style={[styles.modalBody, { color: theme.textLight }]}>
-              با رقیب هم‌خانه شده‌اید! شرط نبرد: ۵۰ زرِ کیانی + ۱ پله صعود در هفت‌خوان (و امکان خرج‌کردن توکنِ فَرّه برای بازپرتاب).
+              {t('ui.shell.duelOfferBody')}
             </Text>
             <View style={styles.btnWrap}>
               {state.pendingDuel?.opponentIds.map((oppId) => {
@@ -775,12 +779,12 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
                     style={[styles.btnCrimson, { backgroundColor: theme.crimson }]}
                     onPress={() => send({ type: 'OFFER_DUEL_DECISION', accept: true, opponentId: oppId })}
                   >
-                    <Text style={styles.btnLightText}>⚔️ رَزم با {opp.name}</Text>
+                    <Text style={styles.btnLightText}>{t('ui.shell.duelWith', { name: opp.name })}</Text>
                   </Pressable>
                 );
               })}
               <Pressable style={[styles.btnOutline, { borderColor: theme.goldDim }]} onPress={() => send({ type: 'OFFER_DUEL_DECISION', accept: false })}>
-                <Text style={styles.btnLightText}>عبور مسالمت‌آمیز</Text>
+                <Text style={styles.btnLightText}>{t('ui.shell.duelDecline')}</Text>
               </Pressable>
             </View>
           </View>
@@ -797,9 +801,14 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
               const o = state.players.find((p) => p.id === d.opponentId)!;
               return (
                 <>
-                  <Text style={[styles.modalTitle, { color: theme.goldBright }]}>⚔️ میدان رَزمِ پهلوانی</Text>
+                  <Text style={[styles.modalTitle, { color: theme.goldBright }]}>{t('ui.shell.duelResolveTitle')}</Text>
                   <Text style={[styles.modalBody, { color: theme.textLight }]}>
-                    {c.name}: تاس {toFa(d.challengerRoll)}  —  در برابر  —  {o.name}: تاس {toFa(d.opponentRoll)}
+                    {t('ui.shell.duelVersus', {
+                      cName: c.name,
+                      cRoll: toFa(d.challengerRoll),
+                      oName: o.name,
+                      oRoll: toFa(d.opponentRoll)
+                    })}
                   </Text>
                   <View style={styles.btnWrap}>
                     {!c.isAI && c.farrahRerollReady && !d.challengerRerolled && (
@@ -807,7 +816,7 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
                         style={[styles.btnOutline, { borderColor: theme.goldDim }]}
                         onPress={() => send({ type: 'DUEL_FARRAH_REROLL', playerId: c.id })}
                       >
-                        <Text style={styles.btnLightText}>✨ بازپرتاب فَرّه ({c.name})</Text>
+                        <Text style={styles.btnLightText}>{t('ui.shell.duelReroll', { name: c.name })}</Text>
                       </Pressable>
                     )}
                     {!o.isAI && o.farrahRerollReady && !d.opponentRerolled && (
@@ -815,11 +824,11 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
                         style={[styles.btnOutline, { borderColor: theme.goldDim }]}
                         onPress={() => send({ type: 'DUEL_FARRAH_REROLL', playerId: o.id })}
                       >
-                        <Text style={styles.btnLightText}>✨ بازپرتاب فَرّه ({o.name})</Text>
+                        <Text style={styles.btnLightText}>{t('ui.shell.duelReroll', { name: o.name })}</Text>
                       </Pressable>
                     )}
                     <Pressable style={[styles.btnGold, { backgroundColor: theme.goldBright }]} onPress={() => send({ type: 'FINALIZE_DUEL' })}>
-                      <Text style={[styles.btnGoldText, { color: theme.ctaText }]}>ثبت نتیجهٔ رَزم</Text>
+                      <Text style={[styles.btnGoldText, { color: theme.ctaText }]}>{t('ui.shell.duelFinalize')}</Text>
                     </Pressable>
                   </View>
                 </>
@@ -839,9 +848,13 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
               const minNext = auc.highestBid === 0 ? 10 : auc.highestBid + 10;
               return (
                 <>
-                  <Text style={[styles.modalTitle, { color: theme.goldBright }]}>🔨 مزایده: {TILES[auc.tileId].name}</Text>
+                  <Text style={[styles.modalTitle, { color: theme.goldBright }]}>{t('ui.shell.auctionTitle', { name: TILES[auc.tileId].name })}</Text>
                   <Text style={[styles.modalBody, { color: theme.textLight }]}>
-                    بالاترین پیشنهاد: {toFa(auc.highestBid)} زر | نوبت: {bidder.name} ({toFa(bidder.money)} زر)
+                    {t('ui.shell.auctionMeta', {
+                      bid: toFa(auc.highestBid),
+                      bidder: bidder.name,
+                      money: toFa(bidder.money)
+                    })}
                   </Text>
                   {!bidder.isAI && (
                     <View style={styles.btnWrap}>
@@ -849,13 +862,13 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
                         style={[styles.btnGold, { backgroundColor: theme.goldBright }]}
                         onPress={() => send({ type: 'PLACE_BID', playerId: bidder.id, amount: minNext })}
                       >
-                        <Text style={[styles.btnGoldText, { color: theme.ctaText }]}>پیشنهاد {toFa(minNext)} زر</Text>
+                        <Text style={[styles.btnGoldText, { color: theme.ctaText }]}>{t('ui.shell.auctionBid', { amount: toFa(minNext) })}</Text>
                       </Pressable>
                       <Pressable
                         style={[styles.btnCrimson, { backgroundColor: theme.crimson }]}
                         onPress={() => send({ type: 'PASS_BID', playerId: bidder.id })}
                       >
-                        <Text style={styles.btnLightText}>انصراف</Text>
+                        <Text style={styles.btnLightText}>{t('ui.shell.auctionPass')}</Text>
                       </Pressable>
                     </View>
                   )}
@@ -870,28 +883,34 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
       <Modal visible={showManageModal} transparent animationType="fade" onRequestClose={() => setShowManageModal(false)}>
         <View style={styles.modalBg}>
           <View style={[styles.modalCard, { backgroundColor: theme.lapisDeep, borderColor: theme.goldBright }]}>
-            <Text style={[styles.modalTitle, { color: theme.goldBright }]}>🏰 مدیریت املاک و ساخت ({player.name})</Text>
+            <Text style={[styles.modalTitle, { color: theme.goldBright }]}>{t('ui.shell.manageTitle', { name: player.name })}</Text>
             <ScrollView style={{ maxHeight: 340, width: '100%' }} contentContainerStyle={{ gap: 8 }}>
-              {TILES.filter((t) => state.properties[t.id]?.ownerId === player.id).map((t) => {
-                const prop = state.properties[t.id];
-                const check = canBuildOnTile(state, player.id, t.id);
+              {TILES.filter((tile) => state.properties[tile.id]?.ownerId === player.id).map((tile) => {
+                const prop = state.properties[tile.id];
+                const check = canBuildOnTile(state, player.id, tile.id);
                 return (
-                  <View key={t.id} style={styles.manageRow}>
+                  <View key={tile.id} style={styles.manageRow}>
                     <Text style={[styles.playerName, { color: theme.textLight }]}>
-                      {t.name} (سطح: {toFa(prop.level)}){prop.mortgaged ? ' [رهن]' : ''}
+                      {t('ui.shell.manageRow', {
+                        name: tile.name,
+                        level: toFa(prop.level),
+                        mortgaged: prop.mortgaged ? t('ui.shell.mortgagedTag') : ''
+                      })}
                     </Text>
                     <View style={styles.btnWrap}>
-                      {t.type === 'property' && (
+                      {tile.type === 'property' && (
                         <Pressable
                           style={[styles.btnGold, { backgroundColor: theme.goldBright }, !check.ok && { opacity: 0.4 }]}
                           disabled={!check.ok}
-                          onPress={() => send({ type: 'BUILD', tileId: t.id })}
+                          onPress={() => send({ type: 'BUILD', tileId: tile.id })}
                         >
-                          <Text style={[styles.btnGoldText, { color: theme.ctaText }]}>ساخت ({toFa(check.cost || t.buildCost || 0)})</Text>
+                          <Text style={[styles.btnGoldText, { color: theme.ctaText }]}>
+                            {t('ui.shell.buildBtn', { cost: toFa(check.cost || tile.buildCost || 0) })}
+                          </Text>
                         </Pressable>
                       )}
-                      <Pressable style={[styles.btnOutline, { borderColor: theme.goldDim }]} onPress={() => send({ type: 'TOGGLE_MORTGAGE', tileId: t.id })}>
-                        <Text style={styles.btnLightText}>{prop.mortgaged ? 'فک رهن' : 'رهن'}</Text>
+                      <Pressable style={[styles.btnOutline, { borderColor: theme.goldDim }]} onPress={() => send({ type: 'TOGGLE_MORTGAGE', tileId: tile.id })}>
+                        <Text style={styles.btnLightText}>{prop.mortgaged ? t('ui.shell.unmortgage') : t('ui.shell.mortgage')}</Text>
                       </Pressable>
                     </View>
                   </View>
@@ -899,7 +918,7 @@ export const MolkGameShell: React.FC<MolkGameShellProps> = ({
               })}
             </ScrollView>
             <Pressable style={[styles.btnOutline, { borderColor: theme.goldDim }]} onPress={() => setShowManageModal(false)}>
-              <Text style={styles.btnLightText}>بستن</Text>
+              <Text style={styles.btnLightText}>{t('ui.shell.close')}</Text>
             </Pressable>
           </View>
         </View>

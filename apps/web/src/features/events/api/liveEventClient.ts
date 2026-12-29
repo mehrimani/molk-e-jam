@@ -4,25 +4,14 @@ import type {
   PlayLiveEventResponse
 } from '@molk/contracts';
 import type { TokenId } from '@molk/game-data';
+import { t } from '@molk/i18n';
 import { authedFetch } from '../../auth/api/authClient';
 import { normalizeServerGameState } from '../../campaign/api/campaignClient';
-import { t } from '@molk/i18n';
-
-async function parseLiveEventError(resp: Response, fallback: string): Promise<string> {
-  try {
-    const data = (await resp.json()) as { error?: string };
-    return data.error || fallback;
-  } catch {
-    return fallback;
-  }
-}
+import { readJsonOrThrow } from '../../../shared/api/httpClient';
 
 export async function fetchActiveLiveEvent(): Promise<ActiveLiveEventResponse> {
   const resp = await authedFetch('/api/events/active');
-  if (!resp.ok) {
-    throw new Error(await parseLiveEventError(resp, t('events.errors.fetchActive')));
-  }
-  return (await resp.json()) as ActiveLiveEventResponse;
+  return readJsonOrThrow<ActiveLiveEventResponse>(resp, t('events.errors.fetchActive'));
 }
 
 export async function playLiveEvent(
@@ -33,10 +22,7 @@ export async function playLiveEvent(
     method: 'POST',
     body: JSON.stringify(tokenId ? { tokenId } : {})
   });
-  if (!resp.ok) {
-    throw new Error(await parseLiveEventError(resp, t('events.errors.playEvent')));
-  }
-  const data = (await resp.json()) as PlayLiveEventResponse;
+  const data = await readJsonOrThrow<PlayLiveEventResponse>(resp, t('events.errors.playEvent'));
   return {
     ...data,
     state: normalizeServerGameState(data.state)
@@ -51,8 +37,5 @@ export async function claimLiveEventMilestone(
     `/api/events/${encodeURIComponent(eventId)}/milestones/${milestoneIndex}/claim`,
     { method: 'POST' }
   );
-  if (!resp.ok) {
-    throw new Error(await parseLiveEventError(resp, t('events.errors.claimMilestone')));
-  }
-  return (await resp.json()) as ClaimEventMilestoneResponse;
+  return readJsonOrThrow<ClaimEventMilestoneResponse>(resp, t('events.errors.claimMilestone'));
 }

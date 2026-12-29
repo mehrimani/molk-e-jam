@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using MolkEJam.Api.Localization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
@@ -25,7 +26,7 @@ public sealed class GameHub(
     {
         var userId = Context.UserIdentifier ?? Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(userId))
-            throw new HubException("احراز هویت معتبر برای اتصال به اتاق الزامی است.");
+            throw new HubException(ApiText.Get("hubs.auth_required_room"));
         return userId;
     }
 
@@ -52,7 +53,7 @@ public sealed class GameHub(
     public async Task<object> JoinRoom(string roomCode, string playerName, string tokenId)
     {
         var userId = GetAuthenticatedUserId();
-        var room = rooms.GetRoom(roomCode) ?? throw new HubException("اتاق مورد نظر پیدا نشد.");
+        var room = rooms.GetRoom(roomCode) ?? throw new HubException(ApiText.Get("hubs.room_not_found"));
         await room.Gate.WaitAsync();
         try
         {
@@ -91,7 +92,7 @@ public sealed class GameHub(
             }
 
             if (room.Started || room.Members.Count >= 6)
-                throw new HubException("اتاق پر شده یا بازی آغاز شده است.");
+                throw new HubException(ApiText.Get("hubs.room_full_or_started"));
 
             var takenTokens = room.Members
                 .Select(m => m.TokenId)
@@ -155,13 +156,13 @@ public sealed class GameHub(
     public async Task StartMatch(string roomCode, int fillWithBotsTo = 0)
     {
         var userId = GetAuthenticatedUserId();
-        var room = rooms.GetRoom(roomCode) ?? throw new HubException("اتاق پیدا نشد.");
+        var room = rooms.GetRoom(roomCode) ?? throw new HubException(ApiText.Get("hubs.room_not_found_short"));
         await room.Gate.WaitAsync();
         try
         {
             var host = room.Members.FirstOrDefault(m => m.PlayerId == "p1");
             if (host is not null && !string.Equals(host.UserId, userId, StringComparison.Ordinal))
-                throw new HubException("تنها میزبان اتاق می‌تواند بازی را آغاز کند.");
+                throw new HubException(ApiText.Get("hubs.host_only_start"));
 
             if (room.Started) return;
             while (room.Members.Count < Math.Clamp(fillWithBotsTo, 2, 6))
@@ -170,7 +171,7 @@ public sealed class GameHub(
                 room.Members.Add(new RoomMember
                 {
                     PlayerId = $"p{room.Members.Count + 1}",
-                    Name = $"پهلوان بات {room.Members.Count + 1}",
+                    Name = ApiText.Format("defaults.bot_name", room.Members.Count + 1),
                     TokenId = nextToken,
                     Cosmetics = new PlayerCosmeticLoadout { TokenMotif = nextToken },
                     IsAI = true
@@ -197,12 +198,12 @@ public sealed class GameHub(
     public async Task SendIntent(string roomCode, PlayerIntentDto intent)
     {
         var userId = GetAuthenticatedUserId();
-        var room = rooms.GetRoom(roomCode) ?? throw new HubException("اتاق پیدا نشد.");
+        var room = rooms.GetRoom(roomCode) ?? throw new HubException(ApiText.Get("hubs.room_not_found_short"));
         await room.Gate.WaitAsync();
         try
         {
             var member = room.Members.FirstOrDefault(m => string.Equals(m.UserId, userId, StringComparison.Ordinal))
-                ?? throw new HubException("شما عضو این اتاق نیستید.");
+                ?? throw new HubException(ApiText.Get("hubs.not_room_member"));
 
             if (room.State is null || room.State.Phase == "game_over") return;
 
@@ -246,12 +247,12 @@ public sealed class GameHub(
     public async Task ReclaimControl(string roomCode)
     {
         var userId = GetAuthenticatedUserId();
-        var room = rooms.GetRoom(roomCode) ?? throw new HubException("اتاق پیدا نشد.");
+        var room = rooms.GetRoom(roomCode) ?? throw new HubException(ApiText.Get("hubs.room_not_found_short"));
         await room.Gate.WaitAsync();
         try
         {
             var member = room.Members.FirstOrDefault(m => string.Equals(m.UserId, userId, StringComparison.Ordinal))
-                ?? throw new HubException("شما عضو این اتاق نیستید.");
+                ?? throw new HubException(ApiText.Get("hubs.not_room_member"));
 
             if (member.IsAI) return;
 
@@ -289,12 +290,12 @@ public sealed class GameHub(
     public async Task LeaveRoom(string roomCode)
     {
         var userId = GetAuthenticatedUserId();
-        var room = rooms.GetRoom(roomCode) ?? throw new HubException("اتاق پیدا نشد.");
+        var room = rooms.GetRoom(roomCode) ?? throw new HubException(ApiText.Get("hubs.room_not_found_short"));
         await room.Gate.WaitAsync();
         try
         {
             var member = room.Members.FirstOrDefault(m => string.Equals(m.UserId, userId, StringComparison.Ordinal))
-                ?? throw new HubException("شما عضو این اتاق نیستید.");
+                ?? throw new HubException(ApiText.Get("hubs.not_room_member"));
 
             member.ConnectionId = null;
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, room.RoomCode);
@@ -340,14 +341,14 @@ public sealed class GameHub(
     public async Task<RajazBroadcastDto> SendRajaz(string roomCode, string kind, string itemId)
     {
         var userId = GetAuthenticatedUserId();
-        var room = rooms.GetRoom(roomCode) ?? throw new HubException("اتاق مورد نظر پیدا نشد.");
+        var room = rooms.GetRoom(roomCode) ?? throw new HubException(ApiText.Get("hubs.room_not_found"));
 
         RoomMember member;
         await room.Gate.WaitAsync();
         try
         {
             member = room.Members.FirstOrDefault(m => string.Equals(m.UserId, userId, StringComparison.Ordinal))
-                ?? throw new HubException("شما عضو این اتاق نیستید.");
+                ?? throw new HubException(ApiText.Get("hubs.not_room_member"));
         }
         finally
         {
@@ -362,7 +363,7 @@ public sealed class GameHub(
     public async Task<object> JoinAsSpectator(string roomCode)
     {
         var userId = GetAuthenticatedUserId();
-        var room = rooms.GetRoom(roomCode) ?? throw new HubException("اتاق مورد نظر برای تماشا پیدا نشد.");
+        var room = rooms.GetRoom(roomCode) ?? throw new HubException(ApiText.Get("hubs.room_not_found_spectate"));
         await room.Gate.WaitAsync();
         try
         {
@@ -397,7 +398,7 @@ public sealed class GameHub(
     private static void AuthorizeAndNormalizeIntent(GameState state, RoomMember member, PlayerIntentDto intent)
     {
         if (state.Phase == "game_over")
-            throw new HubException("بازی به پایان رسیده است.");
+            throw new HubException(ApiText.Get("hubs.game_over"));
 
         switch (intent.Type)
         {
@@ -405,11 +406,11 @@ public sealed class GameHub(
             case "PASS_BID":
             {
                 if (state.Phase != "auction" || state.Auction is null)
-                    throw new HubException("در حال حاضر مزایده‌ای فعال نیست.");
+                    throw new HubException(ApiText.Get("hubs.no_active_auction"));
                 if (!state.Auction.EligibleIds.Contains(member.PlayerId) ||
                     state.Auction.PassedIds.Contains(member.PlayerId))
                 {
-                    throw new HubException("شما مجاز به شرکت در این مزایده نیستید.");
+                    throw new HubException(ApiText.Get("hubs.not_eligible_auction"));
                 }
                 intent.PlayerId = member.PlayerId;
                 return;
@@ -417,11 +418,11 @@ public sealed class GameHub(
             case "DUEL_FARRAH_REROLL":
             {
                 if (state.Phase != "duel_resolve" || state.ActiveDuel is null)
-                    throw new HubException("در حال حاضر رَزمِ پهلوانی فعالی وجود ندارد.");
+                    throw new HubException(ApiText.Get("hubs.no_active_duel"));
                 if (!string.Equals(state.ActiveDuel.ChallengerId, member.PlayerId, StringComparison.Ordinal) &&
                     !string.Equals(state.ActiveDuel.OpponentId, member.PlayerId, StringComparison.Ordinal))
                 {
-                    throw new HubException("شما در این رَزمِ پهلوانی حضور ندارید.");
+                    throw new HubException(ApiText.Get("hubs.not_in_duel"));
                 }
                 intent.PlayerId = member.PlayerId;
                 return;
@@ -431,7 +432,7 @@ public sealed class GameHub(
                 var actingPlayerId = TurnTimerPolicy.GetActingPlayerId(state);
                 if (!string.Equals(member.PlayerId, actingPlayerId, StringComparison.Ordinal))
                 {
-                    throw new HubException("اکنون نوبت شما برای انجام این حرکت نیست.");
+                    throw new HubException(ApiText.Get("hubs.not_your_turn"));
                 }
                 return;
             }

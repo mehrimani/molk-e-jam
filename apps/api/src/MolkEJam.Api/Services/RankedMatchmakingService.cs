@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.SignalR;
+using MolkEJam.Api.Localization;
 using Microsoft.EntityFrameworkCore;
 using MolkEJam.Api.Data;
 using MolkEJam.Api.Hubs;
@@ -62,18 +63,18 @@ public sealed class RankedMatchmakingService(
         CancellationToken ct = default)
     {
         if (!string.IsNullOrWhiteSpace(partyId))
-            throw new HubException("لیگِ شاهنشاهی منحصراً به‌صورت ورود انفرادی (Solo Queue) برگزار می‌شود و ورود گروهی مجاز نیست.");
+            throw new HubException(ApiText.Get("ranked.solo_queue_only"));
 
         using var scope = scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var profile = await db.PlayerProfiles.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == userId, ct)
-            ?? throw new HubException("پروفایل بازیکن پیدا نشد.");
+            ?? throw new HubException(ApiText.Get("ranked.profile_not_found"));
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
         if (profile.QueueBanUntilUtc.HasValue && profile.QueueBanUntilUtc.Value > now)
         {
             var mins = (int)Math.Ceiling((profile.QueueBanUntilUtc.Value - now).TotalMinutes);
-            throw new HubException($"به دلیل ترک بازی در لیگِ شاهنشاهی، تا {mins} دقیقهٔ دیگر امکان ورود به صف وجود ندارد.");
+            throw new HubException(ApiText.Format("ranked.leaver_penalty", mins));
         }
 
         var heroAccess = HeroAccessPolicy.Resolve(profile, tokenId, takenTokens: null, allowGuestFallback: false);
@@ -123,7 +124,7 @@ public sealed class RankedMatchmakingService(
         using var scope = scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var profile = await db.PlayerProfiles.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == userId, ct)
-            ?? throw new HubException("پروفایل بازیکن پیدا نشد.");
+            ?? throw new HubException(ApiText.Get("ranked.profile_not_found"));
 
         var heroAccess = HeroAccessPolicy.Resolve(profile, tokenId, takenTokens: null, allowGuestFallback: false);
         if (!heroAccess.Allowed)

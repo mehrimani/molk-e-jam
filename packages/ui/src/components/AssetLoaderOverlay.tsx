@@ -2,6 +2,7 @@ import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { AssetPackProgress } from '@molk/assets';
 import { COLORS, toFa } from '@molk/theme';
+import { t } from '@molk/i18n';
 
 interface Props {
   progress: AssetPackProgress;
@@ -20,8 +21,8 @@ export const AssetLoaderOverlay: React.FC<Props> = ({ progress, heroUrl, onConti
             <Text style={styles.emblem}>☀️</Text>
           </View>
         )}
-        <Text style={styles.title}>مُلکِ جَم: نبردِ فَرّه و گنج</Text>
-        <Text style={styles.sub}>در حال دریافت و کش محلی بستهٔ تصویرسازی‌های شاهنامه‌ای...</Text>
+        <Text style={styles.title}>{t('ui.loader.title')}</Text>
+        <Text style={styles.sub}>{t('ui.loader.subtitle')}</Text>
 
         <View style={styles.barTrack}>
           <View style={[styles.barFill, { width: `${progress.percent}%` as unknown as number }]} />
@@ -29,12 +30,17 @@ export const AssetLoaderOverlay: React.FC<Props> = ({ progress, heroUrl, onConti
         <Text style={styles.meta}>
           {progress.offlineFallback
             ? progress.currentFile
-            : `${toFa(progress.percent)}٪ (${toFa(progress.loaded)} از ${toFa(progress.total)}) — ${progress.currentFile}`}
+            : t('ui.loader.progressMeta', {
+                percent: toFa(progress.percent),
+                loaded: toFa(progress.loaded),
+                total: toFa(progress.total),
+                file: progress.currentFile
+              })}
         </Text>
 
         {onContinueOffline && (
           <Pressable style={styles.skipBtn} onPress={onContinueOffline}>
-            <Text style={styles.skipText}>ورود فوری به بازی</Text>
+            <Text style={styles.skipText}>{t('ui.loader.enterNow')}</Text>
           </Pressable>
         )}
       </View>

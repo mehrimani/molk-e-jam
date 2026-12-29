@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using MolkEJam.Api.Localization;
 using System.Text.Json;
 using Microsoft.AspNetCore.SignalR;
 using MolkEJam.Api.Data;
@@ -6,45 +7,6 @@ using MolkEJam.Engine;
 
 namespace MolkEJam.Api.Services;
 
-public sealed class RoomMember
-{
-    public string PlayerId { get; set; } = string.Empty;
-    public string? UserId { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public string TokenId { get; set; } = "gorz";
-    public PlayerCosmeticLoadout Cosmetics { get; set; } = new();
-    public string? ConnectionId { get; set; }
-    public bool IsAI { get; set; }
-    public bool IsGuestHero { get; set; }
-    public bool BotTakeoverActive { get; set; }
-    public bool Abandoned { get; set; }
-    public bool LeaverPenaltyApplied { get; set; }
-    public int ConsecutiveTimeouts { get; set; }
-    public DateTime? DisconnectedAtUtc { get; set; }
-}
-
-public sealed class GameRoom
-{
-    public Guid MatchId { get; set; }
-    public string RoomCode { get; init; } = string.Empty;
-    public string HostName { get; init; } = string.Empty;
-    public string Mode { get; init; } = "advanced";
-    public bool IsPublic { get; init; } = true;
-    public bool IsRanked { get; init; }
-    public int? CampaignChapter { get; init; }
-    public string? CampaignUserId { get; init; }
-    public string? LiveEventId { get; init; }
-    public bool Started { get; set; }
-    public bool Settled { get; set; }
-    public bool HistoryRecorded { get; set; }
-    public long TimerVersion { get; set; }
-    public ITimer? ActiveTurnTimer { get; set; }
-    public TurnTimerEventDto? CurrentTurnTimer { get; set; }
-    public List<RoomMember> Members { get; } = [];
-    public ConcurrentDictionary<string, string> SpectatorConnectionIds { get; } = new(StringComparer.Ordinal);
-    public GameState? State { get; set; }
-    public SemaphoreSlim Gate { get; } = new(1, 1);
-}
 
 public sealed class RoomManager(IServiceScopeFactory scopeFactory, TimeProvider timeProvider)
 {
@@ -77,7 +39,7 @@ public sealed class RoomManager(IServiceScopeFactory scopeFactory, TimeProvider 
     public GameRoom CreateRankedRoom(IReadOnlyList<(string UserId, string DisplayName, string TokenId)> players)
     {
         if (players.Count != 4)
-            throw new ArgumentException("لیگِ شاهنشاهی منحصراً ۴ نفره است.");
+            throw new ArgumentException(ApiText.Get("rooms.ranked_must_be_4"));
 
         var code = GenerateCode();
         var room = new GameRoom
@@ -123,7 +85,7 @@ public sealed class RoomManager(IServiceScopeFactory scopeFactory, TimeProvider 
     public GameRoom CreateQuickMatchRoom(IReadOnlyList<(string UserId, string DisplayName, string TokenId)> players)
     {
         if (players.Count < 2 || players.Count > 4)
-            throw new ArgumentException("نبردِ سریع بین ۲ تا ۴ پهلوان برگزار می‌شود.");
+            throw new ArgumentException(ApiText.Get("rooms.quick_match_range"));
 
         var code = GenerateCode();
         var room = new GameRoom
@@ -220,8 +182,8 @@ public sealed class RoomManager(IServiceScopeFactory scopeFactory, TimeProvider 
         var botToken = GameDataLoader.Tokens.First(t => !string.Equals(t.Id, chosenHumanToken, StringComparison.OrdinalIgnoreCase)).Id;
         var setups = new List<PlayerSetupInput>
         {
-            new("p1", string.IsNullOrWhiteSpace(playerName) ? "پهلوان" : playerName, chosenHumanToken, IsAI: false, AiDifficulty: "normal"),
-            new("p2", "نگهبانِ رویداد", botToken, IsAI: true, AiDifficulty: "normal")
+            new("p1", string.IsNullOrWhiteSpace(playerName) ? ApiText.Get("defaults.player_display_name") : playerName, chosenHumanToken, IsAI: false, AiDifficulty: "normal"),
+            new("p2", ApiText.Get("defaults.event_guardian"), botToken, IsAI: true, AiDifficulty: "normal")
         };
 
         var state = GameEngine.CreateGame(
@@ -267,8 +229,13 @@ public sealed class RoomManager(IServiceScopeFactory scopeFactory, TimeProvider 
         return room;
     }
 
-    public GameRoom? GetRoom(string roomCode) =>
-        _rooms.TryGetValue(roomCode.Trim().ToUpperInvariant(), out var room) ? room : null;
+    public GameRoom? GetRoom(string roomCode)
+    {
+        if (!_rooms.TryGetValue(roomCode.Trim().ToUpperInvariant(), out var room))
+            return null;
+        room.LastActivityUtc = timeProvider.GetUtcNow().UtcDateTime;
+        return room;
+    }
 
     public IReadOnlyList<object> ListPublicRooms() =>
         _rooms.Values
@@ -295,6 +262,7 @@ public sealed class RoomManager(IServiceScopeFactory scopeFactory, TimeProvider 
             var json = room.State is not null ? JsonSerializer.Serialize(room.State) : "{}";
             var existing = await db.Rooms.FindAsync(room.RoomCode);
             var now = timeProvider.GetUtcNow().UtcDateTime;
+            room.LastActivityUtc = now;
             if (existing is null)
             {
                 db.Rooms.Add(new RoomSnapshotEntity
@@ -389,101 +357,23 @@ public sealed class RoomManager(IServiceScopeFactory scopeFactory, TimeProvider 
         const string chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
         return new string(Enumerable.Range(0, 6).Select(_ => chars[Random.Shared.Next(chars.Length)]).ToArray());
     }
-}
 
-public sealed class DisconnectBotMonitor(
-    RoomManager roomManager,
-    IHubContext<Hubs.GameHub> hubContext,
-    TurnTimerService turnTimers,
-    IMatchSettlementService settlementService,
-    SpectatorBroadcastService spectatorBroadcast,
-    TimeProvider timeProvider) : BackgroundService
-{
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    public int PruneStaleRooms(DateTime nowUtc, TimeSpan settledTtl, TimeSpan idleLobbyTtl)
     {
-        while (!stoppingToken.IsCancellationRequested)
+        var removed = 0;
+        foreach (var (code, room) in _rooms)
         {
-            try
+            var isSettledExpired = room.Settled && (nowUtc - room.LastActivityUtc) >= settledTtl;
+            var hasActiveConnections = room.Members.Any(m => m.ConnectionId is not null) || !room.SpectatorConnectionIds.IsEmpty;
+            var isIdleLobbyExpired = !room.Started && !hasActiveConnections && (nowUtc - room.LastActivityUtc) >= idleLobbyTtl;
+
+            if ((isSettledExpired || isIdleLobbyExpired) && _rooms.TryRemove(code, out var evicted))
             {
-                await Task.Delay(TimeSpan.FromSeconds(5), timeProvider, stoppingToken);
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                break;
-            }
-
-            var now = timeProvider.GetUtcNow().UtcDateTime;
-            foreach (var room in roomManager.AllRooms)
-            {
-                if (!room.Started || room.State is null || room.State.Phase == "game_over") continue;
-                await room.Gate.WaitAsync(stoppingToken);
-                try
-                {
-                    if (!room.Started || room.State is null || room.State.Phase == "game_over") continue;
-
-                    var changed = false;
-                    var newlyTakenOver = new List<RoomMember>();
-
-                    foreach (var member in room.Members)
-                    {
-                        if (member.ConnectionId is null && !member.IsAI && !member.BotTakeoverActive &&
-                            member.DisconnectedAtUtc.HasValue &&
-                            now - member.DisconnectedAtUtc.Value >= TurnTimerPolicy.DisconnectTakeoverDuration)
-                        {
-                            member.BotTakeoverActive = true;
-                            var sp = room.State.Players.FirstOrDefault(p => p.Id == member.PlayerId);
-                            if (sp is not null)
-                            {
-                                sp.IsAI = true;
-                                sp.BotTakeover = true;
-                            }
-                            newlyTakenOver.Add(member);
-                            changed = true;
-                        }
-                    }
-
-                    var actingId = TurnTimerPolicy.GetActingPlayerId(room.State);
-                    var actingPlayer = room.State.Players.FirstOrDefault(p => p.Id == actingId);
-                    var botStepped = false;
-                    if (actingPlayer is not null && actingPlayer.IsAI && GameEngine.StepBot(room.State))
-                    {
-                        changed = true;
-                        botStepped = true;
-                    }
-
-                    foreach (var member in newlyTakenOver)
-                    {
-                        await hubContext.Clients.Group(room.RoomCode).SendAsync("BotTakeoverActivated", new
-                        {
-                            roomCode = room.RoomCode,
-                            playerId = member.PlayerId,
-                            name = member.Name,
-                            reason = "disconnect_timeout"
-                        }, stoppingToken);
-                    }
-
-                    if (changed)
-                    {
-                        await roomManager.PersistRoomAsync(room);
-                        await GameStateProjection.BroadcastStateAsync(hubContext.Clients, room, stoppingToken);
-                        spectatorBroadcast.ScheduleSpectatorState(room, room.State);
-
-                        if (room.State.Phase == "game_over")
-                        {
-                            turnTimers.CancelTimer(room);
-                            await settlementService.SettleIfGameOverAsync(room, stoppingToken);
-                        }
-                        else if (botStepped || newlyTakenOver.Count > 0)
-                        {
-                            await turnTimers.ScheduleAndBroadcastAsync(room, stoppingToken);
-                        }
-                    }
-                }
-                finally
-                {
-                    room.Gate.Release();
-                }
+                evicted.ActiveTurnTimer?.Dispose();
+                evicted.ActiveTurnTimer = null;
+                removed++;
             }
         }
+        return removed;
     }
 }

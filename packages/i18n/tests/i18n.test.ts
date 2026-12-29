@@ -75,3 +75,29 @@ test('apps/mobile/src contains zero hardcoded Persian UI strings outside unicode
   walk(mobileSrc);
   assert.deepEqual(offenders, [], `Found hardcoded Persian strings in mobile:\n${offenders.join('\n')}`);
 });
+
+test('packages/ui/src contains zero hardcoded Persian UI strings', () => {
+  const uiSrc = path.resolve(import.meta.dirname, '../../../packages/ui/src');
+  const persianRe = /[\u0600-\u06FF]/;
+  const offenders: string[] = [];
+
+  function walk(dir: string) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.(ts|tsx)$/.test(entry.name)) {
+        const rel = path.relative(uiSrc, full).replace(/\\/g, '/');
+        const lines = fs.readFileSync(full, 'utf8').split(/\r?\n/);
+        lines.forEach((line, idx) => {
+          const trimmed = line.trim();
+          if (!persianRe.test(line)) return;
+          if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('{/*')) return;
+          offenders.push(`${rel}:${idx + 1}: ${trimmed}`);
+        });
+      }
+    }
+  }
+
+  walk(uiSrc);
+  assert.deepEqual(offenders, [], `Found hardcoded Persian strings in packages/ui:\n${offenders.join('\n')}`);
+});

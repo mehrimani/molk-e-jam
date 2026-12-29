@@ -1,48 +1,39 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { COLORS, toFa } from '@molk/theme';
+import { t } from '@molk/i18n';
 
-const STEPS = [
-  {
-    title: '۱. پرتاب تاس و توکنِ فَرّه',
-    desc: 'پس از پرتاب تاس، می‌توانید یک‌بار در هر دور «توکنِ فَرّه» را برای بازپرتاب یکی از تاس‌ها خرج کنید — یا آن را برای رَزمِ پهلوانی نگه دارید!'
-  },
-  {
-    title: '۲. رَزمِ پهلوانی و هفت‌خوان',
-    desc: 'وقتی روی خانهٔ غیرامن هم‌خانه با رقیب شوید، دکمهٔ «اعلام رَزم» ظاهر می‌شود. پیروزی در رَزم، ۵۰ زر (یا معافیت راهداری) و ۱ پله صعود در هفت‌خوان دارد.'
-  },
-  {
-    title: '۳. فَرّهٔ ویژهٔ ۸ مهره',
-    desc: 'هر مهره یک قدرت اختصاصی دارد (مثل نصف‌کردن راهداری با گُرزِ گاوسار یا ۲۴۰ زر نوروزی تاجِ کیانی) که با هر عبور از درگاهِ نوروز دوباره شارژ می‌شود.'
-  },
-  {
-    title: '۴. پیروزی با ۳ نشانِ فَرّهٔ ایزدی',
-    desc: 'نخستین پهلوانی که با ساخت دژهای شاهی یا فتح خوان هفتم به ۳ نشان فَرّه برسد، فوراً شهریارِ مُلکِ جَم می‌شود!'
-  }
-];
+const STEP_KEYS = [
+  ['ui.spotlight.steps.step1Title', 'ui.spotlight.steps.step1Desc'],
+  ['ui.spotlight.steps.step2Title', 'ui.spotlight.steps.step2Desc'],
+  ['ui.spotlight.steps.step3Title', 'ui.spotlight.steps.step3Desc'],
+  ['ui.spotlight.steps.step4Title', 'ui.spotlight.steps.step4Desc']
+] as const;
 
 export const FirstTurnSpotlight: React.FC<{ onDismiss: () => void }> = ({ onDismiss }) => {
   const [idx, setIdx] = useState(0);
-  const current = STEPS[idx];
+  const [titleKey, descKey] = STEP_KEYS[idx];
 
   return (
     <View style={styles.box}>
       <View style={styles.top}>
-        <Text style={styles.badge}>✨ تور سریع نوبت اول ({toFa(idx + 1)}/{toFa(STEPS.length)})</Text>
+        <Text style={styles.badge}>
+          {t('ui.spotlight.badge', { current: toFa(idx + 1), total: toFa(STEP_KEYS.length) })}
+        </Text>
         <Pressable onPress={onDismiss}>
-          <Text style={styles.skip}>رد کردن تور</Text>
+          <Text style={styles.skip}>{t('ui.spotlight.skip')}</Text>
         </Pressable>
       </View>
-      <Text style={styles.title}>{current.title}</Text>
-      <Text style={styles.desc}>{current.desc}</Text>
+      <Text style={styles.title}>{t(titleKey)}</Text>
+      <Text style={styles.desc}>{t(descKey)}</Text>
       <View style={styles.actions}>
-        {idx < STEPS.length - 1 ? (
+        {idx < STEP_KEYS.length - 1 ? (
           <Pressable style={styles.nextBtn} onPress={() => setIdx(idx + 1)}>
-            <Text style={styles.nextText}>نکتهٔ بعدی ⬅️</Text>
+            <Text style={styles.nextText}>{t('ui.spotlight.next')}</Text>
           </Pressable>
         ) : (
           <Pressable style={styles.nextBtn} onPress={onDismiss}>
-            <Text style={styles.nextText}>شروع نبرد! 🔥</Text>
+            <Text style={styles.nextText}>{t('ui.spotlight.start')}</Text>
           </Pressable>
         )}
       </View>

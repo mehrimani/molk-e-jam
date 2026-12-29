@@ -1,3 +1,4 @@
+using MolkEJam.Api.Localization;
 using MolkEJam.Engine;
 
 namespace MolkEJam.Api.Services;
@@ -42,17 +43,17 @@ public static class MarketCatalog
 
     public static readonly IReadOnlyList<RealMoneySkuDefinition> GemPacks =
     [
-        new("gems_100", MarketSkuTypes.GemPack, "کیسهٔ ۱۰۰ گوهرِ فَرّه", "مناسب برای تسریع صندوق و ویترین روزانه", 190_000L, 0.99m, GemAmount: 100, BonusPercent: 0),
-        new("gems_350", MarketSkuTypes.GemPack, "صندوقچهٔ ۳۵۰ گوهرِ فَرّه", "۱۵٪ گوهرِ فَرّهٔ بیشتر", 590_000L, 2.99m, GemAmount: 350, BonusPercent: 15),
-        new("gems_800", MarketSkuTypes.GemPack, "گنجینهٔ ۸۰۰ گوهرِ فَرّه", "۲۵٪ گوهرِ فَرّهٔ بیشتر • محبوب پهلوانان", 1_190_000L, 5.99m, GemAmount: 800, BonusPercent: 25),
-        new("gems_1800", MarketSkuTypes.GemPack, "خزانهٔ شاهی ۱۸۰۰ گوهرِ فَرّه", "۴۰٪ گوهرِ فَرّهٔ بیشتر • بهترین ارزش", 2_390_000L, 11.99m, GemAmount: 1800, BonusPercent: 40)
+        new("gems_100", MarketSkuTypes.GemPack, ApiText.Get("catalog.market.gems_100.title"), ApiText.Get("catalog.market.gems_100.subtitle"), 190_000L, 0.99m, GemAmount: 100, BonusPercent: 0),
+        new("gems_350", MarketSkuTypes.GemPack, ApiText.Get("catalog.market.gems_350.title"), ApiText.Get("catalog.market.gems_350.subtitle"), 590_000L, 2.99m, GemAmount: 350, BonusPercent: 15),
+        new("gems_800", MarketSkuTypes.GemPack, ApiText.Get("catalog.market.gems_800.title"), ApiText.Get("catalog.market.gems_800.subtitle"), 1_190_000L, 5.99m, GemAmount: 800, BonusPercent: 25),
+        new("gems_1800", MarketSkuTypes.GemPack, ApiText.Get("catalog.market.gems_1800.title"), ApiText.Get("catalog.market.gems_1800.subtitle"), 2_390_000L, 11.99m, GemAmount: 1800, BonusPercent: 40)
     ];
 
     public static readonly RealMoneySkuDefinition RoyalPass = new(
         SkuId: "royal_pass_s1",
         SkuType: MarketSkuTypes.RoyalPass,
-        TitleFa: "پیمانِ شاهیِ فصل (گذرنامهٔ ویژه)",
-        SubtitleFa: "آزادسازی کامل ۵۰ پلهٔ ویژهٔ گذرنامهٔ فصلی و اقلام تزئینی کیانی (صفر Pay-to-Win)",
+        TitleFa: ApiText.Get("catalog.market.royal_pass_s1.title"),
+        SubtitleFa: ApiText.Get("catalog.market.royal_pass_s1.subtitle"),
         PriceIrr: 990_000L,
         PriceUsd: 4.99m
     );

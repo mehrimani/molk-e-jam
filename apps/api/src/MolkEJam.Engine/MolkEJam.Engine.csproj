@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <None Include="..\..\..\..\packages\game-data\data\*.json" Link="GameData\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Resources\*.json" />
   </ItemGroup>
 
 </Project>

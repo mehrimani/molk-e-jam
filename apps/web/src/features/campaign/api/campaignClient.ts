@@ -1,15 +1,7 @@
 import type { CampaignOverview, CampaignStartResponse, GameState, TokenId } from '@molk/contracts';
-import { authedFetch } from '../../auth/api/authClient';
 import { t } from '@molk/i18n';
-
-async function parseCampaignError(resp: Response, fallback: string): Promise<string> {
-  try {
-    const data = (await resp.json()) as { error?: string };
-    return data.error || fallback;
-  } catch {
-    return fallback;
-  }
-}
+import { authedFetch } from '../../auth/api/authClient';
+import { readJsonOrThrow } from '../../../shared/api/httpClient';
 
 /**
  * Normalizes a C# server GameState JSON payload to match the TypeScript GameState shape
@@ -39,10 +31,7 @@ export function normalizeServerGameState(raw: unknown): GameState {
 
 export async function fetchCampaignOverview(): Promise<CampaignOverview> {
   const resp = await authedFetch('/api/campaign');
-  if (!resp.ok) {
-    throw new Error(await parseCampaignError(resp, t('campaign.errors.fetchOverview')));
-  }
-  return (await resp.json()) as CampaignOverview;
+  return readJsonOrThrow<CampaignOverview>(resp, t('campaign.errors.fetchOverview'));
 }
 
 export async function startCampaignChapter(
@@ -53,10 +42,7 @@ export async function startCampaignChapter(
     method: 'POST',
     body: JSON.stringify(tokenId ? { tokenId } : {})
   });
-  if (!resp.ok) {
-    throw new Error(await parseCampaignError(resp, t('campaign.errors.startChapter')));
-  }
-  const data = (await resp.json()) as CampaignStartResponse;
+  const data = await readJsonOrThrow<CampaignStartResponse>(resp, t('campaign.errors.startChapter'));
   return {
     ...data,
     state: normalizeServerGameState(data.state)

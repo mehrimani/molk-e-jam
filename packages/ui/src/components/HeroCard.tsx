@@ -3,6 +3,7 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import type { TokenDef } from '@molk/game-data';
 import { HERO_ASSET_KEYS, TOKEN_ASSET_KEYS } from '@molk/assets';
 import { COLORS, toFa } from '@molk/theme';
+import { t } from '@molk/i18n';
 
 export interface HeroCardProps {
   token: TokenDef;
@@ -116,7 +117,7 @@ export const HeroCard: React.FC<HeroCardProps> = ({
 
               <View style={[styles.powerTag, { borderRightColor: accent }]}>
                 <Text style={[styles.powerName, { color: secondary }]}>
-                  فَرّهٔ ویژه: {token.powerName}
+                  {t('ui.heroCard.specialPower', { power: token.powerName })}
                 </Text>
                 <Text style={styles.powerDesc}>{token.powerDesc}</Text>
               </View>
@@ -124,11 +125,11 @@ export const HeroCard: React.FC<HeroCardProps> = ({
               {showFullLore && (
                 <View style={styles.loreBox}>
                   <Text style={styles.loreText}>
-                    <Text style={styles.loreLabel}>داستان: </Text>
+                    <Text style={styles.loreLabel}>{t('ui.heroCard.storyLabel')}</Text>
                     {token.heroStory}
                   </Text>
                   <Text style={styles.loreText}>
-                    <Text style={styles.loreLabel}>چرایی انتخاب «{token.name}»: </Text>
+                    <Text style={styles.loreLabel}>{t('ui.heroCard.whyLabel', { name: token.name })}</Text>
                     {token.whyThisToken}
                   </Text>
                 </View>
@@ -139,7 +140,7 @@ export const HeroCard: React.FC<HeroCardProps> = ({
           {/* Micro Footer */}
           <View style={styles.footer}>
             <Text style={styles.footerText}>
-              مُلکِ جَم • مهره: {token.name} • {toFa(index + 1)}/{toFa(total)}
+              {t('ui.heroCard.footer', { name: token.name, index: toFa(index + 1), total: toFa(total) })}
             </Text>
           </View>
         </View>

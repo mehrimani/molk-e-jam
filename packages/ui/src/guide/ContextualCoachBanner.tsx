@@ -4,6 +4,7 @@ import type { GameState } from '@molk/contracts';
 import { TILES, TOKENS } from '@molk/game-data';
 import { COLORS, toFa } from '@molk/theme';
 import { currentPlayer } from '@molk/engine';
+import { t } from '@molk/i18n';
 
 interface CoachProps {
   state: GameState;
@@ -19,72 +20,68 @@ export const ContextualCoachBanner: React.FC<CoachProps> = ({
   onOpenEncyclopedia
 }) => {
   const player = currentPlayer(state);
-  const token = TOKENS.find((t) => t.id === player.tokenId) || TOKENS[0];
+  const token = TOKENS.find((tok) => tok.id === player.tokenId) || TOKENS[0];
 
   if (!enabled) {
     return (
       <View style={styles.collapsedRow}>
         <Pressable style={styles.smallBtn} onPress={onToggle}>
-          <Text style={styles.smallBtnText}>🧭 روشن کردن دستیار لحظه‌ای</Text>
+          <Text style={styles.smallBtnText}>{t('ui.coach.enableBtn')}</Text>
         </Pressable>
         <Pressable style={styles.smallBtn} onPress={onOpenEncyclopedia}>
-          <Text style={styles.smallBtnText}>📖 راهنمای کامل نبرد و قوانین</Text>
+          <Text style={styles.smallBtnText}>{t('ui.coach.fullGuideBtn')}</Text>
         </Pressable>
       </View>
     );
   }
 
-  let title = 'دستیار لحظه‌ای نبرد';
+  let title = t('ui.coach.defaultTitle');
   let body = '';
 
   switch (state.phase) {
     case 'pre_roll':
-      title = `نوبت ${player.name} — پیش از پرتاب تاس`;
+      title = t('ui.coach.preRollTitle', { name: player.name });
       body = player.inJail
-        ? 'در چاهِ بیژن هستید: می‌توانید ۵۰ زر بپردازید، کارت آزادی/پر سیمرغ بزنید، یا برای جفت‌شدن تاس بیندازید.'
-        : `تاس بیندازید! یادآوری فَرّهٔ ویژهٔ شما (${token.name}): ${token.powerDesc}`;
+        ? t('ui.coach.preRollJailBody')
+        : t('ui.coach.preRollBody', { token: token.name, powerDesc: token.powerDesc });
       break;
     case 'dice_decision':
-      title = 'لحظهٔ تصمیم تاکتیکی (توکنِ فَرّه / رَخش)';
-      body =
-        'می‌توانید همین الان حرکت کنید، یا توکنِ فَرّهٔ این دور را برای بازپرتاب یکی از دو تاس خرج کنید. نکته: توکن فَرّه بین حرکت و رَزمِ پهلوانی مشترک است!';
+      title = t('ui.coach.diceDecisionTitle');
+      body = t('ui.coach.diceDecisionBody');
       break;
     case 'landed_unowned': {
       const tile = TILES[player.position];
-      title = `سرزمین آزاد: ${tile.name}`;
-      body = `اگر مرزبانی را به قیمت ${toFa(tile.price || 0)} زر نگیرید، فوراً «مزایدهٔ عمومی» از ۱۰ زر بین همهٔ پهلوانان آغاز می‌شود.`;
+      title = t('ui.coach.unownedTitle', { tile: tile.name });
+      body = t('ui.coach.unownedBody', { price: toFa(tile.price || 0) });
       break;
     }
     case 'rent_decision': {
       const pr = state.pendingRent;
-      title = 'تصمیم راهداری / رَزمِ پهلوانی';
+      title = t('ui.coach.rentTitle');
       body = pr?.ownerOnTile
-        ? `مالک همین‌جا ایستاده است! می‌توانید به جای پرداخت ${toFa(pr.amount)} زر، «رَزمِ پهلوانی» اعلام کنید: اگر ببرید هیچ راهداری نمی‌دهید و ۱ پله در هفت‌خوان بالا می‌روید؛ اگر ببازید راهداری + ۲۵ زر تاوان می‌دهید.`
-        : `می‌توانید راهداری (${toFa(pr?.amount || 0)} زر) را بپردازید یا با گُرزِ گاوسار آن را نصف کنید.`;
+        ? t('ui.coach.rentDuelBody', { amount: toFa(pr.amount) })
+        : t('ui.coach.rentPayBody', { amount: toFa(pr?.amount || 0) });
       break;
     }
     case 'duel_offer':
-      title = '⚔️ فرصت رَزمِ پهلوانی!';
-      body =
-        'هم‌خانه با رقیب شده‌اید! با اعلام رَزم، هر دو ۱ تاس می‌اندازید (و هر کس توکن فَرّهٔ آماده دارد می‌تواند تاسش را بازپرتاب کند). برنده ۵۰ زر و ۱ پله صعود در هفت‌خوان می‌گیرد!';
+      title = t('ui.coach.duelOfferTitle');
+      body = t('ui.coach.duelOfferBody');
       break;
     case 'duel_resolve':
-      title = '⚔️ نبرد در جریان است — لحظهٔ مصرف توکنِ فَرّه';
-      body =
-        'نتیجهٔ تاس هر دو پهلوان مشخص شده است! پیش از نهایی‌کردن نبرد، هر یک از دو طرف (حتی مدافع در نوبت حریف) اگر توکنِ فَرّهٔ آماده دارد می‌تواند تاس خود را یک‌بار بازپرتاب کند.';
+      title = t('ui.coach.duelResolveTitle');
+      body = t('ui.coach.duelResolveBody');
       break;
     case 'auction':
-      title = '🔨 مزایدهٔ عمومی سرزمین';
-      body = 'پهلوانان به نوبت حداقل ۱۰ زر بالاتر پیشنهاد می‌دهند یا انصراف می‌دهند تا آخرین پیشنهاد برنده شود.';
+      title = t('ui.coach.auctionTitle');
+      body = t('ui.coach.auctionBody');
       break;
     case 'post_action':
-      title = 'پایان گام حرکت — ساخت‌وساز یا پایان نوبت';
-      body =
-        'اگر تمام املاک یک گروه رنگی را دارید، از دکمهٔ «املاک و ساخت» کاروانسرا یا دژِ شاهی بسازید (ساخت ۳ دژ شاهی = پیروزی فوری با ۳ نشان فَرّهٔ ایزدی!).';
+      title = t('ui.coach.postActionTitle');
+      body = t('ui.coach.postActionBody');
       break;
     default:
-      title = 'مُلکِ جَم — حالت پیشرفتهٔ هفت‌خوان';
-      body = 'هدف: کسب ۳ نشانِ فَرّهٔ ایزدی (از طریق دژ شاهی یا خوان هفتم) یا بیشترین ثروت در پایان چرخهٔ ۱۲.';
+      title = t('ui.coach.fallbackTitle');
+      body = t('ui.coach.fallbackBody');
   }
 
   return (
@@ -93,10 +90,10 @@ export const ContextualCoachBanner: React.FC<CoachProps> = ({
         <Text style={styles.coachTitle}>🧭 {title}</Text>
         <View style={styles.coachActions}>
           <Pressable style={styles.smallBtn} onPress={onOpenEncyclopedia}>
-            <Text style={styles.smallBtnText}>📖 راهنمای کامل</Text>
+            <Text style={styles.smallBtnText}>{t('ui.coach.guideShortBtn')}</Text>
           </Pressable>
           <Pressable style={styles.smallBtn} onPress={onToggle}>
-            <Text style={styles.smallBtnText}>مخفی</Text>
+            <Text style={styles.smallBtnText}>{t('ui.coach.hideBtn')}</Text>
           </Pressable>
         </View>
       </View>

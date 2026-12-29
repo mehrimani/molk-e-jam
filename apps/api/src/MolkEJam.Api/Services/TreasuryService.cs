@@ -1,4 +1,5 @@
 using System.Text.Json;
+using MolkEJam.Api.Localization;
 using Microsoft.EntityFrameworkCore;
 using MolkEJam.Api.Data;
 using MolkEJam.Engine;
@@ -106,7 +107,7 @@ public sealed class TreasuryService(AppDbContext db, TimeProvider timeProvider) 
         var equippedDice = ResolveOwnedOrDefault(profile.EquippedDiceId, TreasuryCategories.DiceSkin, TreasuryDefaults.DiceId, ownedSet);
         var equippedFrame = ResolveOwnedOrDefault(profile.EquippedFrameId, TreasuryCategories.AvatarFrame, TreasuryDefaults.FrameId, ownedSet);
 
-        var pinnedRelics = ParseStringList(profile.PinnedRelicIdsJson)
+        var pinnedRelics = JsonStringListHelper.Deserialize(profile.PinnedRelicIdsJson)
             .Where(id => ownedSet.Contains(id) && TreasuryCatalog.Find(id)?.Category == TreasuryCategories.RelicCrest)
             .Distinct(StringComparer.Ordinal)
             .Take(TreasuryDefaults.MaxPinnedRelics)
@@ -159,7 +160,7 @@ public sealed class TreasuryService(AppDbContext db, TimeProvider timeProvider) 
         var profile = await db.PlayerProfiles.FirstOrDefaultAsync(p => p.UserId == userId, ct);
         if (profile is null)
         {
-            return new(TreasuryActionError.UserNotFound, "user_not_found", "پروفایل پهلوان یافت نشد.", null);
+            return new(TreasuryActionError.UserNotFound, "user_not_found", ApiText.Get("treasury.profile_not_found"), null);
         }
 
         var ownedDbIds = await db.PlayerOwnedCosmetics
@@ -208,7 +209,7 @@ public sealed class TreasuryService(AppDbContext db, TimeProvider timeProvider) 
                 return new(
                     TreasuryActionError.InvalidInput,
                     "too_many_pinned_relics",
-                    $"حداکثر {TreasuryDefaults.MaxPinnedRelics} یادگار می‌توان در گنجینه سنجاق کرد.",
+                    ApiText.Format("treasury.pin_limit_exceeded", TreasuryDefaults.MaxPinnedRelics),
                     null);
             }
 
@@ -237,13 +238,13 @@ public sealed class TreasuryService(AppDbContext db, TimeProvider timeProvider) 
         var item = TreasuryCatalog.Find(cosmeticId);
         if (item is null)
         {
-            return new(false, false, "cosmetic_not_found", "قلم تزئینی در گنجینه یافت نشد.", null);
+            return new(false, false, "cosmetic_not_found", ApiText.Get("treasury.cosmetic_not_found"), null);
         }
 
         var userExists = await db.Users.AsNoTracking().AnyAsync(u => u.Id == userId, ct);
         if (!userExists)
         {
-            return new(false, false, "user_not_found", "کاربر یافت نشد.", null);
+            return new(false, false, "user_not_found", ApiText.Get("treasury.user_not_found"), null);
         }
 
         if (item.IsDefault)
@@ -311,17 +312,17 @@ public sealed class TreasuryService(AppDbContext db, TimeProvider timeProvider) 
         var item = TreasuryCatalog.Find(cosmeticId);
         if (item is null)
         {
-            return new(TreasuryActionError.NotFound, "cosmetic_not_found", "قلم تزئینی در گنجینه یافت نشد.", null);
+            return new(TreasuryActionError.NotFound, "cosmetic_not_found", ApiText.Get("treasury.cosmetic_not_found"), null);
         }
 
         if (!string.Equals(item.Category, expectedCategory, StringComparison.Ordinal))
         {
-            return new(TreasuryActionError.InvalidInput, "invalid_cosmetic_category", "دستهٔ این قلم تزئینی با جایگاه انتخاب‌شده همخوانی ندارد.", null);
+            return new(TreasuryActionError.InvalidInput, "invalid_cosmetic_category", ApiText.Get("treasury.invalid_category"), null);
         }
 
         if (!ownedSet.Contains(item.Id))
         {
-            return new(TreasuryActionError.NotOwned, "cosmetic_not_owned", "این قلم تزئینی هنوز در گنجینهٔ شما آزاد نشده است.", null);
+            return new(TreasuryActionError.NotOwned, "cosmetic_not_owned", ApiText.Get("treasury.not_owned"), null);
         }
 
         return null;
@@ -338,16 +339,4 @@ public sealed class TreasuryService(AppDbContext db, TimeProvider timeProvider) 
         return fallbackId;
     }
 
-    private static List<string> ParseStringList(string? json)
-    {
-        if (string.IsNullOrWhiteSpace(json)) return [];
-        try
-        {
-            return JsonSerializer.Deserialize<List<string>>(json) ?? [];
-        }
-        catch
-        {
-            return [];
-        }
-    }
 }

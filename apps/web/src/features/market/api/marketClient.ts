@@ -9,38 +9,13 @@ import type {
 } from '@molk/contracts';
 import { t } from '@molk/i18n';
 import { authedFetch } from '../../auth/api/authClient';
+import { ApiHttpError, readJsonOrThrow } from '../../../shared/api/httpClient';
 
-export class MarketApiError extends Error {
-  code?: string;
-  status: number;
-
-  constructor(message: string, status: number, code?: string) {
-    super(message);
-    this.name = 'MarketApiError';
-    this.status = status;
-    this.code = code;
-  }
-}
-
-async function parseError(resp: Response, fallback: string): Promise<MarketApiError> {
-  let message = fallback;
-  let code: string | undefined;
-  try {
-    const body = (await resp.json()) as { error?: string; code?: string };
-    if (body.error) message = body.error;
-    if (body.code) code = body.code;
-  } catch {
-    // ignore json parse errors
-  }
-  return new MarketApiError(message, resp.status, code);
-}
+export { ApiHttpError as MarketApiError };
 
 export async function fetchMarket(): Promise<MarketOverviewDto> {
   const resp = await authedFetch('/api/market');
-  if (!resp.ok) {
-    throw await parseError(resp, t('market.errors.fetchFailed'));
-  }
-  return (await resp.json()) as MarketOverviewDto;
+  return readJsonOrThrow<MarketOverviewDto>(resp, t('market.errors.fetchFailed'));
 }
 
 export async function purchaseDailyCosmetic(request: MarketPurchaseRequest): Promise<MarketPurchaseResponse> {
@@ -48,10 +23,7 @@ export async function purchaseDailyCosmetic(request: MarketPurchaseRequest): Pro
     method: 'POST',
     body: JSON.stringify(request)
   });
-  if (!resp.ok) {
-    throw await parseError(resp, t('market.errors.purchaseDailyFailed'));
-  }
-  return (await resp.json()) as MarketPurchaseResponse;
+  return readJsonOrThrow<MarketPurchaseResponse>(resp, t('market.errors.purchaseDailyFailed'));
 }
 
 export async function initiateIap(request: IapInitiateRequest): Promise<IapInitiateResponse> {
@@ -59,10 +31,7 @@ export async function initiateIap(request: IapInitiateRequest): Promise<IapIniti
     method: 'POST',
     body: JSON.stringify(request)
   });
-  if (!resp.ok) {
-    throw await parseError(resp, t('market.errors.initiateIapFailed'));
-  }
-  return (await resp.json()) as IapInitiateResponse;
+  return readJsonOrThrow<IapInitiateResponse>(resp, t('market.errors.initiateIapFailed'));
 }
 
 export async function verifyIap(request: IapVerifyRequest): Promise<IapVerifyResponse> {
@@ -70,8 +39,5 @@ export async function verifyIap(request: IapVerifyRequest): Promise<IapVerifyRes
     method: 'POST',
     body: JSON.stringify(request)
   });
-  if (!resp.ok) {
-    throw await parseError(resp, t('market.errors.verifyIapFailed'));
-  }
-  return (await resp.json()) as IapVerifyResponse;
+  return readJsonOrThrow<IapVerifyResponse>(resp, t('market.errors.verifyIapFailed'));
 }

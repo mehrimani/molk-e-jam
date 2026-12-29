@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.SignalR;
+using MolkEJam.Api.Localization;
 using Microsoft.EntityFrameworkCore;
 using MolkEJam.Api.Data;
 using MolkEJam.Api.Hubs;
@@ -67,7 +68,7 @@ public sealed class MatchSettlementService(
 
         var completedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
         var winner = room.State.Winner;
-        var winnerName = room.State.Players.FirstOrDefault(p => p.Id == winner.PlayerId)?.Name ?? "نامشخص";
+        var winnerName = room.State.Players.FirstOrDefault(p => p.Id == winner.PlayerId)?.Name ?? ApiText.Get("defaults.unknown_winner");
 
         using var scope = scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();

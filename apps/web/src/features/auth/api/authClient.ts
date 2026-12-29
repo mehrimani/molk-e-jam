@@ -1,6 +1,7 @@
 import type { AuthTokenResponse, HeroCatalogEntry, PlayerProfile } from '@molk/contracts';
 import type { TokenId } from '@molk/game-data';
 import { t } from '@molk/i18n';
+import { readJsonOrThrow, parseApiError } from '../../../shared/api/httpClient';
 
 const STORAGE_KEYS = {
   deviceId: 'molk_device_id',
@@ -46,15 +47,6 @@ function readStoredTokens(): { accessToken: string | null; accessExpiresAt: stri
   }
 }
 
-async function parseErrorMessage(resp: Response, fallback: string): Promise<string> {
-  try {
-    const data = (await resp.json()) as { error?: string };
-    return data.error || fallback;
-  } catch {
-    return fallback;
-  }
-}
-
 export async function loginAsGuest(displayName?: string): Promise<AuthTokenResponse> {
   const deviceId = getOrCreateDeviceId();
   const resp = await fetch('/api/auth/guest', {
@@ -62,10 +54,7 @@ export async function loginAsGuest(displayName?: string): Promise<AuthTokenRespo
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ deviceId, displayName })
   });
-  if (!resp.ok) {
-    throw new Error(await parseErrorMessage(resp, t('auth.errors.guestLogin')));
-  }
-  const auth = (await resp.json()) as AuthTokenResponse;
+  const auth = await readJsonOrThrow<AuthTokenResponse>(resp, t('auth.errors.guestLogin'));
   saveTokens(auth);
   return auth;
 }
@@ -118,10 +107,7 @@ export async function fetchHeroes(): Promise<HeroCatalogEntry[]> {
 
 export async function fetchProfile(): Promise<PlayerProfile> {
   const resp = await authedFetch('/api/profile/me');
-  if (!resp.ok) {
-    throw new Error(await parseErrorMessage(resp, t('auth.errors.fetchProfile')));
-  }
-  return (await resp.json()) as PlayerProfile;
+  return readJsonOrThrow<PlayerProfile>(resp, t('auth.errors.fetchProfile'));
 }
 
 export async function ensureGuestSession(): Promise<PlayerProfile | null> {
@@ -138,10 +124,7 @@ export async function selectStarterHeroes(heroIds: TokenId[]): Promise<PlayerPro
     method: 'POST',
     body: JSON.stringify({ heroIds })
   });
-  if (!resp.ok) {
-    throw new Error(await parseErrorMessage(resp, t('auth.errors.selectStarters')));
-  }
-  return (await resp.json()) as PlayerProfile;
+  return readJsonOrThrow<PlayerProfile>(resp, t('auth.errors.selectStarters'));
 }
 
 export async function requestOtp(phoneNumber: string): Promise<void> {
@@ -151,7 +134,7 @@ export async function requestOtp(phoneNumber: string): Promise<void> {
     body: JSON.stringify({ phoneNumber })
   });
   if (!resp.ok) {
-    throw new Error(await parseErrorMessage(resp, t('auth.errors.requestOtp')));
+    throw new Error(await parseApiError(resp, t('auth.errors.requestOtp')));
   }
 }
 
@@ -160,10 +143,7 @@ export async function verifyOtp(phoneNumber: string, code: string): Promise<Play
     method: 'POST',
     body: JSON.stringify({ phoneNumber, code })
   });
-  if (!resp.ok) {
-    throw new Error(await parseErrorMessage(resp, t('auth.errors.verifyOtpInvalid')));
-  }
-  const auth = (await resp.json()) as AuthTokenResponse;
+  const auth = await readJsonOrThrow<AuthTokenResponse>(resp, t('auth.errors.verifyOtpInvalid'));
   saveTokens(auth);
   return fetchProfile();
 }
@@ -173,10 +153,7 @@ export async function linkOAuth(provider: 'google' | 'apple', idToken: string): 
     method: 'POST',
     body: JSON.stringify({ provider, idToken })
   });
-  if (!resp.ok) {
-    throw new Error(await parseErrorMessage(resp, t('auth.errors.linkOAuth')));
-  }
-  const auth = (await resp.json()) as AuthTokenResponse;
+  const auth = await readJsonOrThrow<AuthTokenResponse>(resp, t('auth.errors.linkOAuth'));
   saveTokens(auth);
   return fetchProfile();
 }

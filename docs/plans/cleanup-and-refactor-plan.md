@@ -106,9 +106,20 @@
 ---
 
 ## چک‌لیست نهایی اتمام پلن اصلاحیه
-- [ ] `npm run typecheck` روی کل مونوریپو سبز
-- [ ] `dotnet test apps/api/MolkEJam.slnx` سبز
-- [ ] `npm test --workspace=@molk/i18n` و `@molk/web` و `@molk/engine` سبز
-- [ ] `npm run build:web` سبز
-- [ ] `packages/api-client` آمادهٔ مصرف در `apps/mobile`
-- [ ] `legacy-prototype/` بدون تغییر مانده
+- [x] `npm run typecheck` روی کل مونوریپو سبز
+- [x] `dotnet test apps/api/MolkEJam.slnx` سبز (همراه `LocalizationTests`)
+- [x] `npm test --workspace=@molk/i18n` و `@molk/web` و `@molk/engine` و `@molk/api-client` و `@molk/mobile` سبز
+- [x] `npm run build:web` سبز
+- [x] `packages/api-client` آمادهٔ مصرف در `apps/mobile`
+- [x] حذف تکرار کلاینت‌های HTTP وب (`shared/api/httpClient.ts`)
+- [x] حذف ۸ تابع `Map*Result` تکراری در `Program.cs` و تقسیم به `Endpoints/*.cs`
+- [x] حذف تکرار `Deserialize<List<string>>` با `JsonStringListHelper`
+- [x] تقسیم `AppDbContext.cs` به `Data/Entities/*.cs` و `Data/Configurations/EntityConfigurations.cs`
+- [x] بومی‌سازی متمرکز JSON بک‌اند با `Microsoft.Extensions.Localization` (۰ رشتهٔ فارسی inline در `apps/api/src/**/*.cs`)
+- [x] پاک‌سازی حافظهٔ `RoomManager._rooms` و `WalletConcurrencyGate._locks` + افزودن `.editorconfig`
+- [x] `legacy-prototype/` بدون تغییر مانده
+- [x] شکستن سرویس‌های بزرگ بک‌اند (`QuestsAndAchievementsService`, `SeasonService`, `MarketService`, `ChestService`, `LiveEventService`, `RoomManager`) به فایل‌های متمرکز
+- [x] شکستن مودال‌های بزرگ وب (`ChaharsooModal`, `BoardCenterSanctuary`, `TreasuryModal`, `SeasonPassModal`)
+- [x] انتقال رشته‌های فارسی `packages/ui/src/` و `packages/theme/src/index.ts` به `packages/i18n/src/locales/fa.json` (با تست گارد خودکار در `i18n.test.ts` و `LocalizationTests.cs`)
+- [ ] استخراج هوک‌های باقی‌مانده از `apps/web/src/app/App.tsx` (فعلاً ~۱٬۱۲۰ خط) و کاهش `style={{` در وب
+- [ ] افزودن `eslint`/`prettier` و EF Core Migrations واقعی برای PostgreSQL

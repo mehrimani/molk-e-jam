@@ -1,111 +1,12 @@
 using System.Text.Json;
+using MolkEJam.Api.Localization;
 using Microsoft.EntityFrameworkCore;
 using MolkEJam.Api.Data;
 
 namespace MolkEJam.Api.Services;
 
-public sealed record SeasonRewardDto(
-    string Type,
-    int Amount,
-    string? CosmeticId,
-    string LabelFa,
-    bool Claimed,
-    bool CanClaim
-);
 
-public sealed record SeasonTierDto(
-    int Tier,
-    int RequiredXp,
-    bool Unlocked,
-    SeasonRewardDto FreeReward,
-    SeasonRewardDto RoyalReward
-);
-
-public sealed record SeasonOverviewDto(
-    string SeasonId,
-    int SeasonNumber,
-    string TitleFa,
-    string SubtitleFa,
-    string FullNameFa,
-    string BannerAssetKey,
-    DateTime StartsAtUtc,
-    DateTime EndsAtUtc,
-    long RemainingSeconds,
-    int TotalTiers,
-    int XpPerTier,
-    int MaxSeasonXp,
-    int SeasonXp,
-    int CurrentTier,
-    int XpInCurrentTier,
-    int ProgressPercent,
-    bool RoyalPassUnlocked,
-    int RoyalPassGemCost,
-    int PeakMmr,
-    string PeakLeagueTierId,
-    string PeakLeagueTierNameFa,
-    IReadOnlyList<SeasonTierDto> Tiers
-);
-
-public sealed record ClaimSeasonTierRequest(string Track);
-
-public sealed record ClaimSeasonTierResponse(
-    string SeasonId,
-    int Tier,
-    string Track,
-    bool AlreadyClaimed,
-    SeasonRewardDto Reward,
-    WalletSnapshotDto? Wallet,
-    SeasonOverviewDto Season
-);
-
-public sealed record UnlockRoyalPassResponse(
-    string SeasonId,
-    bool AlreadyUnlocked,
-    int GemsSpent,
-    WalletSnapshotDto Wallet,
-    SeasonOverviewDto Season
-);
-
-public enum SeasonActionError
-{
-    None,
-    UserNotFound,
-    InvalidInput,
-    TierLocked,
-    RoyalPassRequired,
-    InsufficientGems,
-    Conflict
-}
-
-public sealed record SeasonActionResult<T>(
-    SeasonActionError Error,
-    string? Code,
-    string? ErrorMessage,
-    T? Data
-);
-
-public interface ISeasonService
-{
-    Task<SeasonEntity> EnsureActiveSeasonAsync(CancellationToken ct = default);
-    Task<bool> RolloverIfEndedAsync(CancellationToken ct = default);
-    Task<SeasonOverviewDto?> GetCurrentSeasonAsync(string userId, CancellationToken ct = default);
-    Task AddSeasonXpAsync(string userId, int xpAmount, string source, CancellationToken ct = default);
-    Task RecordMatchSeasonXpAsync(MatchSettlementContext context, CancellationToken ct = default);
-    Task<SeasonActionResult<ClaimSeasonTierResponse>> ClaimTierRewardAsync(
-        string userId,
-        int tier,
-        string? track,
-        CancellationToken ct = default);
-    Task<SeasonActionResult<UnlockRoyalPassResponse>> UnlockRoyalPassAsync(
-        string userId,
-        CancellationToken ct = default);
-    Task<bool> UnlockRoyalPassFromIapAsync(
-        string userId,
-        string externalReceiptId,
-        CancellationToken ct = default);
-}
-
-public sealed class SeasonService(
+public sealed partial class SeasonService(
     AppDbContext db,
     IWalletLedgerService walletLedger,
     ITreasuryService treasuryService,
@@ -177,170 +78,6 @@ public sealed class SeasonService(
         }
     }
 
-    public async Task<bool> RolloverIfEndedAsync(CancellationToken ct = default)
-    {
-        var now = timeProvider.GetUtcNow().UtcDateTime;
-        var candidate = await db.Seasons
-            .AsNoTracking()
-            .OrderByDescending(s => s.SeasonNumber)
-            .FirstOrDefaultAsync(s => s.IsActive, ct);
-
-        if (candidate is null || now < candidate.EndsAtUtc)
-            return false;
-
-        await RolloverGate.WaitAsync(ct);
-        try
-        {
-            var ending = await db.Seasons
-                .OrderByDescending(s => s.SeasonNumber)
-                .FirstOrDefaultAsync(s => s.IsActive, ct);
-
-            if (ending is null || ending.RolledOverAtUtc.HasValue || now < ending.EndsAtUtc)
-                return false;
-
-            var profiles = await db.PlayerProfiles.ToListAsync(ct);
-            var progressByUser = await db.PlayerSeasonProgress
-                .Where(p => p.SeasonId == ending.Id)
-                .ToDictionaryAsync(p => p.UserId, StringComparer.Ordinal, ct);
-
-            var nextNumber = ending.SeasonNumber + 1;
-            var nextMeta = SeasonCatalog.GetSeasonMetadata(nextNumber);
-
-            foreach (var profile in profiles)
-            {
-                progressByUser.TryGetValue(profile.UserId, out var progress);
-                if (progress is null)
-                {
-                    var currentTierInfo = LeagueTierCalculator.Compute(profile.Mmr);
-                    progress = new PlayerSeasonProgressEntity
-                    {
-                        UserId = profile.UserId,
-                        SeasonId = ending.Id,
-                        SeasonXp = 0,
-                        CurrentTier = 0,
-                        PeakMmr = profile.Mmr,
-                        PeakLeagueTierId = currentTierInfo.TierId,
-                        PeakLeagueTierNameFa = currentTierInfo.TierNameFa,
-                        UpdatedAtUtc = now
-                    };
-                    db.PlayerSeasonProgress.Add(progress);
-                    progressByUser[profile.UserId] = progress;
-                }
-
-                var peakMmr = Math.Max(progress.PeakMmr, profile.Mmr);
-                var peakReward = SeasonCatalog.GetSeasonEndReward(peakMmr);
-                progress.PeakMmr = peakMmr;
-                progress.PeakLeagueTierId = peakReward.LeagueTierId;
-                progress.PeakLeagueTierNameFa = peakReward.LeagueTierNameFa;
-
-                if (!progress.SeasonEndRewardSent)
-                {
-                    if (peakReward.TreasuryGold > 0)
-                    {
-                        await walletLedger.CreditAsync(
-                            profile.UserId,
-                            WalletCurrencies.TreasuryGold,
-                            peakReward.TreasuryGold,
-                            idempotencyKey: $"season-end:{ending.Id}:{profile.UserId}:gold",
-                            reason: $"پاداش پایان {ending.TitleFa} ({peakReward.LeagueTierNameFa})",
-                            referenceId: ending.Id,
-                            ct: ct);
-                    }
-
-                    if (peakReward.FarrahGems > 0)
-                    {
-                        await walletLedger.CreditAsync(
-                            profile.UserId,
-                            WalletCurrencies.FarrahGems,
-                            peakReward.FarrahGems,
-                            idempotencyKey: $"season-end:{ending.Id}:{profile.UserId}:gems",
-                            reason: $"پاداش پایان {ending.TitleFa} ({peakReward.LeagueTierNameFa})",
-                            referenceId: ending.Id,
-                            ct: ct);
-                    }
-
-                    var oldMmr = profile.Mmr;
-                    var newMmr = SeasonCatalog.ComputeSoftResetMmr(oldMmr);
-
-                    var payload = JsonSerializer.Serialize(new
-                    {
-                        seasonId = ending.Id,
-                        seasonNumber = ending.SeasonNumber,
-                        peakMmr,
-                        peakLeagueTierId = peakReward.LeagueTierId,
-                        peakLeagueTierNameFa = peakReward.LeagueTierNameFa,
-                        seasonPassTier = progress.CurrentTier,
-                        rewardGold = peakReward.TreasuryGold,
-                        rewardGems = peakReward.FarrahGems,
-                        oldMmr,
-                        newMmr
-                    }, JsonOpts);
-
-                    await notificationService.SendAsync(
-                        profile.UserId,
-                        "season_reward",
-                        $"پاداش پایان {ending.TitleFa}: {ending.SubtitleFa}",
-                        $"بالاترین ردهٔ شما در فصل: {peakReward.LeagueTierNameFa} — پاداش {peakReward.TreasuryGold} زرِ خزانه و {peakReward.FarrahGems} گوهرِ فَرّه به خزانه واریز شد.",
-                        payload,
-                        ct);
-
-                    // Reload tracked entities after wallet ledger mutations
-                    var trackedProfile = await db.PlayerProfiles.FirstAsync(p => p.UserId == profile.UserId, ct);
-                    trackedProfile.Mmr = newMmr;
-                    trackedProfile.UpdatedAtUtc = now;
-
-                    var trackedProgress = await db.PlayerSeasonProgress
-                        .FirstOrDefaultAsync(p => p.UserId == profile.UserId && p.SeasonId == ending.Id, ct);
-                    if (trackedProgress is not null)
-                    {
-                        trackedProgress.PeakMmr = peakMmr;
-                        trackedProgress.PeakLeagueTierId = peakReward.LeagueTierId;
-                        trackedProgress.PeakLeagueTierNameFa = peakReward.LeagueTierNameFa;
-                        trackedProgress.SeasonEndRewardSent = true;
-                        trackedProgress.UpdatedAtUtc = now;
-                    }
-
-                    await leaderboardStore.UpsertScoreAsync(nextMeta.Id, new LeaderboardRecord(
-                        trackedProfile.UserId, trackedProfile.DisplayName, trackedProfile.Mmr,
-                        trackedProfile.RankedWins, trackedProfile.RankedMatchesPlayed), ct);
-                    await leaderboardStore.UpsertScoreAsync(RankedLeagueService.CurrentSeasonId, new LeaderboardRecord(
-                        trackedProfile.UserId, trackedProfile.DisplayName, trackedProfile.Mmr,
-                        trackedProfile.RankedWins, trackedProfile.RankedMatchesPlayed), ct);
-                }
-            }
-
-            var trackedEnding = await db.Seasons.FirstAsync(s => s.Id == ending.Id, ct);
-            trackedEnding.IsActive = false;
-            trackedEnding.RolledOverAtUtc = now;
-
-            var nextExists = await db.Seasons.AnyAsync(s => s.Id == nextMeta.Id, ct);
-            if (!nextExists)
-            {
-                db.Seasons.Add(new SeasonEntity
-                {
-                    Id = nextMeta.Id,
-                    SeasonNumber = nextMeta.SeasonNumber,
-                    TitleFa = nextMeta.TitleFa,
-                    SubtitleFa = nextMeta.SubtitleFa,
-                    BannerAssetKey = nextMeta.BannerAssetKey,
-                    StartsAtUtc = now,
-                    EndsAtUtc = now.AddDays(SeasonCatalog.DurationDays),
-                    TotalTiers = SeasonCatalog.TotalTiers,
-                    XpPerTier = SeasonCatalog.XpPerTier,
-                    RoyalPassGemCost = SeasonCatalog.RoyalPassGemCost,
-                    IsActive = true,
-                    RolledOverAtUtc = null
-                });
-            }
-
-            await db.SaveChangesAsync(ct);
-            return true;
-        }
-        finally
-        {
-            RolloverGate.Release();
-        }
-    }
 
     public async Task<SeasonOverviewDto?> GetCurrentSeasonAsync(string userId, CancellationToken ct = default)
     {
@@ -413,27 +150,27 @@ public sealed class SeasonService(
         CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(userId))
-            return Fail<ClaimSeasonTierResponse>(SeasonActionError.UserNotFound, "user_not_found", "کاربر یافت نشد.");
+            return Fail<ClaimSeasonTierResponse>(SeasonActionError.UserNotFound, "user_not_found", ApiText.Get("season.user_not_found"));
 
         if (tier < 1 || tier > SeasonCatalog.TotalTiers)
-            return Fail<ClaimSeasonTierResponse>(SeasonActionError.InvalidInput, "invalid_tier", "شمارهٔ پلهٔ گذرنامهٔ فصلی باید بین ۱ تا ۵۰ باشد.");
+            return Fail<ClaimSeasonTierResponse>(SeasonActionError.InvalidInput, "invalid_tier", ApiText.Get("season.invalid_tier"));
 
         var normalizedTrack = SeasonTracks.Normalize(track);
         if (normalizedTrack is null)
-            return Fail<ClaimSeasonTierResponse>(SeasonActionError.InvalidInput, "invalid_track", "مسیر جایزه باید free یا royal باشد.");
+            return Fail<ClaimSeasonTierResponse>(SeasonActionError.InvalidInput, "invalid_track", ApiText.Get("season.invalid_track"));
 
         var profile = await db.PlayerProfiles.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == userId, ct);
         if (profile is null)
-            return Fail<ClaimSeasonTierResponse>(SeasonActionError.UserNotFound, "user_not_found", "پروفایل پهلوان یافت نشد.");
+            return Fail<ClaimSeasonTierResponse>(SeasonActionError.UserNotFound, "user_not_found", ApiText.Get("season.profile_not_found"));
 
         var season = await EnsureActiveSeasonAsync(ct);
         var progress = await EnsurePlayerProgressAsync(userId, season, profile.Mmr, ct);
 
         if (progress.CurrentTier < tier)
-            return Fail<ClaimSeasonTierResponse>(SeasonActionError.TierLocked, "tier_locked", $"پلهٔ {tier} هنوز باز نشده است.");
+            return Fail<ClaimSeasonTierResponse>(SeasonActionError.TierLocked, "tier_locked", ApiText.Format("season.tier_locked", tier));
 
         if (normalizedTrack == SeasonTracks.Royal && !progress.RoyalPassUnlocked)
-            return Fail<ClaimSeasonTierResponse>(SeasonActionError.RoyalPassRequired, "royal_pass_required", "برای دریافت جوایز پیمانِ شاهی، ابتدا باید پیمانِ شاهی را فعال کنید.");
+            return Fail<ClaimSeasonTierResponse>(SeasonActionError.RoyalPassRequired, "royal_pass_required", ApiText.Get("season.royal_pass_required"));
 
         var tierDef = SeasonCatalog.Tiers[tier - 1];
         var rewardDef = normalizedTrack == SeasonTracks.Free ? tierDef.FreeReward : tierDef.RoyalReward;
@@ -465,11 +202,11 @@ public sealed class SeasonService(
                 WalletCurrencies.TreasuryGold,
                 rewardDef.Amount,
                 idempotencyKey: $"season:{season.Id}:t{tier}:{normalizedTrack}:{userId}",
-                reason: $"جایزه پلهٔ {tier} گذرنامهٔ فصلی ({(normalizedTrack == SeasonTracks.Royal ? "پیمانِ شاهی" : "خوانِ همگانی")})",
+                reason: ApiText.Format("season.tier_reward_reason", tier, ApiText.Get(normalizedTrack == SeasonTracks.Royal ? "season.track_royal" : "season.track_free")),
                 referenceId: $"{season.Id}:t{tier}:{normalizedTrack}",
                 ct: ct);
             if (credit.Error != WalletMutationError.None)
-                return Fail<ClaimSeasonTierResponse>(SeasonActionError.Conflict, "wallet_credit_failed", credit.ErrorMessage ?? "خطا در واریز زرِ خزانه.");
+                return Fail<ClaimSeasonTierResponse>(SeasonActionError.Conflict, "wallet_credit_failed", credit.ErrorMessage ?? ApiText.Get("season.gold_credit_failed"));
             updatedWallet = credit.Wallet;
         }
         else if (rewardDef.Type == SeasonRewardTypes.FarrahGems)
@@ -479,11 +216,11 @@ public sealed class SeasonService(
                 WalletCurrencies.FarrahGems,
                 rewardDef.Amount,
                 idempotencyKey: $"season:{season.Id}:t{tier}:{normalizedTrack}:{userId}",
-                reason: $"جایزه پلهٔ {tier} گذرنامهٔ فصلی ({(normalizedTrack == SeasonTracks.Royal ? "پیمانِ شاهی" : "خوانِ همگانی")})",
+                reason: ApiText.Format("season.tier_reward_reason", tier, ApiText.Get(normalizedTrack == SeasonTracks.Royal ? "season.track_royal" : "season.track_free")),
                 referenceId: $"{season.Id}:t{tier}:{normalizedTrack}",
                 ct: ct);
             if (credit.Error != WalletMutationError.None)
-                return Fail<ClaimSeasonTierResponse>(SeasonActionError.Conflict, "wallet_credit_failed", credit.ErrorMessage ?? "خطا در واریز گوهرِ فَرّه.");
+                return Fail<ClaimSeasonTierResponse>(SeasonActionError.Conflict, "wallet_credit_failed", credit.ErrorMessage ?? ApiText.Get("season.gems_credit_failed"));
             updatedWallet = credit.Wallet;
         }
         else if (rewardDef.Type == SeasonRewardTypes.Cosmetic && !string.IsNullOrWhiteSpace(rewardDef.CosmeticId))
@@ -494,7 +231,7 @@ public sealed class SeasonService(
                 source: $"season:{season.Id}:t{tier}:{normalizedTrack}",
                 ct: ct);
             if (!grant.Success)
-                return Fail<ClaimSeasonTierResponse>(SeasonActionError.Conflict, grant.ErrorCode ?? "cosmetic_grant_failed", grant.ErrorMessage ?? "خطا در اعطای قلم تزئینی.");
+                return Fail<ClaimSeasonTierResponse>(SeasonActionError.Conflict, grant.ErrorCode ?? "cosmetic_grant_failed", grant.ErrorMessage ?? ApiText.Get("season.cosmetic_grant_failed"));
             updatedWallet = await walletLedger.GetWalletAsync(userId, ct);
         }
 
@@ -534,11 +271,11 @@ public sealed class SeasonService(
         CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(userId))
-            return Fail<UnlockRoyalPassResponse>(SeasonActionError.UserNotFound, "user_not_found", "کاربر یافت نشد.");
+            return Fail<UnlockRoyalPassResponse>(SeasonActionError.UserNotFound, "user_not_found", ApiText.Get("season.user_not_found"));
 
         var profile = await db.PlayerProfiles.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == userId, ct);
         if (profile is null)
-            return Fail<UnlockRoyalPassResponse>(SeasonActionError.UserNotFound, "user_not_found", "پروفایل پهلوان یافت نشد.");
+            return Fail<UnlockRoyalPassResponse>(SeasonActionError.UserNotFound, "user_not_found", ApiText.Get("season.profile_not_found"));
 
         var season = await EnsureActiveSeasonAsync(ct);
         var progress = await EnsurePlayerProgressAsync(userId, season, profile.Mmr, ct);
@@ -561,15 +298,15 @@ public sealed class SeasonService(
             WalletCurrencies.FarrahGems,
             season.RoyalPassGemCost,
             idempotencyKey: $"season:{season.Id}:royal-pass:{userId}",
-            reason: $"فعال‌سازی پیمانِ شاهی ({season.TitleFa}: {season.SubtitleFa})",
+            reason: ApiText.Format("season.royal_unlock_reason", season.TitleFa, season.SubtitleFa),
             referenceId: season.Id,
             ct: ct);
 
         if (debit.Error == WalletMutationError.InsufficientBalance)
-            return Fail<UnlockRoyalPassResponse>(SeasonActionError.InsufficientGems, "insufficient_gems", debit.ErrorMessage ?? "موجودی گوهرِ فَرّه برای فعال‌سازی پیمانِ شاهی کافی نیست.");
+            return Fail<UnlockRoyalPassResponse>(SeasonActionError.InsufficientGems, "insufficient_gems", debit.ErrorMessage ?? ApiText.Get("season.insufficient_gems_royal"));
 
         if (debit.Error != WalletMutationError.None || debit.Wallet is null)
-            return Fail<UnlockRoyalPassResponse>(SeasonActionError.Conflict, "wallet_debit_failed", debit.ErrorMessage ?? "خطا در کسر گوهرِ فَرّه.");
+            return Fail<UnlockRoyalPassResponse>(SeasonActionError.Conflict, "wallet_debit_failed", debit.ErrorMessage ?? ApiText.Get("season.gem_debit_failed"));
 
         var trackedProgress = await db.PlayerSeasonProgress
             .FirstAsync(p => p.UserId == userId && p.SeasonId == season.Id, ct);
@@ -749,14 +486,4 @@ public sealed class SeasonService(
 
     private static SeasonActionResult<T> Fail<T>(SeasonActionError error, string code, string message) =>
         new(error, code, message, default);
-}
-
-public sealed class SeasonSettlementHook(IServiceScopeFactory scopeFactory) : IMatchSettlementHook
-{
-    public async Task OnMatchSettledAsync(MatchSettlementContext context, CancellationToken ct = default)
-    {
-        using var scope = scopeFactory.CreateScope();
-        var seasonService = scope.ServiceProvider.GetRequiredService<ISeasonService>();
-        await seasonService.RecordMatchSeasonXpAsync(context, ct);
-    }
 }

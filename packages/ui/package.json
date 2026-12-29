@@ -13,6 +13,7 @@
     "@molk/contracts": "*",
     "@molk/engine": "*",
     "@molk/game-data": "*",
+    "@molk/i18n": "*",
     "@molk/theme": "*"
   },
   "peerDependencies": {

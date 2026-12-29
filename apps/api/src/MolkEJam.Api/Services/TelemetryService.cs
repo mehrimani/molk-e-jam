@@ -1,4 +1,5 @@
 using System.Globalization;
+using MolkEJam.Api.Localization;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using MolkEJam.Api.Data;
@@ -76,20 +77,19 @@ public static class TelemetryPolicy
     public const int RollingWindowSize = 20;
     public const int MinValidCycles = 4;
 
-    public const string GuestHeroNoticeFa =
-        "تمام پهلوانان شما در این اتاق انتخاب شده‌اند؛ این پهلوان به‌صورت مهمان برای همین دست انتخاب شد و آمار و امتیاز آن تا پیش از خریداری شدن در پنل شما محاسبه و نمایش داده نمی‌شود.";
+    public static string GuestHeroNoticeFa => ApiText.Get("telemetry.guest_hero_notice");
 
     private static readonly TimeZoneInfo TehranTimeZone = ResolveTehranTimeZone();
 
     private static readonly (string ShortLabel, string LabelFa)[] PersianWeekDays =
     [
-        ("ش", "شنبه"),
-        ("ی", "یکشنبه"),
-        ("د", "دوشنبه"),
-        ("س", "سه‌شنبه"),
-        ("چ", "چهارشنبه"),
-        ("پ", "پنج‌شنبه"),
-        ("ج", "جمعه")
+        (ApiText.Get("telemetry.days.sat.short"), ApiText.Get("telemetry.days.sat.full")),
+        (ApiText.Get("telemetry.days.sun.short"), ApiText.Get("telemetry.days.sun.full")),
+        (ApiText.Get("telemetry.days.mon.short"), ApiText.Get("telemetry.days.mon.full")),
+        (ApiText.Get("telemetry.days.tue.short"), ApiText.Get("telemetry.days.tue.full")),
+        (ApiText.Get("telemetry.days.wed.short"), ApiText.Get("telemetry.days.wed.full")),
+        (ApiText.Get("telemetry.days.thu.short"), ApiText.Get("telemetry.days.thu.full")),
+        (ApiText.Get("telemetry.days.fri.short"), ApiText.Get("telemetry.days.fri.full"))
     ];
 
     private static TimeZoneInfo ResolveTehranTimeZone()
@@ -176,7 +176,7 @@ public sealed class TelemetryService(AppDbContext db, TimeProvider timeProvider)
         if (profile is null)
             return null;
 
-        var ownedHeroes = AuthService.DeserializeStringList(profile.UnlockedHeroesJson)
+        var ownedHeroes = JsonStringListHelper.Deserialize(profile.UnlockedHeroesJson)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var storedStats = await db.PlayerHeroStats
@@ -410,7 +410,7 @@ public sealed class TelemetrySettlementHook(
             profile.UpdatedAtUtc = nowUtc;
 
             // 2. Update PlayerHeroStats (skip guest heroes & unowned heroes when starters are locked)
-            var ownedHeroes = AuthService.DeserializeStringList(profile.UnlockedHeroesJson)
+            var ownedHeroes = JsonStringListHelper.Deserialize(profile.UnlockedHeroesJson)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             var isGuestOrUnowned = member.IsGuestHero || (profile.StartersLocked && !ownedHeroes.Contains(standing.TokenId));

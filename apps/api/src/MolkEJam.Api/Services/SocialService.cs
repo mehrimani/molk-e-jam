@@ -1,4 +1,5 @@
 using System.Text.Json;
+using MolkEJam.Api.Localization;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using MolkEJam.Api.Data;
@@ -86,7 +87,7 @@ public sealed class SocialService(
     {
         var tag = rawPlayerTag?.Trim().ToUpperInvariant();
         if (string.IsNullOrWhiteSpace(tag))
-            return new(SocialActionError.InvalidInput, "تگ بازیکن الزامی است.", "invalid_tag", null);
+            return new(SocialActionError.InvalidInput, ApiText.Get("social.invalid_tag"), "invalid_tag", null);
 
         using var scope = scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -94,15 +95,15 @@ public sealed class SocialService(
         var requesterProfile = await db.PlayerProfiles.AsNoTracking()
             .FirstOrDefaultAsync(p => p.UserId == requesterUserId, ct);
         if (requesterProfile is null)
-            return new(SocialActionError.NotFound, "پروفایل شما پیدا نشد.", "user_not_found", null);
+            return new(SocialActionError.NotFound, ApiText.Get("social.profile_not_found"), "user_not_found", null);
 
         var targetProfile = await db.PlayerProfiles.AsNoTracking()
             .FirstOrDefaultAsync(p => p.PlayerTag.ToUpper() == tag, ct);
         if (targetProfile is null)
-            return new(SocialActionError.NotFound, "بازیکنی با این تگ پیدا نشد.", "target_not_found", null);
+            return new(SocialActionError.NotFound, ApiText.Get("social.target_not_found"), "target_not_found", null);
 
         if (string.Equals(targetProfile.UserId, requesterUserId, StringComparison.Ordinal))
-            return new(SocialActionError.InvalidInput, "نمی‌توانید به خودتان درخواست دوستی بفرستید.", "self_friend", null);
+            return new(SocialActionError.InvalidInput, ApiText.Get("social.self_friend"), "self_friend", null);
 
         var existing = await db.Friendships.FirstOrDefaultAsync(f =>
             (f.RequesterUserId == requesterUserId && f.AddresseeUserId == targetProfile.UserId) ||
@@ -111,9 +112,9 @@ public sealed class SocialService(
         if (existing is not null)
         {
             if (existing.Status == "accepted")
-                return new(SocialActionError.Conflict, "شما پیش‌تر با این پهلوان دوست هستید.", "already_friends", null);
+                return new(SocialActionError.Conflict, ApiText.Get("social.already_friends"), "already_friends", null);
             if (existing.Status == "pending")
-                return new(SocialActionError.Conflict, "درخواست دوستی در حال انتظار است.", "request_pending", null);
+                return new(SocialActionError.Conflict, ApiText.Get("social.request_pending"), "request_pending", null);
         }
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
@@ -132,8 +133,8 @@ public sealed class SocialService(
         await notificationService.SendAsync(
             targetProfile.UserId,
             "friend_request",
-            "درخواست دوستی جدید",
-            $"{requesterProfile.DisplayName} ({requesterProfile.PlayerTag}) برای شما درخواست دوستی فرستاد.",
+            ApiText.Get("social.friend_request_title"),
+            ApiText.Format("social.friend_request_body", requesterProfile.DisplayName, requesterProfile.PlayerTag),
             JsonSerializer.Serialize(new
             {
                 friendshipId = friendship.Id,
@@ -165,13 +166,13 @@ public sealed class SocialService(
 
         var friendship = await db.Friendships.FirstOrDefaultAsync(f => f.Id == friendshipId, ct);
         if (friendship is null)
-            return new(SocialActionError.NotFound, "درخواست دوستی پیدا نشد.", "not_found", null);
+            return new(SocialActionError.NotFound, ApiText.Get("social.request_not_found"), "not_found", null);
 
         if (!string.Equals(friendship.AddresseeUserId, userId, StringComparison.Ordinal))
-            return new(SocialActionError.Forbidden, "تنها گیرندهٔ درخواست می‌تواند آن را بپذیرد.", "forbidden", null);
+            return new(SocialActionError.Forbidden, ApiText.Get("social.only_recipient_accept"), "forbidden", null);
 
         if (friendship.Status == "accepted")
-            return new(SocialActionError.Conflict, "این درخواست پیش‌تر پذیرفته شده است.", "already_accepted", null);
+            return new(SocialActionError.Conflict, ApiText.Get("social.already_accepted"), "already_accepted", null);
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
         friendship.Status = "accepted";
@@ -188,8 +189,8 @@ public sealed class SocialService(
             await notificationService.SendAsync(
                 friendship.RequesterUserId,
                 "friend_accepted",
-                "درخواست دوستی پذیرفته شد",
-                $"{addresseeProfile.DisplayName} ({addresseeProfile.PlayerTag}) درخواست دوستی شما را پذیرفت.",
+                ApiText.Get("social.friend_accepted_title"),
+                ApiText.Format("social.friend_accepted_body", addresseeProfile.DisplayName, addresseeProfile.PlayerTag),
                 JsonSerializer.Serialize(new
                 {
                     friendshipId = friendship.Id,
@@ -204,7 +205,7 @@ public sealed class SocialService(
         var dto = new FriendDto(
             friendship.Id,
             friendship.RequesterUserId,
-            requesterProfile?.DisplayName ?? "پهلوان",
+            requesterProfile?.DisplayName ?? ApiText.Get("defaults.player_display_name"),
             requesterProfile?.PlayerTag ?? string.Empty,
             requesterProfile?.Mmr ?? 1000,
             presence.Status,
@@ -245,7 +246,7 @@ public sealed class SocialService(
         {
             var peerId = row.RequesterUserId == userId ? row.AddresseeUserId : row.RequesterUserId;
             profiles.TryGetValue(peerId, out var peer);
-            var displayName = peer?.DisplayName ?? "پهلوان";
+            var displayName = peer?.DisplayName ?? ApiText.Get("defaults.player_display_name");
             var playerTag = peer?.PlayerTag ?? string.Empty;
 
             if (row.Status == "accepted")
@@ -285,13 +286,13 @@ public sealed class SocialService(
     {
         var normalizedRoom = roomCode?.Trim().ToUpperInvariant();
         if (string.IsNullOrWhiteSpace(normalizedRoom))
-            throw new HubException("کد اتاق نامعتبر است.");
+            throw new HubException(ApiText.Get("social.invalid_room_code"));
 
         var room = roomManager.GetRoom(normalizedRoom)
-            ?? throw new HubException("اتاق مورد نظر پیدا نشد.");
+            ?? throw new HubException(ApiText.Get("social.room_not_found"));
 
         if (string.Equals(senderUserId, targetUserId, StringComparison.Ordinal))
-            throw new HubException("نمی‌توانید به خودتان دعوت اتاق بفرستید.");
+            throw new HubException(ApiText.Get("social.self_invite"));
 
         using var scope = scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -302,7 +303,7 @@ public sealed class SocialService(
              (f.RequesterUserId == targetUserId && f.AddresseeUserId == senderUserId)), ct);
 
         if (!areFriends)
-            throw new HubException("ارسال دعوت مستقیم تنها برای دوستان پذیرفته‌شده مجاز است.");
+            throw new HubException(ApiText.Get("social.friends_only_invite"));
 
         var senderProfile = await db.PlayerProfiles.AsNoTracking()
             .FirstOrDefaultAsync(p => p.UserId == senderUserId, ct);
@@ -311,7 +312,7 @@ public sealed class SocialService(
         var invite = new MatchInviteEventDto(
             RoomCode: room.RoomCode,
             SenderUserId: senderUserId,
-            SenderDisplayName: senderProfile?.DisplayName ?? "پهلوان",
+            SenderDisplayName: senderProfile?.DisplayName ?? ApiText.Get("defaults.player_display_name"),
             SenderPlayerTag: senderProfile?.PlayerTag ?? string.Empty,
             SentAtUtc: now);
 
@@ -320,8 +321,8 @@ public sealed class SocialService(
         await notificationService.SendAsync(
             targetUserId,
             "match_invite",
-            "دعوت به میدان نبرد",
-            $"{invite.SenderDisplayName} شما را به اتاق {room.RoomCode} دعوت کرد.",
+            ApiText.Get("social.invite_title"),
+            ApiText.Format("social.invite_body", invite.SenderDisplayName, room.RoomCode),
             JsonSerializer.Serialize(new
             {
                 roomCode = room.RoomCode,

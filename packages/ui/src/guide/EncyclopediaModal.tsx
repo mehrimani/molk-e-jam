@@ -3,6 +3,7 @@ import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'rea
 import { COLOR_GROUPS, TILES, TOKENS } from '@molk/game-data';
 import { TILE_ASSET_KEYS } from '@molk/assets';
 import { COLORS, toFa } from '@molk/theme';
+import { t, td } from '@molk/i18n';
 import { HeroCard } from '../components/HeroCard.tsx';
 
 interface Props {
@@ -13,17 +14,17 @@ interface Props {
 
 type TabKey = 'heroes' | 'atlas' | 'duel' | 'turn' | 'victory';
 
-const TILE_TYPE_LABELS: Record<string, string> = {
-  go: 'گوشهٔ آغاز',
-  property: 'سرزمین',
-  railroad: 'راهِ شاهی',
-  utility: 'منبعِ ایزدی',
-  chance: 'پیکِ سروش',
-  chest: 'گنج‌نامه و داد',
-  tax: 'خراج و نذر',
-  jail: 'گوشهٔ اسارت',
-  free: 'گوشهٔ آرامش',
-  go_jail: 'گوشهٔ کمینگاه'
+const TILE_TYPE_LABEL_KEYS: Record<string, string> = {
+  go: 'ui.encyclopedia.tileTypes.go',
+  property: 'ui.encyclopedia.tileTypes.property',
+  railroad: 'ui.encyclopedia.tileTypes.railroad',
+  utility: 'ui.encyclopedia.tileTypes.utility',
+  chance: 'ui.encyclopedia.tileTypes.chance',
+  chest: 'ui.encyclopedia.tileTypes.chest',
+  tax: 'ui.encyclopedia.tileTypes.tax',
+  jail: 'ui.encyclopedia.tileTypes.jail',
+  free: 'ui.encyclopedia.tileTypes.free',
+  go_jail: 'ui.encyclopedia.tileTypes.go_jail'
 };
 
 export const EncyclopediaModal: React.FC<Props> = ({ visible, onClose, assetUrls = {} }) => {
@@ -34,20 +35,20 @@ export const EncyclopediaModal: React.FC<Props> = ({ visible, onClose, assetUrls
       <View style={styles.backdrop}>
         <View style={styles.card}>
           <View style={styles.header}>
-            <Text style={styles.title}>📖 آموزشگاه و اطلس کامل «مُلکِ جَم»</Text>
+            <Text style={styles.title}>{t('ui.encyclopedia.title')}</Text>
             <Pressable style={styles.closeBtn} onPress={onClose}>
-              <Text style={styles.closeText}>بستن</Text>
+              <Text style={styles.closeText}>{t('ui.encyclopedia.close')}</Text>
             </Pressable>
           </View>
 
           <View style={styles.tabs}>
             {(
               [
-                ['heroes', '👑 ۱۰ قهرمان و کارت‌ها'],
-                ['atlas', '🗺️ اطلس ۴۰ خانه'],
-                ['duel', '⚔️ رَزم و هفت‌خوان'],
-                ['turn', '🎲 چرخهٔ نوبت'],
-                ['victory', '🏆 پیروزی و پیمان']
+                ['heroes', t('ui.encyclopedia.tabs.heroes')],
+                ['atlas', t('ui.encyclopedia.tabs.atlas')],
+                ['duel', t('ui.encyclopedia.tabs.duel')],
+                ['turn', t('ui.encyclopedia.tabs.turn')],
+                ['victory', t('ui.encyclopedia.tabs.victory')]
               ] as Array<[TabKey, string]>
             ).map(([key, label]) => (
               <Pressable
@@ -63,10 +64,8 @@ export const EncyclopediaModal: React.FC<Props> = ({ visible, onClose, assetUrls
           <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
             {tab === 'heroes' && (
               <>
-                <Text style={styles.h3}>کارت‌های معرفی ۱۰ قهرمانِ جاودانِ شاهنامه و فَرّهٔ ویژه</Text>
-                <Text style={styles.p}>
-                  هر قهرمان با مهرهٔ اصیل شاهنامه‌ای خود وارد میدان می‌شود. با هر بار عبور از «درگاهِ نوروز»، هم توکنِ فَرّه و هم فَرّهٔ ویژهٔ مهرهٔ شما دوباره شارژ می‌شوند:
-                </Text>
+                <Text style={styles.h3}>{t('ui.encyclopedia.heroesHeading')}</Text>
+                <Text style={styles.p}>{t('ui.encyclopedia.heroesIntro')}</Text>
                 <View style={styles.heroGrid}>
                   {TOKENS.map((t, idx) => (
                     <HeroCard
@@ -84,10 +83,8 @@ export const EncyclopediaModal: React.FC<Props> = ({ visible, onClose, assetUrls
 
             {tab === 'atlas' && (
               <>
-                <Text style={styles.h3}>اطلس کامل ۴۰ خانهٔ مُلکِ جَم (معرفی و چرایی انتخاب)</Text>
-                <Text style={styles.p}>
-                  نقشهٔ بازی مانند سفرنامه‌ای از مرزهای سادهٔ سیستان و سمنگان تا دژهای افسانه‌ای، میدان هفت‌خوان، پایتخت‌های کیانی و سرانجام کوه دماوند و تخت جمشید چیده شده است:
-                </Text>
+                <Text style={styles.h3}>{t('ui.encyclopedia.atlasHeading')}</Text>
+                <Text style={styles.p}>{t('ui.encyclopedia.atlasIntro')}</Text>
                 <View style={styles.atlasList}>
                   {TILES.map((tile) => {
                     const group = tile.group ? COLOR_GROUPS[tile.group] : null;
@@ -116,19 +113,19 @@ export const EncyclopediaModal: React.FC<Props> = ({ visible, onClose, assetUrls
                               ]}
                             >
                               <Text style={[styles.atlasBadgeText, { color: group ? group.textColor : '#f4efe4' }]}>
-                                {group ? group.name : TILE_TYPE_LABELS[tile.type] || tile.type}
+                                {group ? group.name : TILE_TYPE_LABEL_KEYS[tile.type] ? td(TILE_TYPE_LABEL_KEYS[tile.type]) : tile.type}
                               </Text>
                             </View>
                             {tile.price ? (
-                              <Text style={styles.atlasPrice}>{toFa(tile.price)} زر</Text>
+                              <Text style={styles.atlasPrice}>{t('ui.encyclopedia.atlasPrice', { price: toFa(tile.price) })}</Text>
                             ) : tile.amount ? (
-                              <Text style={styles.atlasPrice}>خراج {toFa(tile.amount)} زر</Text>
+                              <Text style={styles.atlasPrice}>{t('ui.encyclopedia.atlasTax', { amount: toFa(tile.amount) })}</Text>
                             ) : null}
                           </View>
                           <Text style={styles.atlasLore}>{tile.lore}</Text>
                           {tile.whySelected && (
                             <Text style={styles.atlasWhy}>
-                              <Text style={styles.bold}>چرایی انتخاب: </Text>
+                              <Text style={styles.bold}>{t('ui.encyclopedia.atlasWhyLabel')}</Text>
                               {tile.whySelected}
                             </Text>
                           )}
@@ -142,46 +139,42 @@ export const EncyclopediaModal: React.FC<Props> = ({ visible, onClose, assetUrls
 
             {tab === 'duel' && (
               <>
-                <Text style={styles.h3}>رَزمِ پهلوانی دقیقاً چگونه اتفاق می‌افتد؟</Text>
-                <Text style={styles.p}>
-                  هرگاه مهرهٔ شما روی هر خانهٔ غیرامن (به جز درگاهِ نوروز، چاهِ بیژن و خوانِ رستم) دقیقاً هم‌خانه با مهرهٔ رقیب شود، می‌توانید «اعلام رَزم» کنید:
+                <Text style={styles.h3}>{t('ui.encyclopedia.duelHeading')}</Text>
+                <Text style={styles.p}>{t('ui.encyclopedia.duelIntro')}</Text>
+                <Text style={styles.bullet}>
+                  • <Text style={styles.bold}>{t('ui.encyclopedia.duelMode1Label')}</Text>{t('ui.encyclopedia.duelMode1Text')}
                 </Text>
                 <Text style={styles.bullet}>
-                  • <Text style={styles.bold}>حالت ۱ — رَزمِ ۵۰ زری:</Text> روی زمین آزاد یا زمین خودتان/دیگری، برنده ۵۰ زرِ کیانی از بازنده می‌گیرد و ۱ پله در هفت‌خوان صعود می‌کند.
+                  • <Text style={styles.bold}>{t('ui.encyclopedia.duelMode2Label')}</Text>{t('ui.encyclopedia.duelMode2Text')}
                 </Text>
                 <Text style={styles.bullet}>
-                  • <Text style={styles.bold}>حالت ۲ — رَزمِ معافیت از راهداری:</Text> اگر به مالک همان خانه راهداری بدهکارید و خودش آنجاست، روی معافیت رَزم می‌کنید! برد = راهداری ۰ + صعود هفت‌خوان؛ باخت = راهداری + ۲۵ زر تاوان شکست!
+                  • <Text style={styles.bold}>{t('ui.encyclopedia.duelFarrahLabel')}</Text>{t('ui.encyclopedia.duelFarrahText')}
                 </Text>
-                <Text style={styles.bullet}>
-                  • <Text style={styles.bold}>نقش توکنِ فَرّه در رَزم:</Text> هر دو پهلوان ۱ تاس می‌ریزند. پیش از ثبت نهایی، هر کس توکنِ فَرّهٔ این دور را هنوز خرج نکرده باشد (حتی مدافع در نوبت حریف!) می‌تواند تاس خودش را یک‌بار بازپرتاب کند.
-                </Text>
-                <Text style={styles.h3}>مسیر هفت‌خوانِ رستم (۷ پله)</Text>
-                <Text style={styles.bullet}>• راه‌های صعود: پیروزی در رَزمِ پهلوانی، ورود به بیشهٔ مازندران، یا ساخت نخستین دژِ شاهی.</Text>
-                <Text style={styles.bullet}>• <Text style={styles.bold}>خوان چهارم:</Text> دریافت ۱۰۰ زرِ کیانی + ۱ کارت مصونیت از مالیات.</Text>
-                <Text style={styles.bullet}>• <Text style={styles.bold}>خوان هفتم (دیو سپید):</Text> دریافت ۱ «نشانِ فَرّهٔ ایزدی» + ساخت رایگان ۱ کاروانسرا!</Text>
+                <Text style={styles.h3}>{t('ui.encyclopedia.hkHeading')}</Text>
+                <Text style={styles.bullet}>{t('ui.encyclopedia.hkBullet1')}</Text>
+                <Text style={styles.bullet}>• <Text style={styles.bold}>{t('ui.encyclopedia.hkBullet2Label')}</Text>{t('ui.encyclopedia.hkBullet2Text')}</Text>
+                <Text style={styles.bullet}>• <Text style={styles.bold}>{t('ui.encyclopedia.hkBullet3Label')}</Text>{t('ui.encyclopedia.hkBullet3Text')}</Text>
               </>
             )}
 
             {tab === 'turn' && (
               <>
-                <Text style={styles.h3}>۴ گام هر نوبت در مُلکِ جَم</Text>
-                <Text style={styles.bullet}>۱. <Text style={styles.bold}>پیش از تاس:</Text> بستن پیمان صلح، معامله، ساخت کاروانسرا/دژ یا فعال‌کردن جامِ جَم و کمانِ آرش.</Text>
-                <Text style={styles.bullet}>۲. <Text style={styles.bold}>پرتاب تاس و حرکت:</Text> دو تاس بریزید؛ در صورت تمایل از توکنِ فَرّه (بازپرتاب یک تاس) یا تاختِ رخش (±۱) بهره ببرید. سه جفت پیاپی شما را به چاهِ بیژن می‌برد.</Text>
-                <Text style={styles.bullet}>۳. <Text style={styles.bold}>اثر خانهٔ مقصد:</Text> خرید مرزبانی (یا مزایدهٔ اجباری از ۱۰ زر)، پرداخت راهداری، یا کشیدن کارت پیکِ سروش / گنج‌نامه.</Text>
-                <Text style={styles.bullet}>۴. <Text style={styles.bold}>رَزمِ پهلوانی و پایان نوبت:</Text> در صورت هم‌خانه‌شدن با رقیب، اعلام رَزم کنید و نوبت را تحویل دهید.</Text>
+                <Text style={styles.h3}>{t('ui.encyclopedia.turnHeading')}</Text>
+                <Text style={styles.bullet}>{toFa(1)}. <Text style={styles.bold}>{t('ui.encyclopedia.turn1Label')}</Text>{t('ui.encyclopedia.turn1Text')}</Text>
+                <Text style={styles.bullet}>{toFa(2)}. <Text style={styles.bold}>{t('ui.encyclopedia.turn2Label')}</Text>{t('ui.encyclopedia.turn2Text')}</Text>
+                <Text style={styles.bullet}>{toFa(3)}. <Text style={styles.bold}>{t('ui.encyclopedia.turn3Label')}</Text>{t('ui.encyclopedia.turn3Text')}</Text>
+                <Text style={styles.bullet}>{toFa(4)}. <Text style={styles.bold}>{t('ui.encyclopedia.turn4Label')}</Text>{t('ui.encyclopedia.turn4Text')}</Text>
               </>
             )}
 
             {tab === 'victory' && (
               <>
-                <Text style={styles.h3}>۳ شرط پیروزی در حالت پیشرفته</Text>
-                <Text style={styles.bullet}>۱. <Text style={styles.bold}>شهریارِ فَرّهمند (سریع‌ترین راه):</Text> نخستین پهلوانی که ۳ «نشانِ فَرّهٔ ایزدی» (از ساخت دژ شاهی یا خوان هفتم) جمع کند بی‌درنگ برنده است.</Text>
-                <Text style={styles.bullet}>۲. <Text style={styles.bold}>پایان ۱۲ چرخهٔ سپهرِ کیانی:</Text> محاسبهٔ ثروت کل (نقد + املاک + ابنیه + ۳۰۰ زر به ازای هر نشان فَرّه).</Text>
-                <Text style={styles.bullet}>۳. <Text style={styles.bold}>سلطهٔ کامل:</Text> ورشکستگی تمام رقبای دیگر.</Text>
-                <Text style={styles.h3}>درفشِ صلح و پیمان</Text>
-                <Text style={styles.p}>
-                  دو پهلوان می‌توانند به مدت ۳ دور پیمان صلح ببندند تا از یکدیگر راهداری نگیرند. شکستن پیمان پیش از موعد ۱۰۰ زر جریمه به خزانه دارد.
-                </Text>
+                <Text style={styles.h3}>{t('ui.encyclopedia.victoryHeading')}</Text>
+                <Text style={styles.bullet}>{toFa(1)}. <Text style={styles.bold}>{t('ui.encyclopedia.victory1Label')}</Text>{t('ui.encyclopedia.victory1Text')}</Text>
+                <Text style={styles.bullet}>{toFa(2)}. <Text style={styles.bold}>{t('ui.encyclopedia.victory2Label')}</Text>{t('ui.encyclopedia.victory2Text')}</Text>
+                <Text style={styles.bullet}>{toFa(3)}. <Text style={styles.bold}>{t('ui.encyclopedia.victory3Label')}</Text>{t('ui.encyclopedia.victory3Text')}</Text>
+                <Text style={styles.h3}>{t('ui.encyclopedia.pactHeading')}</Text>
+                <Text style={styles.p}>{t('ui.encyclopedia.pactIntro')}</Text>
               </>
             )}
           </ScrollView>

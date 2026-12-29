@@ -1,4 +1,5 @@
 using MolkEJam.Api.Data;
+using MolkEJam.Api.Localization;
 using MolkEJam.Engine;
 
 namespace MolkEJam.Api.Services;
@@ -12,8 +13,7 @@ public sealed record HeroAccessResult(
 
 public static class HeroAccessPolicy
 {
-    public const string HeroNotOwnedMessageFa =
-        "این پهلوان در حساب شما آزاد نشده است؛ لطفاً یکی از پهلوانان خود را انتخاب کنید یا آن را در چارسو آزاد کنید.";
+    public static string HeroNotOwnedMessageFa => ApiText.Get("hero.not_owned");
 
     public static HeroAccessResult Resolve(
         PlayerProfileEntity? profile,
@@ -30,7 +30,7 @@ public static class HeroAccessPolicy
 
         if (profile is not null && profile.StartersLocked)
         {
-            var owned = AuthService.DeserializeStringList(profile.UnlockedHeroesJson)
+            var owned = JsonStringListHelper.Deserialize(profile.UnlockedHeroesJson)
                 .Where(id => GameDataLoader.Tokens.Any(t => string.Equals(t.Id, id, StringComparison.OrdinalIgnoreCase)))
                 .Select(id => GameDataLoader.Tokens.First(t => string.Equals(t.Id, id, StringComparison.OrdinalIgnoreCase)).Id)
                 .Distinct(StringComparer.OrdinalIgnoreCase)

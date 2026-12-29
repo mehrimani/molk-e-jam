@@ -1,94 +1,11 @@
 using System.Text.Json;
+using MolkEJam.Api.Localization;
 using Microsoft.EntityFrameworkCore;
 using MolkEJam.Api.Data;
 using MolkEJam.Engine;
 
 namespace MolkEJam.Api.Services;
 
-public sealed record LiveEventMilestoneDef(
-    int Index,
-    int RequiredPoints,
-    string TitleFa,
-    string RewardCurrency,
-    int RewardAmount,
-    string? RewardCosmeticId = null
-);
-
-public sealed record LiveEventMilestoneDto(
-    int Index,
-    int RequiredPoints,
-    string TitleFa,
-    string RewardCurrency,
-    int RewardAmount,
-    string? RewardCosmeticId,
-    bool Unlocked,
-    bool Claimed
-);
-
-public sealed record LiveEventActiveDto(
-    string Id,
-    string TitleFa,
-    string SubtitleFa,
-    string BannerAssetKey,
-    string RecommendedTheme,
-    DateTime StartsAtUtc,
-    DateTime EndsAtUtc,
-    long RemainingSeconds,
-    EventModifier Modifier,
-    int PointsForParticipation,
-    int PointsForVictory,
-    int EpicPoints,
-    int MaxPoints,
-    int MatchesPlayed,
-    int MatchesWon,
-    IReadOnlyList<LiveEventMilestoneDto> Milestones
-);
-
-public sealed record ActiveLiveEventResponse(
-    bool Active,
-    DateTime ServerNowUtc,
-    LiveEventActiveDto? Event
-);
-
-public sealed record PlayLiveEventRequest(string? TokenId = null);
-
-public sealed record PlayLiveEventResponse(
-    string RoomCode,
-    Guid MatchId,
-    string EventId,
-    string EventTitleFa,
-    EventModifier Modifier,
-    GameState State
-);
-
-public sealed record ClaimEventMilestoneResponse(
-    string EventId,
-    int MilestoneIndex,
-    bool AlreadyClaimed,
-    string RewardCurrency,
-    int RewardAmount,
-    string? RewardCosmeticId,
-    int EpicPoints,
-    IReadOnlyList<int> ClaimedMilestoneIndices,
-    WalletSnapshotDto Wallet
-);
-
-public enum LiveEventActionError
-{
-    None,
-    NotFound,
-    Inactive,
-    UserNotFound,
-    InvalidMilestone,
-    MilestoneLocked,
-    HeroNotOwned
-}
-
-public sealed record LiveEventActionResult<T>(
-    LiveEventActionError Error,
-    string? ErrorMessage,
-    T? Value
-);
 
 public sealed class LiveEventService(
     AppDbContext db,
@@ -111,7 +28,7 @@ public sealed class LiveEventService(
         var defaultModifier = new EventModifier
         {
             EventId = DefaultEventId,
-            EventName = "شبِ دیوِ سپید و قلهٔ دماوند",
+            EventName = ApiText.Get("events.damavand_title"),
             DuelStakeMultiplier = 2.0,
             StartingHaftKhan = 2,
             UtilityRentMultiplier = 1.0,
@@ -120,16 +37,16 @@ public sealed class LiveEventService(
 
         var defaultMilestones = new List<LiveEventMilestoneDef>
         {
-            new(0, 500, "نشانِ نخستِ دماوند", WalletCurrencies.TreasuryGold, 300, null),
-            new(1, 1500, "جامِ پیروزیِ شب", WalletCurrencies.FarrahGems, 25, null),
-            new(2, 3000, "تاجِ فاتحِ دیوِ سپید", WalletCurrencies.TreasuryGold, 800, "event_damavand_crest")
+            new(0, 500, ApiText.Get("events.milestone_0"), WalletCurrencies.TreasuryGold, 300, null),
+            new(1, 1500, ApiText.Get("events.milestone_1"), WalletCurrencies.FarrahGems, 25, null),
+            new(2, 3000, ApiText.Get("events.milestone_2"), WalletCurrencies.TreasuryGold, 800, "event_damavand_crest")
         };
 
         db.LiveEvents.Add(new LiveEventEntity
         {
             Id = DefaultEventId,
-            TitleFa = "شبِ دیوِ سپید و قلهٔ دماوند",
-            SubtitleFa = "رَزمِ پهلوانی با ۲ برابر شرط و شروع از خوان دوم هفت‌خوان — نبرد حماسی برای فتح نقاط عطف",
+            TitleFa = ApiText.Get("events.damavand_title"),
+            SubtitleFa = ApiText.Get("events.damavand_subtitle"),
             BannerAssetKey = "tile_37_damavand",
             RecommendedTheme = "atash",
             StartsAtUtc = now.AddDays(-1),
@@ -230,7 +147,7 @@ public sealed class LiveEventService(
         {
             return new LiveEventActionResult<PlayLiveEventResponse>(
                 LiveEventActionError.NotFound,
-                "رویداد حماسی مورد نظر یافت نشد.",
+                ApiText.Get("events.not_found"),
                 null);
         }
 
@@ -238,7 +155,7 @@ public sealed class LiveEventService(
         {
             return new LiveEventActionResult<PlayLiveEventResponse>(
                 LiveEventActionError.Inactive,
-                "این رویداد حماسی در حال حاضر فعال نیست.",
+                ApiText.Get("events.inactive"),
                 null);
         }
 
@@ -247,7 +164,7 @@ public sealed class LiveEventService(
         {
             return new LiveEventActionResult<PlayLiveEventResponse>(
                 LiveEventActionError.UserNotFound,
-                "پروفایل پهلوان یافت نشد.",
+                ApiText.Get("events.profile_not_found"),
                 null);
         }
 
@@ -292,7 +209,7 @@ public sealed class LiveEventService(
         {
             return new LiveEventActionResult<ClaimEventMilestoneResponse>(
                 LiveEventActionError.NotFound,
-                "رویداد حماسی مورد نظر یافت نشد.",
+                ApiText.Get("events.not_found"),
                 null);
         }
 
@@ -302,7 +219,7 @@ public sealed class LiveEventService(
         {
             return new LiveEventActionResult<ClaimEventMilestoneResponse>(
                 LiveEventActionError.InvalidMilestone,
-                "نقطهٔ عطف مورد نظر در این رویداد وجود ندارد.",
+                ApiText.Get("events.milestone_not_found"),
                 null);
         }
 
@@ -314,7 +231,7 @@ public sealed class LiveEventService(
         {
             return new LiveEventActionResult<ClaimEventMilestoneResponse>(
                 LiveEventActionError.MilestoneLocked,
-                $"برای دریافت این جایزه به {milestone.RequiredPoints} امتیاز حماسی نیاز دارید.",
+                ApiText.Format("events.milestone_points_required", milestone.RequiredPoints),
                 null);
         }
 
@@ -370,7 +287,7 @@ public sealed class LiveEventService(
             currency: milestone.RewardCurrency,
             amount: milestone.RewardAmount,
             idempotencyKey: idempotencyKey,
-            reason: $"جایزه نقطه عطف «{milestone.TitleFa}» در رویداد {ev.TitleFa}",
+            reason: ApiText.Format("events.milestone_reward_reason", milestone.TitleFa, ev.TitleFa),
             referenceId: $"{eventId}:m{milestoneIndex}",
             ct: ct);
 
@@ -505,32 +422,11 @@ public sealed class LiveEventService(
             return requestedTokenId;
         }
 
-        try
-        {
-            var starters = JsonSerializer.Deserialize<List<string>>(profile.StarterHeroesJson);
-            var firstStarter = starters?.FirstOrDefault(id => GameDataLoader.Tokens.Any(t => t.Id == id));
-            if (!string.IsNullOrWhiteSpace(firstStarter))
-                return firstStarter;
-        }
-        catch
-        {
-            // Ignore malformed JSON
-        }
+        var starters = JsonStringListHelper.Deserialize(profile.StarterHeroesJson);
+        var firstStarter = starters.FirstOrDefault(id => GameDataLoader.Tokens.Any(t => t.Id == id));
+        if (!string.IsNullOrWhiteSpace(firstStarter))
+            return firstStarter;
 
         return "rakhsh";
-    }
-}
-
-public sealed class LiveEventSettlementHook(IServiceScopeFactory scopeFactory) : IMatchSettlementHook
-{
-    public async Task OnMatchSettledAsync(MatchSettlementContext context, CancellationToken ct = default)
-    {
-        if (string.IsNullOrWhiteSpace(context.Room.LiveEventId) ||
-            !MatchEligibility.IsEligibleForMetaProgression(context.Room))
-            return;
-
-        using var scope = scopeFactory.CreateScope();
-        var liveEventService = scope.ServiceProvider.GetRequiredService<LiveEventService>();
-        await liveEventService.RecordMatchPointsAsync(context.Room.LiveEventId, context.Summary, ct);
     }
 }

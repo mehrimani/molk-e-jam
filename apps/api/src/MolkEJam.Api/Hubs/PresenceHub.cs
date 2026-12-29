@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using MolkEJam.Api.Localization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using MolkEJam.Api.Services;
@@ -15,7 +16,7 @@ public sealed class PresenceHub(
     {
         var userId = Context.UserIdentifier ?? Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(userId))
-            throw new HubException("احراز هویت معتبر برای ورود به صف لیگ الزامی است.");
+            throw new HubException(ApiText.Get("hubs.auth_required_league"));
         return userId;
     }
 

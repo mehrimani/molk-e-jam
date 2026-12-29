@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import type { ActiveLiveEventResponse } from '@molk/contracts';
-import { t } from '@molk/i18n';
+import { t, td } from '@molk/i18n';
 import { toFa, type ThemePalette } from '@molk/theme';
 import { formatEventRemainingFa, formatFaBalance } from '../../../shared/lib/persianFormat';
 
@@ -44,8 +44,8 @@ export const LiveEventBanner: React.FC<LiveEventBannerProps> = ({
     assetUrls[theme.eventTileKey] ||
     assetUrls.tile_37_damavand;
 
-  const evTitle = activeEvent ? activeEvent.titleFa : theme.eventTitleFa;
-  const evDesc = activeEvent ? activeEvent.subtitleFa : theme.eventDescFa;
+  const evTitle = activeEvent ? activeEvent.titleFa : td(theme.eventTitleKey);
+  const evDesc = activeEvent ? activeEvent.subtitleFa : td(theme.eventDescKey);
   const evPoints = activeEvent ? activeEvent.epicPoints : 1850;
   const evMaxPoints = activeEvent ? Math.max(1, activeEvent.maxPoints) : 3000;
   const evPct = Math.min(100, Math.round((evPoints / evMaxPoints) * 100));

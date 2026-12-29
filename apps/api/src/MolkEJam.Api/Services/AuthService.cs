@@ -1,4 +1,5 @@
 using System.IdentityModel.Tokens.Jwt;
+using MolkEJam.Api.Localization;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -101,7 +102,7 @@ public sealed class AuthService(
     {
         var deviceId = request.DeviceId?.Trim();
         if (string.IsNullOrWhiteSpace(deviceId) || deviceId.Length > 128)
-            throw new ArgumentException("شناسهٔ دستگاه نامعتبر است.", nameof(request));
+            throw new ArgumentException(ApiText.Get("auth.invalid_device_id"), nameof(request));
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var user = await db.Users
@@ -111,7 +112,7 @@ public sealed class AuthService(
         if (user is null)
         {
             var displayName = string.IsNullOrWhiteSpace(request.DisplayName)
-                ? $"پهلوانِ {deviceId[..Math.Min(6, deviceId.Length)]}"
+                ? ApiText.Format("defaults.player_with_suffix", deviceId[..Math.Min(6, deviceId.Length)])
                 : request.DisplayName.Trim();
 
             user = new UserEntity
@@ -152,7 +153,7 @@ public sealed class AuthService(
             user.Profile = new PlayerProfileEntity
             {
                 UserId = user.Id,
-                DisplayName = string.IsNullOrWhiteSpace(request.DisplayName) ? "پهلوانِ مهمان" : request.DisplayName.Trim(),
+                DisplayName = string.IsNullOrWhiteSpace(request.DisplayName) ? ApiText.Get("defaults.guest_display_name") : request.DisplayName.Trim(),
                 UpdatedAtUtc = now
             };
             await db.SaveChangesAsync(ct);
@@ -216,23 +217,23 @@ public sealed class AuthService(
             .FirstOrDefaultAsync(u => u.Id == userId, ct);
 
         if (user is null || user.Profile is null)
-            return new StarterSelectionResult(StarterSelectionError.NotFound, "پروفایل بازیکن پیدا نشد.", null);
+            return new StarterSelectionResult(StarterSelectionError.NotFound, ApiText.Get("auth.profile_not_found"), null);
 
         if (user.Profile.StartersLocked)
-            return new StarterSelectionResult(StarterSelectionError.AlreadyLocked, "۴ پهلوان آغازین پیش‌تر به‌صورت دائمی قفل شده‌اند.", null);
+            return new StarterSelectionResult(StarterSelectionError.AlreadyLocked, ApiText.Get("auth.starters_already_locked"), null);
 
         if (heroIds is null || heroIds.Count != 4)
-            return new StarterSelectionResult(StarterSelectionError.InvalidSelection, "باید دقیقاً ۴ پهلوان آغازین انتخاب کنید.", null);
+            return new StarterSelectionResult(StarterSelectionError.InvalidSelection, ApiText.Get("auth.starters_count_required"), null);
 
         var normalized = heroIds.Select(h => h?.Trim().ToLowerInvariant() ?? string.Empty).ToList();
         if (normalized.Distinct().Count() != 4)
-            return new StarterSelectionResult(StarterSelectionError.InvalidSelection, "پهلوانان انتخابی باید یکتا باشند.", null);
+            return new StarterSelectionResult(StarterSelectionError.InvalidSelection, ApiText.Get("auth.starters_must_be_unique"), null);
 
         var validTokenIds = GameDataLoader.Tokens.Select(t => t.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (normalized.Any(id => !validTokenIds.Contains(id)))
-            return new StarterSelectionResult(StarterSelectionError.InvalidSelection, "شناسهٔ یکی از پهلوانان نامعتبر است.", null);
+            return new StarterSelectionResult(StarterSelectionError.InvalidSelection, ApiText.Get("auth.invalid_hero_id"), null);
 
-        var existingUnlocked = DeserializeStringList(user.Profile.UnlockedHeroesJson);
+        var existingUnlocked = JsonStringListHelper.Deserialize(user.Profile.UnlockedHeroesJson);
         foreach (var id in normalized)
         {
             if (!existingUnlocked.Contains(id, StringComparer.OrdinalIgnoreCase))
@@ -253,11 +254,11 @@ public sealed class AuthService(
     {
         var normalized = NormalizePhone(phoneNumber);
         if (normalized is null)
-            return (false, "شماره موبایل نامعتبر است.", false);
+            return (false, ApiText.Get("auth.invalid_phone"), false);
 
         var rateDecision = await rateLimitStore.TryAcquireAsync($"otp:req:{normalized}", limit: 3, window: TimeSpan.FromMinutes(1), ct);
         if (!rateDecision.Allowed)
-            return (false, "تعداد درخواست‌های کد تأیید بیش از حد مجاز است؛ لطفاً کمی صبر کنید.", true);
+            return (false, ApiText.Get("auth.otp_request_rate_limited"), true);
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var code = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
@@ -284,11 +285,11 @@ public sealed class AuthService(
     {
         var normalized = NormalizePhone(phoneNumber);
         if (normalized is null || string.IsNullOrWhiteSpace(code))
-            return new AuthUpgradeResult(AuthUpgradeError.InvalidInput, "شماره موبایل یا کد تأیید نامعتبر است.", null);
+            return new AuthUpgradeResult(AuthUpgradeError.InvalidInput, ApiText.Get("auth.invalid_phone_or_code"), null);
 
         var rateDecision = await rateLimitStore.TryAcquireAsync($"otp:verify:{normalized}", limit: 5, window: TimeSpan.FromMinutes(5), ct);
         if (!rateDecision.Allowed)
-            return new AuthUpgradeResult(AuthUpgradeError.RateLimited, "تعداد تلاش‌های بررسی کد تأیید بیش از حد مجاز است؛ لطفاً چند دقیقه صبر کنید.", null);
+            return new AuthUpgradeResult(AuthUpgradeError.RateLimited, ApiText.Get("auth.otp_verify_rate_limited"), null);
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var expectedHash = HashToken($"{normalized}:{code.Trim()}");
@@ -299,7 +300,7 @@ public sealed class AuthService(
             .FirstOrDefaultAsync(ct);
 
         if (challenge is null || !string.Equals(challenge.CodeHash, expectedHash, StringComparison.Ordinal))
-            return new AuthUpgradeResult(AuthUpgradeError.InvalidInput, "کد تأیید نادرست یا منقضی شده است.", null);
+            return new AuthUpgradeResult(AuthUpgradeError.InvalidInput, ApiText.Get("auth.otp_invalid_or_expired"), null);
 
         var existingPhoneOwner = await db.Users
             .Include(u => u.Profile)
@@ -309,14 +310,14 @@ public sealed class AuthService(
         if (!string.IsNullOrWhiteSpace(authenticatedUserId))
         {
             if (existingPhoneOwner is not null && existingPhoneOwner.Id != authenticatedUserId)
-                return new AuthUpgradeResult(AuthUpgradeError.Conflict, "این شماره موبایل پیش‌تر به اکانت دیگری متصل شده است.", null);
+                return new AuthUpgradeResult(AuthUpgradeError.Conflict, ApiText.Get("auth.phone_already_linked"), null);
 
             var currentUser = await db.Users
                 .Include(u => u.Profile)
                 .FirstOrDefaultAsync(u => u.Id == authenticatedUserId, ct);
 
             if (currentUser is null)
-                return new AuthUpgradeResult(AuthUpgradeError.NotFound, "کاربر پیدا نشد.", null);
+                return new AuthUpgradeResult(AuthUpgradeError.NotFound, ApiText.Get("auth.user_not_found"), null);
 
             currentUser.PhoneNumber = normalized;
             currentUser.AuthType = "otp";
@@ -338,7 +339,7 @@ public sealed class AuthService(
                 UpdatedAtUtc = now,
                 Profile = new PlayerProfileEntity
                 {
-                    DisplayName = $"پهلوانِ {normalized[^4..]}",
+                    DisplayName = ApiText.Format("defaults.player_with_suffix", normalized[^4..]),
                     UpdatedAtUtc = now
                 },
                 Wallet = new WalletEntity
@@ -368,20 +369,20 @@ public sealed class AuthService(
     {
         var verified = await oauthVerifier.VerifyAsync(request.Provider, request.IdToken, ct);
         if (verified is null)
-            return new AuthUpgradeResult(AuthUpgradeError.InvalidInput, "توکن یا ارائه‌دهندهٔ OAuth نامعتبر است.", null);
+            return new AuthUpgradeResult(AuthUpgradeError.InvalidInput, ApiText.Get("auth.invalid_oauth"), null);
 
         var existingOwner = await db.Users
             .FirstOrDefaultAsync(u => u.OAuthProvider == verified.Provider && u.OAuthSubject == verified.Subject, ct);
 
         if (existingOwner is not null && existingOwner.Id != authenticatedUserId)
-            return new AuthUpgradeResult(AuthUpgradeError.Conflict, "این حساب پیش‌تر به بازیکن دیگری متصل شده است.", null);
+            return new AuthUpgradeResult(AuthUpgradeError.Conflict, ApiText.Get("auth.oauth_already_linked"), null);
 
         var user = await db.Users
             .Include(u => u.Profile)
             .FirstOrDefaultAsync(u => u.Id == authenticatedUserId, ct);
 
         if (user is null)
-            return new AuthUpgradeResult(AuthUpgradeError.NotFound, "کاربر پیدا نشد.", null);
+            return new AuthUpgradeResult(AuthUpgradeError.NotFound, ApiText.Get("auth.user_not_found"), null);
 
         user.OAuthProvider = verified.Provider;
         user.OAuthSubject = verified.Subject;
@@ -428,28 +429,15 @@ public sealed class AuthService(
         DisplayName: profile.DisplayName,
         PlayerTag: profile.PlayerTag,
         StartersLocked: profile.StartersLocked,
-        StarterHeroIds: DeserializeStringList(profile.StarterHeroesJson),
-        UnlockedHeroIds: DeserializeStringList(profile.UnlockedHeroesJson),
+        StarterHeroIds: JsonStringListHelper.Deserialize(profile.StarterHeroesJson),
+        UnlockedHeroIds: JsonStringListHelper.Deserialize(profile.UnlockedHeroesJson),
         TreasuryGold: profile.TreasuryGold,
         FarrahGems: profile.FarrahGems,
         FarrahXp: profile.FarrahXp,
         Level: profile.Level,
         Mmr: profile.Mmr,
-        PinnedAchievementIds: DeserializeStringList(profile.PinnedAchievementsJson)
+        PinnedAchievementIds: JsonStringListHelper.Deserialize(profile.PinnedAchievementsJson)
     );
-
-    public static List<string> DeserializeStringList(string? json)
-    {
-        if (string.IsNullOrWhiteSpace(json)) return [];
-        try
-        {
-            return JsonSerializer.Deserialize<List<string>>(json) ?? [];
-        }
-        catch
-        {
-            return [];
-        }
-    }
 
     public static string HashToken(string raw)
     {
@@ -475,7 +463,7 @@ public sealed class AuthService(
             new(JwtRegisteredClaimNames.Sub, user.Id),
             new(ClaimTypes.NameIdentifier, user.Id),
             new("auth_type", user.AuthType),
-            new("display_name", user.Profile?.DisplayName ?? "پهلوانِ مهمان")
+            new("display_name", user.Profile?.DisplayName ?? ApiText.Get("defaults.guest_display_name"))
         };
 
         var token = new JwtSecurityToken(
@@ -499,7 +487,7 @@ public sealed class AuthService(
             UserId: user.Id,
             AuthType: user.AuthType,
             IsGuest: user.AuthType == "guest",
-            DisplayName: user.Profile?.DisplayName ?? "پهلوانِ مهمان",
+            DisplayName: user.Profile?.DisplayName ?? ApiText.Get("defaults.guest_display_name"),
             StartersLocked: user.Profile?.StartersLocked ?? false,
             AccessToken: accessToken,
             AccessExpiresAtUtc: accessExp,

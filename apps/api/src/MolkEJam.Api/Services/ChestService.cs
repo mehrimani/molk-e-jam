@@ -1,176 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using MolkEJam.Api.Localization;
 using MolkEJam.Api.Data;
 
 namespace MolkEJam.Api.Services;
 
-public sealed record ChestTierSpec(
-    string Tier,
-    string NameFa,
-    TimeSpan UnlockDuration,
-    int BaseTreasuryGold
-);
-
-public sealed record CosmeticCatalogItem(
-    string CosmeticId,
-    string NameFa,
-    string Category,
-    string Rarity,
-    int DuplicateGoldValue
-);
-
-public sealed record FreeChestStatusDto(
-    int Charges,
-    int MaxCharges,
-    int RechargeHours,
-    DateTime? NextChargeAtUtc,
-    int RemainingSeconds,
-    bool IsReady
-);
-
-public sealed record PlayerChestDto(
-    string Id,
-    string Tier,
-    string TierNameFa,
-    int SlotIndex,
-    string Status,
-    int UnlockDurationSeconds,
-    DateTime GrantedAtUtc,
-    DateTime? UnlockStartedAtUtc,
-    DateTime? UnlocksAtUtc,
-    int RemainingSeconds,
-    int SpeedupGemCost,
-    bool SpeedupUsed
-);
-
-public sealed record ChestOverviewDto(
-    DateTime ServerNowUtc,
-    FreeChestStatusDto FreeChest,
-    int MaxVictorySlots,
-    IReadOnlyList<PlayerChestDto> VictoryChests
-);
-
-public sealed record OpenedCosmeticRewardDto(
-    string CosmeticId,
-    string NameFa,
-    string Category,
-    string Rarity,
-    bool IsDuplicate,
-    int DuplicateGoldAwarded
-);
-
-public sealed record OpenChestResponseDto(
-    string? ChestId,
-    string Tier,
-    string TierNameFa,
-    int TreasuryGoldAwarded,
-    int TotalTreasuryGoldAwarded,
-    OpenedCosmeticRewardDto Cosmetic,
-    WalletSnapshotDto Wallet,
-    ChestOverviewDto Overview
-);
-
-public sealed record SpeedupChestResponseDto(
-    PlayerChestDto Chest,
-    int GemsSpent,
-    WalletSnapshotDto Wallet,
-    ChestOverviewDto Overview
-);
-
-public enum ChestActionError
-{
-    None,
-    NotFound,
-    NotReady,
-    AlreadyOpened,
-    NotStarted,
-    AlreadyStarted,
-    AnotherChestUnlocking,
-    AlreadyReady,
-    InsufficientGems,
-    WalletError
-}
-
-public sealed record ChestActionResult<T>(
-    ChestActionError Error,
-    string? ErrorCode,
-    string? ErrorMessage,
-    T? Data
-);
-
-public interface IChestService
-{
-    Task<ChestOverviewDto> GetOverviewAsync(string userId, CancellationToken ct = default);
-    Task<ChestActionResult<OpenChestResponseDto>> OpenFreeChestAsync(string userId, CancellationToken ct = default);
-    Task<ChestActionResult<PlayerChestDto>> StartVictoryChestAsync(string userId, string chestId, CancellationToken ct = default);
-    Task<ChestActionResult<OpenChestResponseDto>> OpenVictoryChestAsync(string userId, string chestId, CancellationToken ct = default);
-    Task<ChestActionResult<SpeedupChestResponseDto>> SpeedupVictoryChestAsync(string userId, string chestId, CancellationToken ct = default);
-    Task<PlayerChestDto?> GrantVictoryChestForMatchAsync(string userId, Guid matchId, CancellationToken ct = default);
-}
-
-public static class RoyalChestCatalog
-{
-    public const int MaxFreeCharges = 2;
-    public const int FreeRechargeHours = 6;
-    public const int MaxVictorySlots = 4;
-
-    public static readonly ChestTierSpec Free = new("free", "صندوقِ رایگانِ گنج‌نامه", TimeSpan.FromHours(FreeRechargeHours), 60);
-    public static readonly ChestTierSpec Bronze = new("bronze", "صندوقِ برنزی", TimeSpan.FromHours(3), 120);
-    public static readonly ChestTierSpec Silver = new("silver", "صندوقِ سیمین", TimeSpan.FromHours(6), 240);
-    public static readonly ChestTierSpec Gold = new("gold", "صندوقِ زرین", TimeSpan.FromHours(12), 480);
-    public static readonly ChestTierSpec Kiani = new("kiani", "صندوقِ کیانی", TimeSpan.FromHours(24), 900);
-
-    public static readonly ChestTierSpec[] VictoryCycle =
-    [
-        Bronze, Silver, Bronze, Gold, Bronze, Silver, Bronze, Kiani
-    ];
-
-    public static ChestTierSpec GetTierSpec(string tier) => tier switch
-    {
-        "free" => Free,
-        "bronze" => Bronze,
-        "silver" => Silver,
-        "gold" => Gold,
-        "kiani" => Kiani,
-        _ => Bronze
-    };
-
-    public static int ComputeSpeedupGemCost(TimeSpan remaining)
-    {
-        if (remaining <= TimeSpan.Zero) return 0;
-        return Math.Max(1, (int)Math.Ceiling(remaining.TotalHours * 5.0));
-    }
-
-    public static readonly CosmeticCatalogItem[] FreeAndBronzePool =
-    [
-        new("dice_lapis_filigree", "تاسِ لاجوردِ تذهیب", "dice_skin", "common", 75),
-        new("frame_bronze_toranj", "قابِ ترنجِ برنزی", "avatar_frame", "common", 75),
-        new("crest_rakhsh_hoof", "نشانِ سُمِ رخش", "relic_crest", "common", 75),
-        new("dice_saffron_caravan", "تاسِ زعفرانیِ کاروان", "dice_skin", "common", 75)
-    ];
-
-    public static readonly CosmeticCatalogItem[] SilverAndGoldPool =
-    [
-        new("frame_silver_shamseh", "قابِ شمسهٔ سیمین", "avatar_frame", "rare", 150),
-        new("dice_simurgh_feather", "تاسِ پَرِ سیمرغ", "dice_skin", "rare", 150),
-        new("theme_persepolis_dawn", "تمِ سپیده‌دمِ تختِ جمشید", "board_theme", "epic", 300),
-        new("crest_gorz_gaosar", "نشانِ گرزِ گاوسار", "relic_crest", "rare", 150)
-    ];
-
-    public static readonly CosmeticCatalogItem[] KianiPool =
-    [
-        new("theme_kiani_crown_gold", "تمِ تاجِ کیانیِ زرین", "board_theme", "legendary", 600),
-        new("dice_jam_e_jam", "تاسِ جامِ جَم", "dice_skin", "legendary", 600),
-        new("frame_derafsh_kavian", "قابِ درفشِ کاویانی", "avatar_frame", "epic", 300)
-    ];
-
-    public static CosmeticCatalogItem[] GetPoolForTier(string tier) => tier switch
-    {
-        "free" or "bronze" => FreeAndBronzePool,
-        "silver" or "gold" => SilverAndGoldPool,
-        "kiani" => KianiPool,
-        _ => FreeAndBronzePool
-    };
-}
 
 public sealed class ChestService(
     AppDbContext db,
@@ -206,8 +39,8 @@ public sealed class ChestService(
                 await notificationService.SendAsync(
                     userId,
                     "chest_ready",
-                    "صندوقِ گنج‌نامه آمادهٔ گشودن است!",
-                    $"{spec.NameFa} شما آماده شد؛ برای دریافت زرِ خزانه و قلم تزئینی آن را بگشایید.",
+                    ApiText.Get("chests.ready_title"),
+                    ApiText.Format("chests.ready_body", spec.NameFa),
                     System.Text.Json.JsonSerializer.Serialize(new { chestId = chest.Id, tier = chest.Tier }),
                     ct);
             }
@@ -226,7 +59,7 @@ public sealed class ChestService(
             return Fail<OpenChestResponseDto>(
                 ChestActionError.NotReady,
                 "chest_not_ready",
-                "صندوقِ رایگانِ گنج‌نامه هنوز شارژ نشده است.");
+                ApiText.Get("chests.free_not_ready"));
         }
 
         var wasAtCap = freeState.Charges >= RoyalChestCatalog.MaxFreeCharges;
@@ -258,13 +91,13 @@ public sealed class ChestService(
             .FirstOrDefaultAsync(c => c.Id == chestId && c.UserId == userId, ct);
 
         if (chest is null)
-            return Fail<PlayerChestDto>(ChestActionError.NotFound, "chest_not_found", "صندوقِ گنج‌نامه یافت نشد.");
+            return Fail<PlayerChestDto>(ChestActionError.NotFound, "chest_not_found", ApiText.Get("chests.not_found"));
 
         if (chest.Status == "opened")
-            return Fail<PlayerChestDto>(ChestActionError.AlreadyOpened, "chest_already_opened", "این صندوق پیش‌تر گشوده شده است.");
+            return Fail<PlayerChestDto>(ChestActionError.AlreadyOpened, "chest_already_opened", ApiText.Get("chests.already_opened"));
 
         if (chest.Status != "locked")
-            return Fail<PlayerChestDto>(ChestActionError.AlreadyStarted, "chest_already_started", "شمارش معکوس این صندوق پیش‌تر آغاز شده است.");
+            return Fail<PlayerChestDto>(ChestActionError.AlreadyStarted, "chest_already_started", ApiText.Get("chests.already_started"));
 
         // Only 1 Victory Chest may be actively counting down at a time
         var otherUnlocking = await db.PlayerChests
@@ -280,7 +113,7 @@ public sealed class ChestService(
             return Fail<PlayerChestDto>(
                 ChestActionError.AnotherChestUnlocking,
                 "another_chest_unlocking",
-                "هم‌زمان تنها یک صندوقِ پیروزی می‌تواند در حال شمارش معکوس باشد.");
+                ApiText.Get("chests.another_unlocking"));
         }
 
         chest.Status = "unlocking";
@@ -298,16 +131,16 @@ public sealed class ChestService(
             .FirstOrDefaultAsync(c => c.Id == chestId && c.UserId == userId, ct);
 
         if (chest is null)
-            return Fail<OpenChestResponseDto>(ChestActionError.NotFound, "chest_not_found", "صندوقِ گنج‌نامه یافت نشد.");
+            return Fail<OpenChestResponseDto>(ChestActionError.NotFound, "chest_not_found", ApiText.Get("chests.not_found"));
 
         if (chest.Status == "opened")
-            return Fail<OpenChestResponseDto>(ChestActionError.AlreadyOpened, "chest_already_opened", "این صندوق پیش‌تر گشوده شده است.");
+            return Fail<OpenChestResponseDto>(ChestActionError.AlreadyOpened, "chest_already_opened", ApiText.Get("chests.already_opened"));
 
         if (chest.Status == "locked" || !chest.UnlocksAtUtc.HasValue)
-            return Fail<OpenChestResponseDto>(ChestActionError.NotStarted, "chest_not_started", "ابتدا باید قفل‌گشایی این صندوق را آغاز کنید.");
+            return Fail<OpenChestResponseDto>(ChestActionError.NotStarted, "chest_not_started", ApiText.Get("chests.not_started"));
 
         if (now < chest.UnlocksAtUtc.Value)
-            return Fail<OpenChestResponseDto>(ChestActionError.NotReady, "chest_not_ready", "زمان قفل‌گشایی این صندوق هنوز به پایان نرسیده است.");
+            return Fail<OpenChestResponseDto>(ChestActionError.NotReady, "chest_not_ready", ApiText.Get("chests.not_ready"));
 
         chest.Status = "opened";
         chest.OpenedAtUtc = now;
@@ -334,17 +167,17 @@ public sealed class ChestService(
             .FirstOrDefaultAsync(c => c.Id == chestId && c.UserId == userId, ct);
 
         if (chest is null)
-            return Fail<SpeedupChestResponseDto>(ChestActionError.NotFound, "chest_not_found", "صندوقِ گنج‌نامه یافت نشد.");
+            return Fail<SpeedupChestResponseDto>(ChestActionError.NotFound, "chest_not_found", ApiText.Get("chests.not_found"));
 
         if (chest.Status == "opened")
-            return Fail<SpeedupChestResponseDto>(ChestActionError.AlreadyOpened, "chest_already_opened", "این صندوق پیش‌تر گشوده شده است.");
+            return Fail<SpeedupChestResponseDto>(ChestActionError.AlreadyOpened, "chest_already_opened", ApiText.Get("chests.already_opened"));
 
         if (chest.Status == "locked" || !chest.UnlocksAtUtc.HasValue)
-            return Fail<SpeedupChestResponseDto>(ChestActionError.NotStarted, "chest_not_started", "ابتدا باید قفل‌گشایی این صندوق را آغاز کنید.");
+            return Fail<SpeedupChestResponseDto>(ChestActionError.NotStarted, "chest_not_started", ApiText.Get("chests.not_started"));
 
         var remaining = chest.UnlocksAtUtc.Value - now;
         if (remaining <= TimeSpan.Zero || chest.Status == "ready")
-            return Fail<SpeedupChestResponseDto>(ChestActionError.AlreadyReady, "chest_already_ready", "این صندوق هم‌اکنون آمادهٔ گشودن است.");
+            return Fail<SpeedupChestResponseDto>(ChestActionError.AlreadyReady, "chest_already_ready", ApiText.Get("chests.already_ready"));
 
         var gemCost = RoyalChestCatalog.ComputeSpeedupGemCost(remaining);
         var debit = await walletLedger.DebitAsync(
@@ -361,7 +194,7 @@ public sealed class ChestService(
             return Fail<SpeedupChestResponseDto>(
                 ChestActionError.InsufficientGems,
                 "insufficient_balance",
-                "موجودی گوهرِ فَرّه برای تسریع این صندوق کافی نیست.");
+                ApiText.Get("chests.insufficient_gems"));
         }
 
         if (debit.Error != WalletMutationError.None || debit.Wallet is null)
@@ -369,7 +202,7 @@ public sealed class ChestService(
             return Fail<SpeedupChestResponseDto>(
                 ChestActionError.WalletError,
                 "wallet_error",
-                debit.ErrorMessage ?? "خطا در کسر گوهرِ فَرّه.");
+                debit.ErrorMessage ?? ApiText.Get("chests.gem_debit_failed"));
         }
 
         chest.UnlocksAtUtc = now;
@@ -381,8 +214,8 @@ public sealed class ChestService(
         await notificationService.SendAsync(
             userId,
             "chest_ready",
-            "صندوقِ گنج‌نامه آمادهٔ گشودن است!",
-            $"{spec.NameFa} شما با تسریع آماده شد؛ هم‌اکنون می‌توانید آن را بگشایید.",
+            ApiText.Get("chests.ready_title"),
+            ApiText.Format("chests.ready_speedup_body", spec.NameFa),
             System.Text.Json.JsonSerializer.Serialize(new { chestId = chest.Id, tier = chest.Tier }),
             ct);
 
@@ -459,7 +292,7 @@ public sealed class ChestService(
             return Fail<OpenChestResponseDto>(
                 ChestActionError.WalletError,
                 "wallet_error",
-                baseCredit.ErrorMessage ?? "خطا در واریز زرِ خزانه.");
+                baseCredit.ErrorMessage ?? ApiText.Get("chests.gold_credit_failed"));
         }
 
         var wallet = baseCredit.Wallet;
@@ -615,25 +448,4 @@ public sealed class ChestService(
 
     private static ChestActionResult<T> Ok<T>(T data) => new(ChestActionError.None, null, null, data);
     private static ChestActionResult<T> Fail<T>(ChestActionError error, string code, string message) => new(error, code, message, default);
-}
-
-public sealed class ChestSettlementHook(IServiceScopeFactory scopeFactory) : IMatchSettlementHook
-{
-    public const int MinimumValidCycles = 4;
-
-    public async Task OnMatchSettledAsync(MatchSettlementContext context, CancellationToken ct = default)
-    {
-        if (!MatchEligibility.IsEligibleForMetaProgression(context.Room) || context.Summary.CyclesPlayed < MatchEligibility.MinValidCycles)
-            return;
-
-        var winnerStanding = context.Summary.Standings
-            .FirstOrDefault(s => s.PlayerId == context.Summary.WinnerPlayerId);
-
-        if (winnerStanding is null || string.IsNullOrWhiteSpace(winnerStanding.UserId) || winnerStanding.BotTakeoverActivated)
-            return;
-
-        using var scope = scopeFactory.CreateScope();
-        var chestService = scope.ServiceProvider.GetRequiredService<IChestService>();
-        await chestService.GrantVictoryChestForMatchAsync(winnerStanding.UserId, context.MatchId, ct);
-    }
 }

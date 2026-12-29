@@ -39,10 +39,10 @@ public static class CampaignScenarios
     [
         new CampaignChapterDef(
             Chapter: 1,
-            Title: "خوان اول: نبرد رخش و شیر",
-            Subtitle: "آزمونِ دشتِ نیزار",
-            ObjectiveTitle: "غلبه بر شیرِ بیشه با برتری فَرّه یا ورشکستگی حریف",
-            Description: "در نخستین منزلِ کارزارِ هفت‌خوان، شیرِ بیشه راهِ کاروان را بسته است. با برتری زرِ کیانی و سرزمین آغازین، میدان را در دست بگیرید.",
+            Title: EngineLocalizer.Get("campaign.chapters.1.title"),
+            Subtitle: EngineLocalizer.Get("campaign.chapters.1.subtitle"),
+            ObjectiveTitle: EngineLocalizer.Get("campaign.chapters.1.objective"),
+            Description: EngineLocalizer.Get("campaign.chapters.1.description"),
             TileAssetKey: "tile_01_tous",
             RewardTreasuryGold: 150,
             RewardFarrahXp: 100,
@@ -55,7 +55,7 @@ public static class CampaignScenarios
             Opponents:
             [
                 new CampaignBotSetup(
-                    Name: "شیرِ بیشه",
+                    Name: EngineLocalizer.Get("campaign.chapters.1.opponents.0"),
                     TokenId: "gorz",
                     AiDifficulty: "easy",
                     StartingMoney: 1200,
@@ -65,10 +65,10 @@ public static class CampaignScenarios
         ),
         new CampaignChapterDef(
             Chapter: 2,
-            Title: "خوان دوم: گذر از بیابان بی‌آب",
-            Subtitle: "تشنگیِ دشتِ سوزان",
-            ObjectiveTitle: "تصاحب راه‌های شاهی و شکستِ سرابِ کویر",
-            Description: "در گرمای کویر، کنترل راه‌های شاهی رمز بقاست. هر دو پهلوان یک راهِ شاهی در اختیار دارند؛ با مدیریت زرِ کیانی بر رقیب چیره شوید.",
+            Title: EngineLocalizer.Get("campaign.chapters.2.title"),
+            Subtitle: EngineLocalizer.Get("campaign.chapters.2.subtitle"),
+            ObjectiveTitle: EngineLocalizer.Get("campaign.chapters.2.objective"),
+            Description: EngineLocalizer.Get("campaign.chapters.2.description"),
             TileAssetKey: "tile_05_balkh",
             RewardTreasuryGold: 200,
             RewardFarrahXp: 150,
@@ -81,7 +81,7 @@ public static class CampaignScenarios
             Opponents:
             [
                 new CampaignBotSetup(
-                    Name: "سرابِ کویر",
+                    Name: EngineLocalizer.Get("campaign.chapters.2.opponents.0"),
                     TokenId: "arash",
                     AiDifficulty: "normal",
                     StartingMoney: 1500,
@@ -92,10 +92,10 @@ public static class CampaignScenarios
         ),
         new CampaignChapterDef(
             Chapter: 3,
-            Title: "خوان سوم: کشتن اژدها",
-            Subtitle: "کمربندِ آتش در نیمه‌شب",
-            ObjectiveTitle: "درهم‌شکستن اژدهای شب و پاسدارِ گذرگاه",
-            Description: "اژدهای شب سرزمین‌های آغازین را زیر چنگال گرفته است. با تکیه بر کاریزِ آناهیتا و رَزمِ پهلوانی، مسیر را بگشایید.",
+            Title: EngineLocalizer.Get("campaign.chapters.3.title"),
+            Subtitle: EngineLocalizer.Get("campaign.chapters.3.subtitle"),
+            ObjectiveTitle: EngineLocalizer.Get("campaign.chapters.3.objective"),
+            Description: EngineLocalizer.Get("campaign.chapters.3.description"),
             TileAssetKey: "tile_12_anahita",
             RewardTreasuryGold: 250,
             RewardFarrahXp: 200,
@@ -108,14 +108,14 @@ public static class CampaignScenarios
             Opponents:
             [
                 new CampaignBotSetup(
-                    Name: "اژدهای شب",
+                    Name: EngineLocalizer.Get("campaign.chapters.3.opponents.0"),
                     TokenId: "kaveh",
                     AiDifficulty: "normal",
                     StartingMoney: 1450,
                     OwnedTiles: [new CampaignTileOwnership(6), new CampaignTileOwnership(8)]
                 ),
                 new CampaignBotSetup(
-                    Name: "پاسدارِ گذرگاه",
+                    Name: EngineLocalizer.Get("campaign.chapters.3.opponents.1"),
                     TokenId: "bazuband",
                     AiDifficulty: "easy",
                     StartingMoney: 1300,
@@ -125,10 +125,10 @@ public static class CampaignScenarios
         ),
         new CampaignChapterDef(
             Chapter: 4,
-            Title: "خوان چهارم: زنِ جادو",
-            Subtitle: "چشمهٔ افسون و فریب",
-            ObjectiveTitle: "غلبه بر زنِ جادو و سایهٔ سحر در میدانِ پُرتنش",
-            Description: "زنِ جادو بر سرزمین‌های میانی سایه افکنده است؛ اما شما با مصونیتِ مالیاتی آغاز می‌کنید تا از دام افسون بگریزید.",
+            Title: EngineLocalizer.Get("campaign.chapters.4.title"),
+            Subtitle: EngineLocalizer.Get("campaign.chapters.4.subtitle"),
+            ObjectiveTitle: EngineLocalizer.Get("campaign.chapters.4.objective"),
+            Description: EngineLocalizer.Get("campaign.chapters.4.description"),
             TileAssetKey: "tile_14_dezh_sepid",
             RewardTreasuryGold: 300,
             RewardFarrahXp: 250,
@@ -141,14 +141,14 @@ public static class CampaignScenarios
             Opponents:
             [
                 new CampaignBotSetup(
-                    Name: "زنِ جادو",
+                    Name: EngineLocalizer.Get("campaign.chapters.4.opponents.0"),
                     TokenId: "jam",
                     AiDifficulty: "normal",
                     StartingMoney: 1550,
                     OwnedTiles: [new CampaignTileOwnership(11), new CampaignTileOwnership(13)]
                 ),
                 new CampaignBotSetup(
-                    Name: "سایهٔ سحر",
+                    Name: EngineLocalizer.Get("campaign.chapters.4.opponents.1"),
                     TokenId: "simurgh",
                     AiDifficulty: "normal",
                     StartingMoney: 1450,
@@ -158,10 +158,10 @@ public static class CampaignScenarios
         ),
         new CampaignChapterDef(
             Chapter: 5,
-            Title: "خوان پنجم: گرفتن اولاد مرزبان",
-            Subtitle: "دروازه‌های مازندران",
-            ObjectiveTitle: "مغلوب کردن اولادِ مرزبانِ استاد و نگهبانِ مازندران",
-            Description: "اولادِ مرزبان، فرماندهٔ زبدهٔ دیوان، بر مرزهای مازندران تسلط دارد. با کاروانسراهای هوشمندانه و رَزمِ پهلوانی، او را به زانو درآورید.",
+            Title: EngineLocalizer.Get("campaign.chapters.5.title"),
+            Subtitle: EngineLocalizer.Get("campaign.chapters.5.subtitle"),
+            ObjectiveTitle: EngineLocalizer.Get("campaign.chapters.5.objective"),
+            Description: EngineLocalizer.Get("campaign.chapters.5.description"),
             TileAssetKey: "tile_21_mazandaran",
             RewardTreasuryGold: 350,
             RewardFarrahXp: 300,
@@ -174,7 +174,7 @@ public static class CampaignScenarios
             Opponents:
             [
                 new CampaignBotSetup(
-                    Name: "اولادِ مرزبان",
+                    Name: EngineLocalizer.Get("campaign.chapters.5.opponents.0"),
                     TokenId: "taj",
                     AiDifficulty: "master",
                     StartingMoney: 1650,
@@ -182,7 +182,7 @@ public static class CampaignScenarios
                     StartingPosition: 20
                 ),
                 new CampaignBotSetup(
-                    Name: "نگهبانِ مازندران",
+                    Name: EngineLocalizer.Get("campaign.chapters.5.opponents.1"),
                     TokenId: "siavash",
                     AiDifficulty: "normal",
                     StartingMoney: 1400,
@@ -192,10 +192,10 @@ public static class CampaignScenarios
         ),
         new CampaignChapterDef(
             Chapter: 6,
-            Title: "خوان ششم: نبرد با ارژنگ دیو",
-            Subtitle: "اردوگاهِ دیوانِ مازندران",
-            ObjectiveTitle: "پیروزی در نبردِ چهارنفره برابر ارژنگ دیو و سپاهیانش",
-            Description: "ارژنگ دیو با دو سردار خود گرداگرد میدان را گرفته‌اند. با بهره‌گیری از فَرّهٔ ویژه و ساخت دژِ شاهی، سپاه دیوان را درهم بشکنید.",
+            Title: EngineLocalizer.Get("campaign.chapters.6.title"),
+            Subtitle: EngineLocalizer.Get("campaign.chapters.6.subtitle"),
+            ObjectiveTitle: EngineLocalizer.Get("campaign.chapters.6.objective"),
+            Description: EngineLocalizer.Get("campaign.chapters.6.description"),
             TileAssetKey: "tile_27_simurgh",
             RewardTreasuryGold: 450,
             RewardFarrahXp: 400,
@@ -208,7 +208,7 @@ public static class CampaignScenarios
             Opponents:
             [
                 new CampaignBotSetup(
-                    Name: "ارژنگ دیو",
+                    Name: EngineLocalizer.Get("campaign.chapters.6.opponents.0"),
                     TokenId: "gorz",
                     AiDifficulty: "master",
                     StartingMoney: 1750,
@@ -216,14 +216,14 @@ public static class CampaignScenarios
                     StartingHaftKhan: 2
                 ),
                 new CampaignBotSetup(
-                    Name: "سردارِ دیوان",
+                    Name: EngineLocalizer.Get("campaign.chapters.6.opponents.1"),
                     TokenId: "kaveh",
                     AiDifficulty: "normal",
                     StartingMoney: 1500,
                     OwnedTiles: [new CampaignTileOwnership(19)]
                 ),
                 new CampaignBotSetup(
-                    Name: "طلایه‌دارِ شب",
+                    Name: EngineLocalizer.Get("campaign.chapters.6.opponents.2"),
                     TokenId: "arash",
                     AiDifficulty: "normal",
                     StartingMoney: 1450,
@@ -233,10 +233,10 @@ public static class CampaignScenarios
         ),
         new CampaignChapterDef(
             Chapter: 7,
-            Title: "خوان هفتم: دیوِ سپید",
-            Subtitle: "غارِ تاریکِ دماوند",
-            ObjectiveTitle: "فتح خوان پایانی و شکستِ دیوِ سپید برای آزادیِ کاووس‌شاه",
-            Description: "دیوِ سپید با یک نشانِ فَرّهٔ ایزدی و دژهای پرقدرت در دماوند و تخت‌جمشید در انتظار است. تمام هنرِ پهلوانی خود را برای پیروزی نهایی به کار گیرید.",
+            Title: EngineLocalizer.Get("campaign.chapters.7.title"),
+            Subtitle: EngineLocalizer.Get("campaign.chapters.7.subtitle"),
+            ObjectiveTitle: EngineLocalizer.Get("campaign.chapters.7.objective"),
+            Description: EngineLocalizer.Get("campaign.chapters.7.description"),
             TileAssetKey: "tile_37_damavand",
             RewardTreasuryGold: 600,
             RewardFarrahXp: 500,
@@ -249,7 +249,7 @@ public static class CampaignScenarios
             Opponents:
             [
                 new CampaignBotSetup(
-                    Name: "دیوِ سپید",
+                    Name: EngineLocalizer.Get("campaign.chapters.7.opponents.0"),
                     TokenId: "taj",
                     AiDifficulty: "master",
                     StartingMoney: 1900,
@@ -259,14 +259,14 @@ public static class CampaignScenarios
                     StartingFarrahBadges: 1
                 ),
                 new CampaignBotSetup(
-                    Name: "جادوگرِ مازندران",
+                    Name: EngineLocalizer.Get("campaign.chapters.7.opponents.1"),
                     TokenId: "jam",
                     AiDifficulty: "master",
                     StartingMoney: 1600,
                     OwnedTiles: [new CampaignTileOwnership(34)]
                 ),
                 new CampaignBotSetup(
-                    Name: "سپهبدِ تاریکی",
+                    Name: EngineLocalizer.Get("campaign.chapters.7.opponents.2"),
                     TokenId: "bazuband",
                     AiDifficulty: "normal",
                     StartingMoney: 1500,
@@ -279,7 +279,7 @@ public static class CampaignScenarios
     public static CampaignChapterDef GetChapter(int chapter)
     {
         if (chapter < 1 || chapter > TotalChapters)
-            throw new ArgumentOutOfRangeException(nameof(chapter), chapter, "شمارهٔ خوانِ کارزار باید بین ۱ تا ۷ باشد.");
+            throw new ArgumentOutOfRangeException(nameof(chapter), chapter, EngineLocalizer.Get("campaign.errors.chapter_range"));
 
         return Chapters[chapter - 1];
     }

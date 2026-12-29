@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using MolkEJam.Api.Localization;
 using Microsoft.EntityFrameworkCore;
 using MolkEJam.Api.Data;
 
@@ -98,10 +99,42 @@ public interface IWalletLedgerService
 
 public sealed class WalletConcurrencyGate
 {
-    private readonly ConcurrentDictionary<string, SemaphoreSlim> _locks = new(StringComparer.Ordinal);
+    private sealed class GateEntry
+    {
+        public SemaphoreSlim Semaphore { get; } = new(1, 1);
+        public long LastUsedTicks;
+    }
 
-    public SemaphoreSlim GetUserGate(string userId) =>
-        _locks.GetOrAdd(userId, static _ => new SemaphoreSlim(1, 1));
+    private readonly ConcurrentDictionary<string, GateEntry> _locks = new(StringComparer.Ordinal);
+    private int _operationCount;
+    private static readonly TimeSpan IdleTtl = TimeSpan.FromMinutes(30);
+    private const int PruneInterval = 256;
+
+    public SemaphoreSlim GetUserGate(string userId)
+    {
+        var nowTicks = DateTime.UtcNow.Ticks;
+        var entry = _locks.GetOrAdd(userId, static _ => new GateEntry());
+        Volatile.Write(ref entry.LastUsedTicks, nowTicks);
+
+        if ((Interlocked.Increment(ref _operationCount) % PruneInterval) == 0)
+        {
+            PruneIdle(nowTicks);
+        }
+
+        return entry.Semaphore;
+    }
+
+    private void PruneIdle(long nowTicks)
+    {
+        var cutoffTicks = nowTicks - IdleTtl.Ticks;
+        foreach (var (key, entry) in _locks)
+        {
+            if (Volatile.Read(ref entry.LastUsedTicks) < cutoffTicks && entry.Semaphore.CurrentCount == 1)
+            {
+                _locks.TryRemove(new KeyValuePair<string, GateEntry>(key, entry));
+            }
+        }
+    }
 }
 
 public sealed class WalletLedgerService(
@@ -203,26 +236,26 @@ public sealed class WalletLedgerService(
         CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(userId))
-            return Fail(WalletMutationError.InvalidInput, "شناسهٔ کاربر نامعتبر است.");
+            return Fail(WalletMutationError.InvalidInput, ApiText.Get("wallet.invalid_user_id"));
 
         var normalizedCurrency = WalletCurrencies.Normalize(currency);
         if (normalizedCurrency is null)
-            return Fail(WalletMutationError.InvalidInput, "نوع ارز باید treasury_gold یا farrah_gems باشد.");
+            return Fail(WalletMutationError.InvalidInput, ApiText.Get("wallet.invalid_currency"));
 
         if (amount <= 0)
-            return Fail(WalletMutationError.InvalidInput, "مبلغ تراکنش باید عددی مثبت باشد.");
+            return Fail(WalletMutationError.InvalidInput, ApiText.Get("wallet.positive_amount_required"));
 
         var trimmedKey = idempotencyKey?.Trim();
         if (string.IsNullOrWhiteSpace(trimmedKey) || trimmedKey.Length > 128)
-            return Fail(WalletMutationError.InvalidInput, "کلید یکتای تراکنش (IdempotencyKey) الزامی است.");
+            return Fail(WalletMutationError.InvalidInput, ApiText.Get("wallet.idempotency_required"));
 
         var trimmedReason = reason?.Trim();
         if (string.IsNullOrWhiteSpace(trimmedReason) || trimmedReason.Length > 128)
-            return Fail(WalletMutationError.InvalidInput, "دلیل تراکنش الزامی است.");
+            return Fail(WalletMutationError.InvalidInput, ApiText.Get("wallet.reason_required"));
 
         var trimmedRef = string.IsNullOrWhiteSpace(referenceId) ? null : referenceId.Trim();
         if (trimmedRef is not null && trimmedRef.Length > 128)
-            return Fail(WalletMutationError.InvalidInput, "شناسهٔ مرجع بیش از حد طولانی است.");
+            return Fail(WalletMutationError.InvalidInput, ApiText.Get("wallet.reference_too_long"));
 
         var userGate = gate.GetUserGate(userId);
         await userGate.WaitAsync(ct);
@@ -245,7 +278,7 @@ public sealed class WalletLedgerService(
                     .FirstOrDefaultAsync(u => u.Id == userId, ct);
 
                 if (user is null)
-                    return Fail(WalletMutationError.UserNotFound, "کاربر یافت نشد.");
+                    return Fail(WalletMutationError.UserNotFound, ApiText.Get("wallet.user_not_found"));
 
                 var now = timeProvider.GetUtcNow().UtcDateTime;
                 var wallet = user.Wallet;
@@ -277,7 +310,7 @@ public sealed class WalletLedgerService(
                     }
                     catch (OverflowException)
                     {
-                        return Fail(WalletMutationError.InvalidInput, "مبلغ واریز از سقف مجاز کیف پول بیشتر است.");
+                        return Fail(WalletMutationError.InvalidInput, ApiText.Get("wallet.amount_exceeds_max"));
                     }
                     signedDelta = amount;
                 }
@@ -285,8 +318,8 @@ public sealed class WalletLedgerService(
                 {
                     if (currentBalance < amount)
                     {
-                        var currencyFa = normalizedCurrency == WalletCurrencies.TreasuryGold ? "زرِ خزانه" : "گوهرِ فَرّه";
-                        return Fail(WalletMutationError.InsufficientBalance, $"موجودی {currencyFa} برای این برداشت کافی نیست.");
+                        var currencyFa = ApiText.Get(normalizedCurrency == WalletCurrencies.TreasuryGold ? "defaults.currency_gold" : "defaults.currency_gems");
+                        return Fail(WalletMutationError.InsufficientBalance, ApiText.Format("wallet.insufficient_balance", currencyFa));
                     }
                     newBalance = currentBalance - amount;
                     signedDelta = -amount;
@@ -350,7 +383,7 @@ public sealed class WalletLedgerService(
                 }
             }
 
-            return Fail(WalletMutationError.ConcurrencyConflict, "تداخل هم‌زمانی در به‌روزرسانی کیف پول؛ لطفاً دوباره تلاش کنید.");
+            return Fail(WalletMutationError.ConcurrencyConflict, ApiText.Get("wallet.concurrency_conflict"));
         }
         finally
         {
@@ -371,7 +404,7 @@ public sealed class WalletLedgerService(
             !string.Equals(existingTx.Direction, direction, StringComparison.Ordinal) ||
             existingTx.Amount != amount)
         {
-            return Fail(WalletMutationError.IdempotencyConflict, "این IdempotencyKey پیش‌تر برای تراکنش دیگری ثبت شده است.");
+            return Fail(WalletMutationError.IdempotencyConflict, ApiText.Get("wallet.idempotency_conflict"));
         }
 
         var wallet = await GetOrCreateWalletAsync(userId, ct);

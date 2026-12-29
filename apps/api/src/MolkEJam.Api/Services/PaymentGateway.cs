@@ -1,3 +1,5 @@
+using MolkEJam.Api.Localization;
+
 namespace MolkEJam.Api.Services;
 
 public static class PaymentProviders
@@ -119,7 +121,7 @@ public sealed class DevPaymentGateway : IPaymentGateway
                 Currency: request.Currency,
                 Amount: 0,
                 ErrorCode: "payment_verification_failed",
-                ErrorMessage: "رسید پرداخت توسط درگاه تأیید نشد."));
+                ErrorMessage: ApiText.Get("payment.receipt_rejected")));
         }
 
         return Task.FromResult(new PaymentGatewayVerifyResult(

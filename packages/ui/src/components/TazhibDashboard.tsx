@@ -4,6 +4,7 @@ import type { GameState } from '@molk/contracts';
 import { TOKENS } from '@molk/game-data';
 import { HERO_ASSET_KEYS, TOKEN_ASSET_KEYS } from '@molk/assets';
 import { toFa, type ThemePalette } from '@molk/theme';
+import { t, td } from '@molk/i18n';
 
 export interface TazhibDashboardProps {
   state: GameState;
@@ -17,10 +18,10 @@ export interface TazhibDashboardProps {
 const FEATURED_HERO_IDS = ['rakhsh', 'derafsh', 'jam', 'arash'] as const;
 
 const HERO_STATS: Record<string, [string, string, string, string, string]> = {
-  rakhsh: ['۸۴', '۱۳۲', '۶۷', '۹۸', '۱۱۰'],
-  derafsh: ['۷۸', '۱۴۵', '۹۴', '۸۸', '۱۲۲'],
-  jam: ['۷۴', '۹۶', '۱۵۰', '۹۲', '۱۴۰'],
-  arash: ['۸۱', '۱۴۸', '۸۹', '۹۰', '۱۱۸']
+  rakhsh: ['84', '132', '67', '98', '110'],
+  derafsh: ['78', '145', '94', '88', '122'],
+  jam: ['74', '96', '150', '92', '140'],
+  arash: ['81', '148', '89', '90', '118']
 };
 
 export const TazhibDashboard: React.FC<TazhibDashboardProps> = ({
@@ -52,7 +53,7 @@ export const TazhibDashboard: React.FC<TazhibDashboardProps> = ({
   const heroArtKey = HERO_ASSET_KEYS[heroToken.id] || heroToken.heroAssetKey;
   const heroArtUri = heroArtKey ? assetUrls[heroArtKey] : undefined;
   const humanPlayer = state.players.find((p) => !p.isAI) || state.players[0];
-  const stats = HERO_STATS[heroToken.id] || ['۸۰', '۱۰۵', '۹۲', '۹۶', '۱۱۰'];
+  const stats = (HERO_STATS[heroToken.id] || ['80', '105', '92', '96', '110']).map(toFa);
 
   const hh = String(Math.floor(chestSec / 3600)).padStart(2, '0');
   const mm = String(Math.floor((chestSec % 3600) / 60)).padStart(2, '0');
@@ -102,12 +103,12 @@ export const TazhibDashboard: React.FC<TazhibDashboardProps> = ({
             {/* Top Floating Badges + Hero Switcher */}
             <View style={styles.heroTopRow}>
               <View style={[styles.rankPill, { borderColor: theme.goldBright, backgroundColor: theme.scrimStrong }]}>
-                <Text style={[styles.rankPillText, { color: theme.goldBright }]}>رتبه ۴۷</Text>
+                <Text style={[styles.rankPillText, { color: theme.goldBright }]}>{t('ui.dashboard.rankBadge')}</Text>
               </View>
               <View style={styles.heroSwitchRow}>
                 {FEATURED_HERO_IDS.map((hid) => {
-                  const t = TOKENS.find((x) => x.id === hid);
-                  if (!t) return null;
+                  const tokItem = TOKENS.find((x) => x.id === hid);
+                  if (!tokItem) return null;
                   const active = hid === selectedHeroId;
                   return (
                     <Pressable
@@ -122,7 +123,7 @@ export const TazhibDashboard: React.FC<TazhibDashboardProps> = ({
                       ]}
                     >
                       <Text style={[styles.heroSwitchText, active && { color: theme.goldBright }]}>
-                        {t.heroName.split(' ')[0].replace('ِ', '')}
+                        {tokItem.heroName.split(' ')[0].replace('\u0650', '')}
                       </Text>
                     </Pressable>
                   );
@@ -133,7 +134,7 @@ export const TazhibDashboard: React.FC<TazhibDashboardProps> = ({
             {/* Hero Name Overlay */}
             <View style={styles.heroNameBox}>
               <Text style={[styles.heroSub, { color: theme.goldBright }]}>
-                {heroToken.heroTitle} • {heroToken.motifName || 'تذهیبِ شاهانه'}
+                {heroToken.heroTitle} • {heroToken.motifName || t('ui.dashboard.defaultMotif')}
               </Text>
               <Text style={styles.heroTitle}>{heroToken.heroName}</Text>
             </View>
@@ -143,10 +144,10 @@ export const TazhibDashboard: React.FC<TazhibDashboardProps> = ({
           <View style={styles.heroBody}>
             <View style={styles.xpRow}>
               <Text style={[styles.xpMain, { color: theme.goldBright }]}>
-                {toFa(humanPlayer.money.toLocaleString())} <Text style={styles.xpMuted}>زرِ همراه</Text>
+                {toFa(humanPlayer.money.toLocaleString())} <Text style={styles.xpMuted}>{t('ui.dashboard.companionGold')}</Text>
               </Text>
               <Text style={[styles.xpPct, { color: theme.accent }]}>
-                فَرّه: {toFa(humanPlayer.farrahBadges)}/۳
+                {t('ui.dashboard.farrahRatio', { current: toFa(humanPlayer.farrahBadges) })}
               </Text>
             </View>
             <View style={styles.progressTrack}>
@@ -160,11 +161,11 @@ export const TazhibDashboard: React.FC<TazhibDashboardProps> = ({
 
             <View style={[styles.statsRow, { borderTopColor: theme.goldDim }]}>
               {[
-                ['زور بازو', stats[0], false],
-                ['تاخت', stats[1], true],
-                ['خرد', stats[2], false],
-                ['پایداری', stats[3], false],
-                ['فَرّه', stats[4], false]
+                [t('ui.dashboard.stats.zoor'), stats[0], false],
+                [t('ui.dashboard.stats.takht'), stats[1], true],
+                [t('ui.dashboard.stats.kherad'), stats[2], false],
+                [t('ui.dashboard.stats.paydari'), stats[3], false],
+                [t('ui.dashboard.stats.farrah'), stats[4], false]
               ].map(([label, val, highlight]) => (
                 <View
                   key={String(label)}
@@ -204,14 +205,14 @@ export const TazhibDashboard: React.FC<TazhibDashboardProps> = ({
         {/* Daily Khans */}
         <View style={[styles.card, cardSurface, webGlow]}>
           <View style={styles.cardHeaderRow}>
-            <Text style={[styles.cardTitle, { color: theme.goldBright }]}>خوان‌های روزانه</Text>
-            <Text style={styles.cardMeta}>۲ از ۳ تکمیل • تجدید در ۹ ساعت</Text>
+            <Text style={[styles.cardTitle, { color: theme.goldBright }]}>{t('ui.dashboard.dailyKhansTitle')}</Text>
+            <Text style={styles.cardMeta}>{t('ui.dashboard.dailyKhansMeta')}</Text>
           </View>
           <View style={styles.questGrid}>
             {[
-              { title: 'آشیانهٔ سیمرغ', sub: '۲۰ / ۲۰ پرِ طلایی', reward: '+۴۰۰ فَرّه', done: true, pct: '100%', img: assetUrls.tile_27_simurgh },
-              { title: 'کاخِ آپادانا', sub: 'کاروانسرا ساخته شد', reward: '+۲۵۰ زر', done: true, pct: '100%', img: assetUrls.tile_39_persepolis },
-              { title: 'دژِ سپید', sub: '۱ از ۳ رَزم پهلوانی', reward: '+۶۰۰ فَرّه', done: false, pct: '38%', img: assetUrls.tile_14_dezh_sepid }
+              { title: t('ui.dashboard.q1Title'), sub: t('ui.dashboard.q1Sub'), reward: t('ui.dashboard.q1Reward'), done: true, pct: '100%', img: assetUrls.tile_27_simurgh },
+              { title: t('ui.dashboard.q2Title'), sub: t('ui.dashboard.q2Sub'), reward: t('ui.dashboard.q2Reward'), done: true, pct: '100%', img: assetUrls.tile_39_persepolis },
+              { title: t('ui.dashboard.q3Title'), sub: t('ui.dashboard.q3Sub'), reward: t('ui.dashboard.q3Reward'), done: false, pct: '38%', img: assetUrls.tile_14_dezh_sepid }
             ].map((q) => (
               <Pressable
                 key={q.title}
@@ -233,7 +234,7 @@ export const TazhibDashboard: React.FC<TazhibDashboardProps> = ({
                       { backgroundColor: q.done ? theme.success : theme.accent }
                     ]}
                   >
-                    <Text style={styles.questBadgeText}>{q.done ? '✓' : 'فعال'}</Text>
+                    <Text style={styles.questBadgeText}>{q.done ? '✓' : t('ui.dashboard.questActive')}</Text>
                   </View>
                 </View>
                 <View style={styles.questBottom}>
@@ -256,16 +257,16 @@ export const TazhibDashboard: React.FC<TazhibDashboardProps> = ({
         {/* Achievements Ribbon */}
         <View style={[styles.card, cardSurface, webGlow, styles.achRow]}>
           <View>
-            <Text style={[styles.cardMeta, { color: theme.goldBright }]}>نشان‌های افتخار</Text>
+            <Text style={[styles.cardMeta, { color: theme.goldBright }]}>{t('ui.dashboard.achievementsLabel')}</Text>
             <Text style={[styles.achBig, { color: theme.goldBright }]}>
-              ۸۶ <Text style={styles.achTotal}>از ۱۴۰</Text>
+              {t('ui.dashboard.achievementsCount')} <Text style={styles.achTotal}>{t('ui.dashboard.achievementsTotal')}</Text>
             </Text>
           </View>
           <View style={styles.achIcons}>
             {[
-              { key: 'token_gorz', label: 'دیوکش' },
-              { key: 'token_arash', label: 'مرزآفرین' },
-              { key: 'token_simurgh', label: 'سیمرغ‌یار' }
+              { key: 'token_gorz', label: t('ui.dashboard.achDivkosh') },
+              { key: 'token_arash', label: t('ui.dashboard.achMarzafarin') },
+              { key: 'token_simurgh', label: t('ui.dashboard.achSimurghyar') }
             ].map((a) => (
               <View key={a.label} style={styles.achItem}>
                 <View style={[styles.relicRing, { borderColor: theme.goldBright }]}>
@@ -288,18 +289,18 @@ export const TazhibDashboard: React.FC<TazhibDashboardProps> = ({
         <View style={styles.row3}>
           <View style={[styles.card, cardSurface, webGlow, styles.metricCard]}>
             <View style={styles.cardHeaderRow}>
-              <Text style={[styles.metricLabel, { color: theme.goldBright }]}>زرِ کیانی</Text>
+              <Text style={[styles.metricLabel, { color: theme.goldBright }]}>{t('ui.dashboard.goldLabel')}</Text>
               <Text style={styles.metricIcon}>🪙</Text>
             </View>
-            <Text style={[styles.metricVal, { color: theme.goldBright }]}>۱۲۸٬۴۵۰</Text>
+            <Text style={[styles.metricVal, { color: theme.goldBright }]}>{t('ui.dashboard.goldSample')}</Text>
           </View>
 
           <View style={[styles.card, cardSurface, webGlow, styles.metricCard]}>
             <View style={styles.cardHeaderRow}>
-              <Text style={[styles.metricLabel, { color: theme.accent }]}>گوهرِ فَرّه</Text>
+              <Text style={[styles.metricLabel, { color: theme.accent }]}>{t('ui.dashboard.gemsLabel')}</Text>
               <Text style={styles.metricIcon}>💎</Text>
             </View>
-            <Text style={[styles.metricVal, { color: '#FFFFFF' }]}>۱٬۲۴۰</Text>
+            <Text style={[styles.metricVal, { color: '#FFFFFF' }]}>{t('ui.dashboard.gemsSample')}</Text>
           </View>
 
           <View style={[styles.card, cardSurface, webGlow, styles.seasonCard]}>
@@ -308,8 +309,8 @@ export const TazhibDashboard: React.FC<TazhibDashboardProps> = ({
             )}
             <View style={[styles.questScrim, { opacity: 0.65 }]} />
             <View style={styles.seasonInner}>
-              <Text style={[styles.seasonTag, { color: theme.goldBright }]}>فصل هفتم</Text>
-              <Text style={styles.seasonTitle}>سیمرغ و اختران</Text>
+              <Text style={[styles.seasonTag, { color: theme.goldBright }]}>{t('ui.dashboard.seasonTag')}</Text>
+              <Text style={styles.seasonTitle}>{t('ui.dashboard.seasonTitle')}</Text>
               <View style={styles.miniBar}>
                 <View style={[styles.miniBarFill, { width: '48%', backgroundColor: theme.goldBright }]} />
               </View>
@@ -326,11 +327,11 @@ export const TazhibDashboard: React.FC<TazhibDashboardProps> = ({
             <View style={{ flex: 1, gap: 6 }}>
               <View style={styles.cardHeaderRow}>
                 <View>
-                  <Text style={styles.cardMeta}>لیگِ شاهنشاهی</Text>
-                  <Text style={[styles.leagueName, { color: theme.goldBright }]}>مرزبانِ کیانی دوم</Text>
+                  <Text style={styles.cardMeta}>{t('ui.dashboard.leagueLabel')}</Text>
+                  <Text style={[styles.leagueName, { color: theme.goldBright }]}>{t('ui.dashboard.leagueName')}</Text>
                 </View>
                 <View style={[styles.leagueChip, { borderColor: theme.cardBorder, backgroundColor: theme.accentFaint }]}>
-                  <Text style={[styles.leagueChipText, { color: theme.goldBright }]}>۱۶۰ تا کیانی یکم</Text>
+                  <Text style={[styles.leagueChipText, { color: theme.goldBright }]}>{t('ui.dashboard.leagueNext')}</Text>
                 </View>
               </View>
               <View style={styles.segRow}>
@@ -351,7 +352,7 @@ export const TazhibDashboard: React.FC<TazhibDashboardProps> = ({
               )}
             </View>
             <View>
-              <Text style={[styles.cardMeta, { color: theme.goldBright }]}>گشودنِ صندوق گنج‌نامه</Text>
+              <Text style={[styles.cardMeta, { color: theme.goldBright }]}>{t('ui.dashboard.chestTitle')}</Text>
               <Text style={styles.timerVal}>{toFa(`${hh}:${mm}:${ss}`)}</Text>
             </View>
           </View>
@@ -364,12 +365,12 @@ export const TazhibDashboard: React.FC<TazhibDashboardProps> = ({
           <View style={styles.eventInner}>
             <View style={[styles.eventPill, { borderColor: theme.goldBright, backgroundColor: theme.scrimStrong }]}>
               <Text style={[styles.eventPillText, { color: theme.goldBright }]}>
-                رویداد حماسی • ۴ روز و ۱۲ ساعت باقی‌مانده
+                {t('ui.dashboard.eventPill')}
               </Text>
             </View>
             <View style={{ gap: 8 }}>
-              <Text style={styles.eventTitle}>{theme.eventTitleFa}</Text>
-              <Text style={styles.eventDesc}>{theme.eventDescFa}</Text>
+              <Text style={styles.eventTitle}>{td(theme.eventTitleKey)}</Text>
+              <Text style={styles.eventDesc}>{td(theme.eventDescKey)}</Text>
               <View style={styles.eventActions}>
                 <Pressable
                   onPress={onEnterBoard}
@@ -381,19 +382,19 @@ export const TazhibDashboard: React.FC<TazhibDashboardProps> = ({
                       : {}
                   ]}
                 >
-                  <Text style={[styles.ctaBtnText, { color: theme.ctaText }]}>🎲 ورود به میدان نبرد</Text>
+                  <Text style={[styles.ctaBtnText, { color: theme.ctaText }]}>{t('ui.dashboard.enterBoard')}</Text>
                 </Pressable>
                 <Pressable
                   onPress={onStartNewMatch}
                   style={[styles.secondaryBtn, { borderColor: theme.goldBright, backgroundColor: theme.scrimStrong }]}
                 >
-                  <Text style={[styles.secondaryBtnText, { color: theme.textLight }]}>🔥 بازی جدید</Text>
+                  <Text style={[styles.secondaryBtnText, { color: theme.textLight }]}>{t('ui.dashboard.newMatch')}</Text>
                 </Pressable>
                 <Pressable
                   onPress={onOpenEncyclopedia}
                   style={[styles.secondaryBtn, { borderColor: theme.cardBorder, backgroundColor: theme.scrimStrong }]}
                 >
-                  <Text style={[styles.secondaryBtnText, { color: theme.goldBright }]}>📖 آموزشگاه</Text>
+                  <Text style={[styles.secondaryBtnText, { color: theme.goldBright }]}>{t('ui.dashboard.encyclopedia')}</Text>
                 </Pressable>
               </View>
             </View>
@@ -404,8 +405,8 @@ export const TazhibDashboard: React.FC<TazhibDashboardProps> = ({
         <View style={styles.row3Bottom}>
           {/* Haft-Khan */}
           <View style={[styles.card, cardSurface, webGlow, styles.haftCard]}>
-            <Text style={[styles.cardTitle, { color: theme.goldBright }]}>هفت‌خوانِ رستم</Text>
-            <Text style={styles.cardMeta}>خوان {toFa(Math.max(1, humanPlayer.haftKhan))} از ۷ • گذر از بیشهٔ مازندران</Text>
+            <Text style={[styles.cardTitle, { color: theme.goldBright }]}>{t('ui.dashboard.haftKhanTitle')}</Text>
+            <Text style={styles.cardMeta}>{t('ui.dashboard.haftKhanMeta', { step: toFa(Math.max(1, humanPlayer.haftKhan)) })}</Text>
             <View style={styles.nodesRow}>
               {[1, 2, 3, 4, 5, 6, 7].map((n) => {
                 const done = n <= humanPlayer.haftKhan;
@@ -428,15 +429,15 @@ export const TazhibDashboard: React.FC<TazhibDashboardProps> = ({
               onPress={onEnterBoard}
               style={[styles.miniCta, { borderColor: theme.cardBorderStrong, backgroundColor: theme.accentFaint }]}
             >
-              <Text style={[styles.miniCtaText, { color: theme.accent }]}>ادامهٔ سفر روی تخته ←</Text>
+              <Text style={[styles.miniCtaText, { color: theme.accent }]}>{t('ui.dashboard.continueJourney')}</Text>
             </Pressable>
           </View>
 
           {/* Relics Grid */}
           <View style={[styles.card, cardSurface, webGlow, styles.relicsCard]}>
             <View style={styles.cardHeaderRow}>
-              <Text style={[styles.cardTitle, { color: theme.goldBright }]}>گنجینه</Text>
-              <Text style={styles.cardMeta}>۶۴/۸۰</Text>
+              <Text style={[styles.cardTitle, { color: theme.goldBright }]}>{t('ui.dashboard.treasuryTitle')}</Text>
+              <Text style={styles.cardMeta}>{t('ui.dashboard.treasuryCount')}</Text>
             </View>
             <View style={styles.relicsGrid}>
               {['token_rakhsh', 'token_simurgh', 'token_jam', 'token_gorz', 'token_arash', 'token_derafsh'].map((k) => (
@@ -454,8 +455,8 @@ export const TazhibDashboard: React.FC<TazhibDashboardProps> = ({
           {/* Live Player Ranking */}
           <View style={[styles.card, cardSurface, webGlow, styles.rankCard]}>
             <View style={styles.cardHeaderRow}>
-              <Text style={[styles.cardTitle, { color: theme.goldBright }]}>ردهٔ پهلوانان</Text>
-              <Text style={[styles.cardMeta, { color: theme.accent }]}>زنده</Text>
+              <Text style={[styles.cardTitle, { color: theme.goldBright }]}>{t('ui.dashboard.rankingTitle')}</Text>
+              <Text style={[styles.cardMeta, { color: theme.accent }]}>{t('ui.dashboard.rankingLive')}</Text>
             </View>
             <View style={{ gap: 6 }}>
               {sortedPlayers.map((p, idx) => {
@@ -487,7 +488,7 @@ export const TazhibDashboard: React.FC<TazhibDashboardProps> = ({
                         <Text>{tok.symbol}</Text>
                       )}
                       <Text numberOfLines={1} style={styles.rankName}>
-                        {p.name.replace(' (هوش مصنوعی)', '')}
+                        {p.name.replace(t('ui.dashboard.aiSuffix'), '')}
                       </Text>
                     </View>
                     <Text style={[styles.rankMoney, { color: theme.goldBright }]}>{toFa(p.money)}</Text>

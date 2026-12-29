@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import type { SeasonOverviewDto, SeasonRewardDto, SeasonTrack } from '@molk/contracts';
+import type { SeasonOverviewDto, SeasonTrack } from '@molk/contracts';
 import { t } from '@molk/i18n';
 import { toFa } from '@molk/theme';
 import { formatFaBalance } from '../../../shared/lib/persianFormat';
+import { SeasonTierRow } from './SeasonTierRow';
 
 interface SeasonPassModalProps {
   visible: boolean;
@@ -22,16 +23,6 @@ function formatRemainingDaysFa(remainingSeconds: number): string {
     return t('season.time.daysHoursRemaining', { days: toFa(days), hours: toFa(hours) });
   }
   return t('season.time.hoursRemaining', { hours: toFa(hours) });
-}
-
-function formatNumFa(val: number): string {
-  return formatFaBalance(val);
-}
-
-function rewardIcon(reward: SeasonRewardDto): string {
-  if (reward.type === 'farrah_gems') return '💎';
-  if (reward.type === 'cosmetic') return '✨';
-  return '🪙';
 }
 
 export const SeasonPassModal: React.FC<SeasonPassModalProps> = ({
@@ -94,7 +85,6 @@ export const SeasonPassModal: React.FC<SeasonPassModalProps> = ({
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header Banner */}
         <div style={{ position: 'relative', padding: '18px 20px', overflow: 'hidden', flexShrink: 0 }}>
           {bannerUrl && (
             <img
@@ -145,8 +135,8 @@ export const SeasonPassModal: React.FC<SeasonPassModalProps> = ({
                   </span>
                   <span style={{ color: '#cbd5e1' }}>
                     {t('season.progress.xpAndPeak', {
-                      xp: formatNumFa(season.seasonXp),
-                      maxXp: formatNumFa(season.maxSeasonXp),
+                      xp: formatFaBalance(season.seasonXp),
+                      maxXp: formatFaBalance(season.maxSeasonXp),
                       peak: season.peakLeagueTierNameFa
                     })}
                   </span>
@@ -157,7 +147,6 @@ export const SeasonPassModal: React.FC<SeasonPassModalProps> = ({
               </div>
             )}
 
-            {/* Royal Pass Banner */}
             {season && (
               <div
                 className="flex-between"
@@ -217,7 +206,6 @@ export const SeasonPassModal: React.FC<SeasonPassModalProps> = ({
           </div>
         </div>
 
-        {/* Column Headers */}
         <div
           style={{
             display: 'grid',
@@ -235,7 +223,6 @@ export const SeasonPassModal: React.FC<SeasonPassModalProps> = ({
           <span style={{ color: '#fcd34d' }}>{t('season.columns.royalTrack')}</span>
         </div>
 
-        {/* 50-Tier Scrollable List */}
         <div
           style={{
             flex: 1,
@@ -248,108 +235,13 @@ export const SeasonPassModal: React.FC<SeasonPassModalProps> = ({
         >
           {season ? (
             season.tiers.map((tier) => (
-              <div
+              <SeasonTierRow
                 key={tier.tier}
-                data-testid={`season-tier-row-${tier.tier}`}
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '92px 1fr 1fr',
-                  gap: 10,
-                  alignItems: 'center',
-                  padding: '10px 12px',
-                  borderRadius: 14,
-                  background: tier.unlocked ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.55)',
-                  border: tier.unlocked
-                    ? '1px solid rgba(252,211,77,0.3)'
-                    : '1px solid rgba(255,255,255,0.08)'
-                }}
-              >
-                {/* Tier Number */}
-                <div>
-                  <div style={{ fontSize: 14, fontWeight: 900, color: tier.unlocked ? '#fcd34d' : '#94a3b8' }}>
-                    {t('season.tier.label', { tier: toFa(tier.tier) })}
-                  </div>
-                  <div style={{ fontSize: 10, color: '#64748b' }}>
-                    {t('season.tier.requiredXp', { xp: formatNumFa(tier.requiredXp) })}
-                  </div>
-                </div>
-
-                {/* Free Track */}
-                <div
-                  className="flex-between"
-                  style={{
-                    gap: 8,
-                    padding: '8px 10px',
-                    borderRadius: 10,
-                    background: tier.freeReward.claimed
-                      ? 'rgba(16,185,129,0.14)'
-                      : 'rgba(255,255,255,0.03)',
-                    border: tier.freeReward.claimed
-                      ? '1px solid rgba(52,211,153,0.35)'
-                      : '1px solid rgba(255,255,255,0.08)'
-                  }}
-                >
-                  <span style={{ fontSize: 12, fontWeight: 700, color: '#e2e8f0' }}>
-                    {rewardIcon(tier.freeReward)} {tier.freeReward.labelFa}
-                  </span>
-                  {tier.freeReward.claimed ? (
-                    <span style={{ fontSize: 11, fontWeight: 800, color: '#34d399' }}>{t('season.status.claimed')}</span>
-                  ) : tier.freeReward.canClaim ? (
-                    <button
-                      type="button"
-                      data-testid={`claim-free-${tier.tier}`}
-                      disabled={busyKey === `${tier.tier}:free`}
-                      onClick={() => handleClaim(tier.tier, 'free')}
-                      className="cta-luminous"
-                      style={{ padding: '4px 12px', borderRadius: 999, fontSize: 11, fontWeight: 800 }}
-                    >
-                      {busyKey === `${tier.tier}:free` ? '...' : t('season.actions.claim')}
-                    </button>
-                  ) : (
-                    <span style={{ fontSize: 10, color: '#64748b' }}>{t('season.status.locked')}</span>
-                  )}
-                </div>
-
-                {/* Royal Track */}
-                <div
-                  className="flex-between"
-                  style={{
-                    gap: 8,
-                    padding: '8px 10px',
-                    borderRadius: 10,
-                    background: tier.royalReward.claimed
-                      ? 'rgba(16,185,129,0.14)'
-                      : season.royalPassUnlocked
-                      ? 'rgba(245,158,11,0.12)'
-                      : 'rgba(245,158,11,0.04)',
-                    border: tier.royalReward.claimed
-                      ? '1px solid rgba(52,211,153,0.35)'
-                      : '1px solid rgba(252,211,77,0.22)'
-                  }}
-                >
-                  <span style={{ fontSize: 12, fontWeight: 700, color: '#fef3c7' }}>
-                    {rewardIcon(tier.royalReward)} {tier.royalReward.labelFa}
-                  </span>
-                  {tier.royalReward.claimed ? (
-                    <span style={{ fontSize: 11, fontWeight: 800, color: '#34d399' }}>{t('season.status.claimed')}</span>
-                  ) : tier.royalReward.canClaim ? (
-                    <button
-                      type="button"
-                      data-testid={`claim-royal-${tier.tier}`}
-                      disabled={busyKey === `${tier.tier}:royal`}
-                      onClick={() => handleClaim(tier.tier, 'royal')}
-                      className="cta-luminous"
-                      style={{ padding: '4px 12px', borderRadius: 999, fontSize: 11, fontWeight: 800 }}
-                    >
-                      {busyKey === `${tier.tier}:royal` ? '...' : t('season.actions.claim')}
-                    </button>
-                  ) : (
-                    <span style={{ fontSize: 10, color: '#94a3b8' }}>
-                      {season.royalPassUnlocked ? t('season.status.locked') : t('season.status.royalPassBadge')}
-                    </span>
-                  )}
-                </div>
-              </div>
+                tier={tier}
+                royalPassUnlocked={season.royalPassUnlocked}
+                busyKey={busyKey}
+                onClaim={handleClaim}
+              />
             ))
           ) : (
             <div style={{ textAlign: 'center', padding: 32, color: '#94a3b8', fontSize: 13 }}>

@@ -1,3 +1,5 @@
+using MolkEJam.Api.Localization;
+
 namespace MolkEJam.Api.Services;
 
 public static class SeasonRewardTypes
@@ -111,7 +113,7 @@ public static class SeasonCatalog
                     SeasonRewardTypes.FarrahGems,
                     gems,
                     null,
-                    $"{gems} گوهرِ فَرّه");
+                    ApiText.Format("catalog.season.gems_reward", gems));
             }
             else
             {
@@ -120,7 +122,7 @@ public static class SeasonCatalog
                     SeasonRewardTypes.TreasuryGold,
                     gold,
                     null,
-                    $"{gold} زرِ خزانه");
+                    ApiText.Format("catalog.season.gold_reward", gold));
             }
 
             SeasonRewardDef royalReward;
@@ -140,7 +142,7 @@ public static class SeasonCatalog
                     SeasonRewardTypes.FarrahGems,
                     gems,
                     null,
-                    $"{gems} گوهرِ فَرّه");
+                    ApiText.Format("catalog.season.gems_reward", gems));
             }
             else
             {
@@ -149,7 +151,7 @@ public static class SeasonCatalog
                     SeasonRewardTypes.TreasuryGold,
                     gold,
                     null,
-                    $"{gold} زرِ خزانه");
+                    ApiText.Format("catalog.season.gold_reward", gold));
             }
 
             list.Add(new SeasonTierDef(tier, requiredXp, freeReward, royalReward));
@@ -160,11 +162,11 @@ public static class SeasonCatalog
 
     public static SeasonMetadataDef GetSeasonMetadata(int seasonNumber) => seasonNumber switch
     {
-        7 => new("season-7-simurgh", 7, "فصل هفتم", "سیمرغ و اختران", "tile_27_simurgh"),
-        8 => new("season-8-damavand", 8, "فصل هشتم", "قلهٔ دماوند و سپهر", "tile_37_damavand"),
-        9 => new("season-9-nowruz", 9, "فصل نهم", "درگاهِ نوروز و کیخسرو", "tile_39_persepolis"),
-        10 => new("season-10-mazandaran", 10, "فصل دهم", "بیشهٔ مازندران و رخش", "tile_16_mazandaran"),
-        _ => new($"season-{seasonNumber}-kiani", seasonNumber, $"فصل {seasonNumber}", "سپهرِ کیانی", "tile_27_simurgh")
+        7 => new("season-7-simurgh", 7, ApiText.Get("catalog.season.s7.title"), ApiText.Get("catalog.season.s7.subtitle"), "tile_27_simurgh"),
+        8 => new("season-8-damavand", 8, ApiText.Get("catalog.season.s8.title"), ApiText.Get("catalog.season.s8.subtitle"), "tile_37_damavand"),
+        9 => new("season-9-nowruz", 9, ApiText.Get("catalog.season.s9.title"), ApiText.Get("catalog.season.s9.subtitle"), "tile_39_persepolis"),
+        10 => new("season-10-mazandaran", 10, ApiText.Get("catalog.season.s10.title"), ApiText.Get("catalog.season.s10.subtitle"), "tile_16_mazandaran"),
+        _ => new($"season-{seasonNumber}-kiani", seasonNumber, ApiText.Format("catalog.season.default_title", seasonNumber), ApiText.Get("catalog.season.default_subtitle"), "tile_27_simurgh")
     };
 
     public static SeasonEndTierReward GetSeasonEndReward(int peakMmr)

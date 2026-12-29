@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using MolkEJam.Api.Localization;
 using System.Text.Json;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
@@ -84,7 +85,7 @@ public sealed class RajazService(AppDbContext db, TimeProvider timeProvider, IRa
             return new RajazPinResult(
                 RajazPinError.InvalidInput,
                 "invalid_input",
-                "فهرست ابیات سنجاق‌شده نامعتبر است.",
+                ApiText.Get("rajaz.invalid_pin_list"),
                 null);
         }
 
@@ -93,7 +94,7 @@ public sealed class RajazService(AppDbContext db, TimeProvider timeProvider, IRa
             return new RajazPinResult(
                 RajazPinError.MaxPinsExceeded,
                 "max_pins_exceeded",
-                $"حداکثر {MaxPinnedVerses} بیت رجزخوانی قابل سنجاق کردن است.",
+                ApiText.Format("rajaz.pin_limit_exceeded", MaxPinnedVerses),
                 null);
         }
 
@@ -108,7 +109,7 @@ public sealed class RajazService(AppDbContext db, TimeProvider timeProvider, IRa
                 return new RajazPinResult(
                     RajazPinError.UnknownVerseId,
                     "unknown_rajaz_id",
-                    "شناسهٔ بیت رجزخوانی معتبر نیست.",
+                    ApiText.Get("rajaz.invalid_verse_id"),
                     null);
             }
 
@@ -124,7 +125,7 @@ public sealed class RajazService(AppDbContext db, TimeProvider timeProvider, IRa
             return new RajazPinResult(
                 RajazPinError.UserNotFound,
                 "user_not_found",
-                "پروفایل بازیکن پیدا نشد.",
+                ApiText.Get("rajaz.profile_not_found"),
                 null);
         }
 
@@ -150,7 +151,7 @@ public sealed class RajazService(AppDbContext db, TimeProvider timeProvider, IRa
         var normalizedItemId = itemId?.Trim();
 
         if (string.IsNullOrWhiteSpace(normalizedItemId))
-            throw new HubException("شناسهٔ رجزخوانی نامعتبر است.");
+            throw new HubException(ApiText.Get("rajaz.invalid_id"));
 
         string displayText;
         string? symbol = null;
@@ -160,7 +161,7 @@ public sealed class RajazService(AppDbContext db, TimeProvider timeProvider, IRa
         if (normalizedKind == "emoji")
         {
             if (!EmojiById.TryGetValue(normalizedItemId, out var emoji))
-                throw new HubException("ایموجی اساطیری انتخاب‌شده در کاتالوگ رسمی وجود ندارد.");
+                throw new HubException(ApiText.Get("rajaz.emoji_not_found"));
 
             displayText = emoji.NameFa;
             symbol = emoji.Symbol;
@@ -169,7 +170,7 @@ public sealed class RajazService(AppDbContext db, TimeProvider timeProvider, IRa
         else if (normalizedKind == "verse")
         {
             if (!VerseById.TryGetValue(normalizedItemId, out var verse))
-                throw new HubException("بیت رجزخوانی انتخاب‌شده در کاتالوگ شاهنامه وجود ندارد.");
+                throw new HubException(ApiText.Get("rajaz.verse_not_found"));
 
             displayText = verse.FullText;
             heroFa = verse.HeroFa;
@@ -177,13 +178,13 @@ public sealed class RajazService(AppDbContext db, TimeProvider timeProvider, IRa
         }
         else
         {
-            throw new HubException("نوع رجزخوانی نامعتبر است؛ تنها ایموجی اساطیری یا بیت شاهنامه مجاز است.");
+            throw new HubException(ApiText.Get("rajaz.invalid_kind"));
         }
 
         var rateKey = sender.UserId ?? sender.PlayerId;
         var decision = await rateLimitStore.TryAcquireAsync($"rajaz:{rateKey}", limit: 1, window: Cooldown, ct);
         if (!decision.Allowed)
-            throw new HubException("محدودیت ضداسپم فعال است؛ لطفاً ۲ ثانیه پیش از ارسال رجزخوانی بعدی صبر کنید.");
+            throw new HubException(ApiText.Get("rajaz.rate_limited"));
 
         return new RajazBroadcastDto(
             RoomCode: roomCode,
@@ -201,20 +202,10 @@ public sealed class RajazService(AppDbContext db, TimeProvider timeProvider, IRa
         );
     }
 
-    private static IReadOnlyList<string> ParsePinnedIds(string json)
-    {
-        if (string.IsNullOrWhiteSpace(json))
-            return [];
-
-        try
-        {
-            var parsed = JsonSerializer.Deserialize<List<string>>(json);
-            if (parsed is null) return [];
-            return parsed.Where(id => VerseById.ContainsKey(id)).Distinct(StringComparer.Ordinal).Take(MaxPinnedVerses).ToList();
-        }
-        catch
-        {
-            return [];
-        }
-    }
+    private static IReadOnlyList<string> ParsePinnedIds(string json) =>
+        JsonStringListHelper.Deserialize(json)
+            .Where(id => VerseById.ContainsKey(id))
+            .Distinct(StringComparer.Ordinal)
+            .Take(MaxPinnedVerses)
+            .ToList();
 }

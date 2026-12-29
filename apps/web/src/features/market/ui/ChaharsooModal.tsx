@@ -11,6 +11,10 @@ import { t } from '@molk/i18n';
 import { toFa } from '@molk/theme';
 import { formatFaBalance } from '../../../shared/lib/persianFormat';
 import { initiateIap, MarketApiError, purchaseDailyCosmetic, verifyIap } from '../api/marketClient';
+import { getProviderLabel } from './chaharsooHelpers';
+import { DailyShowcaseTab } from './DailyShowcaseTab';
+import { GemPacksTab } from './GemPacksTab';
+import { HeroShopTab } from './HeroShopTab';
 
 interface ChaharsooModalProps {
   visible: boolean;
@@ -24,61 +28,6 @@ interface ChaharsooModalProps {
 }
 
 type ChaharsooTab = 'heroes' | 'daily' | 'gems';
-
-function getProviderLabel(provider: PaymentProvider): string {
-  switch (provider) {
-    case 'zarinpal':
-      return t('market.providers.zarinpal');
-    case 'cafebazaar':
-      return t('market.providers.cafebazaar');
-    case 'myket':
-      return t('market.providers.myket');
-    case 'google_play':
-      return t('market.providers.google_play');
-    case 'apple_storekit':
-      return t('market.providers.apple_storekit');
-  }
-}
-
-const RARITY_STYLES: Record<string, { color: string; bg: string }> = {
-  common: { color: '#cbd5e1', bg: 'rgba(148,163,184,0.16)' },
-  rare: { color: '#38bdf8', bg: 'rgba(56,189,248,0.16)' },
-  epic: { color: '#c084fc', bg: 'rgba(192,132,252,0.18)' },
-  legendary: { color: '#facc15', bg: 'rgba(250,204,21,0.18)' }
-};
-
-function getRarityMeta(rarity: string): { labelFa: string; color: string; bg: string } {
-  switch (rarity) {
-    case 'rare':
-      return { labelFa: t('market.rarity.rare'), ...RARITY_STYLES.rare };
-    case 'epic':
-      return { labelFa: t('market.rarity.epic'), ...RARITY_STYLES.epic };
-    case 'legendary':
-      return { labelFa: t('market.rarity.legendary'), ...RARITY_STYLES.legendary };
-    default:
-      return { labelFa: t('market.rarity.common'), ...RARITY_STYLES.common };
-  }
-}
-
-function formatIrr(amountIrr: number): string {
-  const toman = Math.round(amountIrr / 10);
-  return t('market.price.irr', {
-    toman: formatFaBalance(toman),
-    rial: formatFaBalance(amountIrr)
-  });
-}
-
-function formatUsd(amountUsd: number): string {
-  return `$${amountUsd.toFixed(2)} USD`;
-}
-
-function formatCountdownFa(totalSeconds: number): string {
-  const clamped = Math.max(0, Math.floor(totalSeconds));
-  const h = String(Math.floor(clamped / 3600)).padStart(2, '0');
-  const m = String(Math.floor((clamped % 3600) / 60)).padStart(2, '0');
-  const s = String(clamped % 60).padStart(2, '0');
-  return toFa(`${h}:${m}:${s}`);
-}
 
 export const ChaharsooModal: React.FC<ChaharsooModalProps> = ({
   visible,
@@ -107,7 +56,8 @@ export const ChaharsooModal: React.FC<ChaharsooModalProps> = ({
   if (!visible) return null;
 
   const isGuest = profile?.isGuest ?? data?.isGuest ?? true;
-  const currency: PaymentCurrency = provider === 'google_play' || provider === 'apple_storekit' ? 'USD' : 'IRR';
+  const currency: PaymentCurrency =
+    provider === 'google_play' || provider === 'apple_storekit' ? 'USD' : 'IRR';
   const remainingDailySec = Math.max(0, (data?.secondsUntilDailyReset ?? 0) - elapsedSec);
 
   const handleRealMoneyCheckout = async (skuId: string, titleFa: string) => {
@@ -176,7 +126,6 @@ export const ChaharsooModal: React.FC<ChaharsooModalProps> = ({
         style={{ maxWidth: 920, width: '95vw', maxHeight: '88vh', display: 'flex', flexDirection: 'column', gap: 14 }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
         <div className="flex-between" style={{ flexWrap: 'wrap', gap: 10 }}>
           <div>
             <h3 className="gold-text" style={{ margin: 0, fontSize: 20, fontWeight: 900 }}>
@@ -228,7 +177,6 @@ export const ChaharsooModal: React.FC<ChaharsooModalProps> = ({
           </div>
         </div>
 
-        {/* Guest Guard Banner */}
         {isGuest && (
           <div
             style={{
@@ -245,9 +193,7 @@ export const ChaharsooModal: React.FC<ChaharsooModalProps> = ({
               color: '#fde68a'
             }}
           >
-            <span>
-              {t('market.guestBanner.message')}
-            </span>
+            <span>{t('market.guestBanner.message')}</span>
             <button
               type="button"
               className="cta-luminous"
@@ -259,7 +205,6 @@ export const ChaharsooModal: React.FC<ChaharsooModalProps> = ({
           </div>
         )}
 
-        {/* 3 Main Tabs + Gateway Selector */}
         <div className="flex-between" style={{ flexWrap: 'wrap', gap: 10 }}>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {[
@@ -310,7 +255,6 @@ export const ChaharsooModal: React.FC<ChaharsooModalProps> = ({
           )}
         </div>
 
-        {/* Feedback Alerts */}
         {statusMessage && (
           <div
             style={{
@@ -340,283 +284,34 @@ export const ChaharsooModal: React.FC<ChaharsooModalProps> = ({
           </div>
         )}
 
-        {/* Tab Body */}
         <div style={{ overflowY: 'auto', flex: 1, paddingLeft: 4 }}>
           {!data ? (
             <div style={{ textAlign: 'center', padding: 32, color: '#94a3b8' }}>{t('market.loading')}</div>
           ) : tab === 'heroes' ? (
-            data.heroes.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: 32, color: '#fde68a' }}>
-                {t('market.heroes.allUnlocked')}
-              </div>
-            ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 12 }}>
-                {data.heroes.map((hero) => (
-                  <div
-                    key={hero.skuId}
-                    style={{
-                      padding: 14,
-                      borderRadius: 14,
-                      background: 'rgba(15,23,42,0.68)',
-                      border: '1px solid rgba(252,211,77,0.28)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 8
-                    }}
-                  >
-                    <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                      {assetUrls[hero.heroAssetKey] && (
-                        <img
-                          src={assetUrls[hero.heroAssetKey]}
-                          alt={hero.heroName}
-                          style={{
-                            width: 56,
-                            height: 56,
-                            borderRadius: 12,
-                            objectFit: 'cover',
-                            border: '1px solid rgba(252,211,77,0.4)'
-                          }}
-                        />
-                      )}
-                      <div>
-                        <div className="gold-text" style={{ fontSize: 15, fontWeight: 900 }}>
-                          {hero.heroName}
-                        </div>
-                        <div style={{ fontSize: 11, color: '#94a3b8' }}>{hero.heroTitle}</div>
-                        <span
-                          style={{
-                            display: 'inline-block',
-                            marginTop: 4,
-                            fontSize: 10,
-                            padding: '2px 8px',
-                            borderRadius: 999,
-                            background: 'rgba(245,158,11,0.16)',
-                            color: '#fcd34d'
-                          }}
-                        >
-                          {t('market.heroes.directPurchaseBadge')}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div style={{ fontSize: 11.5, color: '#cbd5e1', lineHeight: 1.5 }}>
-                      <strong style={{ color: '#5eead4' }}>{t('market.heroes.specialPower', { powerName: hero.powerName })}</strong> {hero.powerDesc}
-                    </div>
-
-                    <div
-                      style={{
-                        marginTop: 'auto',
-                        paddingTop: 8,
-                        borderTop: '1px solid rgba(255,255,255,0.08)',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 6
-                      }}
-                    >
-                      <div style={{ fontSize: 11.5, color: '#fef3c7', fontWeight: 800 }}>
-                        {formatIrr(hero.priceIrr)}
-                      </div>
-                      <div style={{ fontSize: 11, color: '#94a3b8' }}>{t('market.heroes.usdPrice', { price: formatUsd(hero.priceUsd) })}</div>
-                      <button
-                        type="button"
-                        disabled={busySku !== null}
-                        onClick={() =>
-                          isGuest ? onRequestLinkAccount() : handleRealMoneyCheckout(hero.skuId, hero.heroName)
-                        }
-                        className="cta-luminous"
-                        style={{ padding: '8px 12px', borderRadius: 10, fontSize: 12, fontWeight: 900 }}
-                      >
-                        {isGuest
-                          ? t('market.actions.linkAccountFirst')
-                          : busySku === hero.skuId
-                            ? t('market.actions.verifyingGateway')
-                            : t('market.heroes.unlockButton')}
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )
+            <HeroShopTab
+              heroes={data.heroes}
+              assetUrls={assetUrls}
+              isGuest={isGuest}
+              busySku={busySku}
+              onRequestLinkAccount={onRequestLinkAccount}
+              onCheckout={handleRealMoneyCheckout}
+            />
           ) : tab === 'daily' ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div className="flex-between" style={{ fontSize: 12, color: '#cbd5e1' }}>
-                <span>{t('market.daily.subtitle')}</span>
-                <span style={{ color: '#fde68a', fontWeight: 800 }}>
-                  {t('market.daily.resetsIn', { time: formatCountdownFa(remainingDailySec) })}
-                </span>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 12 }}>
-                {data.dailyCosmetics.map((item) => {
-                  const rarity = getRarityMeta(item.rarity);
-                  const currencyFa =
-                    item.currency === 'farrah_gems' ? t('market.currency.farrahGems') : t('market.currency.treasuryGold');
-                  return (
-                    <div
-                      key={item.cosmeticId}
-                      style={{
-                        padding: 14,
-                        borderRadius: 14,
-                        background: 'rgba(15,23,42,0.68)',
-                        border: `1px solid ${item.owned ? 'rgba(16,185,129,0.45)' : 'rgba(252,211,77,0.22)'}`,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 8
-                      }}
-                    >
-                      <div className="flex-between">
-                        <span
-                          style={{
-                            fontSize: 10,
-                            fontWeight: 800,
-                            padding: '2px 8px',
-                            borderRadius: 999,
-                            color: rarity.color,
-                            background: rarity.bg
-                          }}
-                        >
-                          {rarity.labelFa} • {item.categoryFa}
-                        </span>
-                        <span
-                          style={{
-                            width: 12,
-                            height: 12,
-                            borderRadius: '50%',
-                            background: item.badgeColor
-                          }}
-                        />
-                      </div>
-                      <div style={{ fontSize: 14, fontWeight: 900, color: '#fef3c7' }}>{item.nameFa}</div>
-                      <div style={{ fontSize: 11.5, color: '#94a3b8', lineHeight: 1.5 }}>{item.descriptionFa}</div>
-                      <button
-                        type="button"
-                        disabled={item.owned || busySku !== null}
-                        onClick={() => handleDailyCosmeticPurchase(item)}
-                        className={item.owned ? 'btn-ghost-gold' : 'cta-luminous'}
-                        style={{
-                          marginTop: 'auto',
-                          padding: '8px 12px',
-                          borderRadius: 10,
-                          fontSize: 12,
-                          fontWeight: 900,
-                          opacity: item.owned ? 0.6 : 1
-                        }}
-                      >
-                        {item.owned
-                          ? t('market.daily.owned')
-                          : busySku === item.cosmeticId
-                            ? t('market.daily.purchasing')
-                            : t('market.daily.buyFor', { price: toFa(item.price), currency: currencyFa })}
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+            <DailyShowcaseTab
+              offers={data.dailyCosmetics}
+              remainingSeconds={remainingDailySec}
+              busySku={busySku}
+              onPurchase={handleDailyCosmeticPurchase}
+            />
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              {/* Royal Pass Featured Card */}
-              <div
-                style={{
-                  padding: 16,
-                  borderRadius: 16,
-                  background: 'linear-gradient(135deg, rgba(250,204,21,0.16), rgba(15,23,42,0.85))',
-                  border: '1px solid rgba(250,204,21,0.5)',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: 12
-                }}
-              >
-                <div style={{ maxWidth: 520 }}>
-                  <div className="gold-text" style={{ fontSize: 17, fontWeight: 900 }}>
-                    👑 {data.royalPass.titleFa}
-                  </div>
-                  <div style={{ fontSize: 12, color: '#cbd5e1', marginTop: 4 }}>{data.royalPass.subtitleFa}</div>
-                  <div style={{ fontSize: 11.5, color: '#fde68a', marginTop: 6, fontWeight: 800 }}>
-                    {formatIrr(data.royalPass.priceIrr)} • {formatUsd(data.royalPass.priceUsd)}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  disabled={data.royalPass.owned || busySku !== null}
-                  onClick={() =>
-                    isGuest
-                      ? onRequestLinkAccount()
-                      : handleRealMoneyCheckout(data.royalPass.skuId, data.royalPass.titleFa)
-                  }
-                  className={data.royalPass.owned ? 'btn-ghost-gold' : 'cta-luminous'}
-                  style={{ padding: '10px 18px', borderRadius: 999, fontSize: 12.5, fontWeight: 900 }}
-                >
-                  {data.royalPass.owned
-                    ? t('market.royalPass.active')
-                    : isGuest
-                      ? t('market.actions.linkAccountFirst')
-                      : busySku === data.royalPass.skuId
-                        ? t('market.actions.verifying')
-                        : t('market.royalPass.activate')}
-                </button>
-              </div>
-
-              {/* Gem Packs */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 12 }}>
-                {data.gemPacks.map((pack) => (
-                  <div
-                    key={pack.skuId}
-                    style={{
-                      padding: 14,
-                      borderRadius: 14,
-                      background: 'rgba(15,23,42,0.68)',
-                      border: '1px solid rgba(27,228,212,0.32)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 8
-                    }}
-                  >
-                    <div className="flex-between">
-                      <span style={{ fontSize: 15, fontWeight: 900, color: '#5eead4' }}>
-                        {t('market.gems.amountLabel', { amount: toFa(pack.gemAmount) })}
-                      </span>
-                      {pack.bonusPercent > 0 && (
-                        <span
-                          style={{
-                            fontSize: 10,
-                            fontWeight: 900,
-                            padding: '2px 7px',
-                            borderRadius: 999,
-                            background: 'rgba(16,185,129,0.2)',
-                            color: '#6ee7b7'
-                          }}
-                        >
-                          {t('market.gems.bonusPercent', { percent: toFa(pack.bonusPercent) })}
-                        </span>
-                      )}
-                    </div>
-                    <div style={{ fontSize: 12, fontWeight: 800, color: '#fef3c7' }}>{pack.titleFa}</div>
-                    <div style={{ fontSize: 11, color: '#94a3b8' }}>{pack.subtitleFa}</div>
-                    <div style={{ marginTop: 'auto', paddingTop: 6, fontSize: 11.5, color: '#fde68a', fontWeight: 800 }}>
-                      {formatIrr(pack.priceIrr)}
-                    </div>
-                    <div style={{ fontSize: 11, color: '#94a3b8' }}>{formatUsd(pack.priceUsd)}</div>
-                    <button
-                      type="button"
-                      disabled={busySku !== null}
-                      onClick={() =>
-                        isGuest ? onRequestLinkAccount() : handleRealMoneyCheckout(pack.skuId, pack.titleFa)
-                      }
-                      className="cta-luminous"
-                      style={{ padding: '8px 12px', borderRadius: 10, fontSize: 12, fontWeight: 900 }}
-                    >
-                      {isGuest
-                        ? t('market.gems.linkToBuy')
-                        : busySku === pack.skuId
-                          ? t('market.actions.verifying')
-                          : t('market.gems.buyPack')}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <GemPacksTab
+              royalPass={data.royalPass}
+              gemPacks={data.gemPacks}
+              isGuest={isGuest}
+              busySku={busySku}
+              onRequestLinkAccount={onRequestLinkAccount}
+              onCheckout={handleRealMoneyCheckout}
+            />
           )}
         </div>
       </div>

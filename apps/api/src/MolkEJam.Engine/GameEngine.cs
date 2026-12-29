@@ -17,7 +17,7 @@ public static class GameEngine
         RulesetFlags? ruleset = null)
     {
         if (players.Count < 2 || players.Count > 6)
-            throw new ArgumentException("تعداد بازیکنان باید بین ۲ تا ۶ نفر باشد.");
+            throw new ArgumentException(EngineLocalizer.Get("engine.errors.player_count_range"));
 
         var random = rng ?? (() => Random.Shared.NextDouble());
         var state = new GameState
@@ -30,7 +30,7 @@ public static class GameEngine
                 return new PlayerState
                 {
                     Id = string.IsNullOrWhiteSpace(p.Id) ? $"p{i + 1}" : p.Id,
-                    Name = string.IsNullOrWhiteSpace(p.Name) ? $"پهلوان {i + 1}" : p.Name,
+                    Name = string.IsNullOrWhiteSpace(p.Name) ? EngineLocalizer.Format("engine.defaults.player_name", i + 1) : p.Name,
                     TokenId = tokenId,
                     Cosmetics = p.Cosmetics is not null
                         ? new PlayerCosmeticLoadout
@@ -70,10 +70,10 @@ public static class GameEngine
             }
         }
 
-        AddLog(state, $"بازی «مُلکِ جَم» با {state.Players.Count} پهلوان در حالت {(mode == "advanced" ? "پیشرفته" : "کلاسیک")} آغاز شد.", "system");
+        AddLog(state, EngineLocalizer.Format("engine.logs.match_started", state.Players.Count, EngineLocalizer.Get(mode == "advanced" ? "engine.modes.advanced" : "engine.modes.classic")), "system");
         if (mod is not null && !string.IsNullOrWhiteSpace(mod.EventName))
         {
-            AddLog(state, $"رویداد حماسی «{mod.EventName}» با قوانین ویژه فعال شد.", "epic");
+            AddLog(state, EngineLocalizer.Format("engine.logs.live_event_started", mod.EventName), "epic");
         }
         return state;
     }
@@ -88,7 +88,7 @@ public static class GameEngine
         var usedTokens = new HashSet<string>(StringComparer.Ordinal) { chosenHumanToken };
         var setups = new List<PlayerSetupInput>
         {
-            new("p1", string.IsNullOrWhiteSpace(humanPlayerName) ? "رستمِ دستان" : humanPlayerName, chosenHumanToken, IsAI: false, AiDifficulty: "normal")
+            new("p1", string.IsNullOrWhiteSpace(humanPlayerName) ? EngineLocalizer.Get("engine.defaults.human_name") : humanPlayerName, chosenHumanToken, IsAI: false, AiDifficulty: "normal")
         };
 
         for (var i = 0; i < def.Opponents.Count; i++)
@@ -129,7 +129,7 @@ public static class GameEngine
             ApplyStartingOwnership(state, botPlayer.Id, botDef.OwnedTiles);
         }
 
-        AddLog(state, $"کارزارِ هفت‌خوان — {def.Title}: {def.ObjectiveTitle}", "epic");
+        AddLog(state, EngineLocalizer.Format("engine.logs.campaign_started", def.Title, def.ObjectiveTitle), "epic");
         return state;
     }
 
@@ -231,7 +231,7 @@ public static class GameEngine
                     Cards = deck.Take(3).ToList()
                 };
                 player.PowerReady = false;
-                AddLog(state, $"{player.Name} در جامِ جَم نگریست و ۳ کارت بالای دسته را مشاهده کرد.", "epic");
+                AddLog(state, EngineLocalizer.Format("engine.logs.peek_deck", player.Name), "epic");
                 return true;
             }
 
@@ -284,7 +284,7 @@ public static class GameEngine
                     {
                         player.InJail = false;
                         player.JailTurns = 0;
-                        if (ApplyPayment(state, player, 50, null, "جریمه خروج از چاه بیژن"))
+                        if (ApplyPayment(state, player, 50, null, EngineLocalizer.Get("engine.reasons.jail_exit_fine")))
                             MoveSteps(state, player, d1 + d2, random);
                         return true;
                     }
@@ -303,10 +303,10 @@ public static class GameEngine
                     state.RolledDoublesThisTurn = false;
                 }
 
-                AddLog(state, $"🎲 {player.Name} تاس ریخت: {d1} و {d2} (مجموع {d1 + d2})", "info");
+                AddLog(state, EngineLocalizer.Format("engine.logs.dice_rolled", player.Name, d1, d2, d1 + d2), "info");
                 if (state.DoublesStreak >= 3)
                 {
-                    SendToJail(state, player, "سه جفت پیاپی");
+                    SendToJail(state, player, EngineLocalizer.Get("engine.reasons.three_doubles"));
                     return true;
                 }
 
@@ -328,7 +328,7 @@ public static class GameEngine
                 var isDoubles = state.LastDice[0] == state.LastDice[1];
                 if (isDoubles && !state.RolledDoublesThisTurn) { state.DoublesStreak++; state.RolledDoublesThisTurn = true; }
                 else if (!isDoubles && state.RolledDoublesThisTurn) { state.DoublesStreak = Math.Max(0, state.DoublesStreak - 1); state.RolledDoublesThisTurn = false; }
-                if (state.DoublesStreak >= 3) SendToJail(state, player, "سه جفت پیاپی");
+                if (state.DoublesStreak >= 3) SendToJail(state, player, EngineLocalizer.Get("engine.reasons.three_doubles"));
                 return true;
             }
 
@@ -363,7 +363,7 @@ public static class GameEngine
                 prop.OwnerId = player.Id;
                 if (useDerafsh) player.PowerReady = false;
                 else if (useBazuband) { player.PowerReady = false; player.Money += 25; }
-                AddLog(state, $"🏰 {player.Name} مرزبانی «{tile.Name}» را به قیمت {cost} زر گرفت.", "good");
+                AddLog(state, EngineLocalizer.Format("engine.logs.property_bought", player.Name, tile.Name, cost), "good");
                 state.Phase = "post_action";
                 CheckDuelEligibility(state);
                 return true;
@@ -422,7 +422,7 @@ public static class GameEngine
                 {
                     player.PowerReady = false;
                     var half = (int)Math.Ceiling(pr.Amount / 2.0);
-                    if (ApplyPayment(state, player, half, owner.Id, "راهداری با گرز گاوسار"))
+                    if (ApplyPayment(state, player, half, owner.Id, EngineLocalizer.Get("engine.reasons.rent_gorz")))
                     {
                         state.Phase = "post_action";
                         CheckDuelEligibility(state);
@@ -434,7 +434,7 @@ public static class GameEngine
                     BeginActiveDuel(state, player.Id, owner.Id, pr.TileId, "rent_waiver", pr.Amount, random);
                     return true;
                 }
-                if (ApplyPayment(state, player, pr.Amount, owner.Id, "راهداری"))
+                if (ApplyPayment(state, player, pr.Amount, owner.Id, EngineLocalizer.Get("engine.reasons.rent")))
                 {
                     state.Phase = "post_action";
                     CheckDuelEligibility(state);
@@ -502,21 +502,21 @@ public static class GameEngine
                         o.Money -= prize;
                         c.Money += prize;
                     }
-                    AdvanceHaftKhan(state, c, $"پیروزی در رَزم برابر {o.Name}");
+                    AdvanceHaftKhan(state, c, EngineLocalizer.Format("engine.reasons.duel_win", o.Name));
                     if (state.Phase != "game_over") state.Phase = "post_action";
                 }
                 else if (d.OpponentRoll > d.ChallengerRoll)
                 {
-                    AdvanceHaftKhan(state, o, $"دفاع در رَزم برابر {c.Name}");
+                    AdvanceHaftKhan(state, o, EngineLocalizer.Format("engine.reasons.duel_defend", c.Name));
                     var owed = d.StakeType == "rent_waiver" ? d.RentAmount + duelRentPenalty : duelGoldStake;
-                    if (state.Phase != "game_over" && ApplyPayment(state, c, owed, o.Id, "باخت در رَزم پهلوانی"))
+                    if (state.Phase != "game_over" && ApplyPayment(state, c, owed, o.Id, EngineLocalizer.Get("engine.reasons.duel_loss")))
                         state.Phase = "post_action";
                 }
                 else
                 {
                     if (d.StakeType == "rent_waiver")
                     {
-                        if (ApplyPayment(state, c, d.RentAmount, o.Id, "راهداری پس از تساوی"))
+                        if (ApplyPayment(state, c, d.RentAmount, o.Id, EngineLocalizer.Get("engine.reasons.rent_after_tie")))
                             state.Phase = "post_action";
                     }
                     else
@@ -605,7 +605,7 @@ public static class GameEngine
                         if (!player.FirstFortressBuilt)
                         {
                             player.FirstFortressBuilt = true;
-                            AdvanceHaftKhan(state, player, "ساخت نخستین دژ شاهی");
+                            AdvanceHaftKhan(state, player, EngineLocalizer.Get("engine.reasons.first_fortress"));
                         }
                         CheckVictory(state);
                     }
@@ -628,7 +628,7 @@ public static class GameEngine
                 var pact = state.Pacts.FirstOrDefault(p => p.RoundsRemaining > 0 && ((p.P1 == player.Id && p.P2 == intent.PartnerId) || (p.P1 == intent.PartnerId && p.P2 == player.Id)));
                 if (pact is null) return false;
                 state.Pacts.Remove(pact);
-                ApplyPayment(state, player, 100, null, "جریمه پیمان‌شکنی");
+                ApplyPayment(state, player, 100, null, EngineLocalizer.Get("engine.reasons.pact_break_fine"));
                 return true;
             }
 
@@ -693,7 +693,7 @@ public static class GameEngine
                 partner.Money = partner.Money - requestMoney + offerMoney;
                 foreach (var tileId in offerTileIds) state.Properties[tileId].OwnerId = partner.Id;
                 foreach (var tileId in requestTileIds) state.Properties[tileId].OwnerId = player.Id;
-                AddLog(state, $"⚖️ مبادلهٔ سرزمین و زر بین {player.Name} و {partner.Name} انجام شد.", "good");
+                AddLog(state, EngineLocalizer.Format("engine.logs.trade_completed", player.Name, partner.Name), "good");
                 return true;
             }
 
@@ -796,12 +796,12 @@ public static class GameEngine
         if (tile.IsMazandaran == true && state.Mode == "advanced" && !player.MazandaranBonusThisLap)
         {
             player.MazandaranBonusThisLap = true;
-            AdvanceHaftKhan(state, player, "ورود به بیشه مازندران");
+            AdvanceHaftKhan(state, player, EngineLocalizer.Get("engine.reasons.enter_mazandaran"));
             if (state.Phase == "game_over") return;
         }
 
         if (tile.Type is "go" or "jail" or "free") { state.Phase = "post_action"; CheckDuelEligibility(state); return; }
-        if (tile.Type == "go_jail") { SendToJail(state, player, "کمینگاه شغاد"); return; }
+        if (tile.Type == "go_jail") { SendToJail(state, player, EngineLocalizer.Get("engine.reasons.shaghad_ambush")); return; }
         if (tile.Type == "tax")
         {
             if (state.Mode == "advanced" && player.TokenId == "siavash" && player.PowerReady) { player.PowerReady = false; state.Phase = "post_action"; CheckDuelEligibility(state); return; }
@@ -839,7 +839,7 @@ public static class GameEngine
             return;
         }
 
-        if (ApplyPayment(state, player, rent, owner.Id, $"راهداری {tile.Name}"))
+        if (ApplyPayment(state, player, rent, owner.Id, EngineLocalizer.Format("engine.reasons.rent_tile", tile.Name)))
         {
             state.Phase = "post_action";
             CheckDuelEligibility(state);
@@ -889,7 +889,7 @@ public static class GameEngine
         if (active.Count == 1)
         {
             state.Phase = "game_over";
-            state.Winner = new WinnerState { PlayerId = active[0].Id, Reason = "تنها پهلوان باقی‌مانده" };
+            state.Winner = new WinnerState { PlayerId = active[0].Id, Reason = EngineLocalizer.Get("engine.reasons.win_last_standing") };
             return true;
         }
         if (state.Mode == "advanced")
@@ -898,14 +898,14 @@ public static class GameEngine
             if (farrahWinner is not null)
             {
                 state.Phase = "game_over";
-                state.Winner = new WinnerState { PlayerId = farrahWinner.Id, Reason = "کسب ۳ نشان فَرّهٔ ایزدی" };
+                state.Winner = new WinnerState { PlayerId = farrahWinner.Id, Reason = EngineLocalizer.Get("engine.reasons.win_farrah_badges") };
                 return true;
             }
             if (state.Cycle > MaxCycles)
             {
                 var top = active.OrderByDescending(p => p.Money + p.FarrahBadges * 300).First();
                 state.Phase = "game_over";
-                state.Winner = new WinnerState { PlayerId = top.Id, Reason = "پایان ۱۲ چرخه سپهر کیانی" };
+                state.Winner = new WinnerState { PlayerId = top.Id, Reason = EngineLocalizer.Get("engine.reasons.win_cycle_limit") };
                 return true;
             }
         }

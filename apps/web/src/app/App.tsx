@@ -34,7 +34,7 @@ import { RAJAZ_EMOJIS, RAJAZ_VERSES, TILES } from '@molk/game-data';
 import { canBuildOnTile, createGame, currentPlayer, dispatchIntent, stepAI } from '@molk/engine';
 import { syncRemoteAssetPack, type AssetPackProgress } from '@molk/assets';
 import { getTheme, toFa, type ThemeId } from '@molk/theme';
-import { t } from '@molk/i18n';
+import { t, td } from '@molk/i18n';
 import { EncyclopediaModal } from '@molk/ui';
 import { DashboardView } from '../features/dashboard/ui/DashboardView';
 import { BoardView } from '../features/board/ui/BoardView';
@@ -813,7 +813,7 @@ export const App: React.FC = () => {
         <AppNavbar
           view={view}
           themeId={themeId}
-          themeNameFa={theme.nameFa}
+          themeNameFa={td(theme.nameKey)}
           showTreasury={showTreasury}
           showMarket={showMarket}
           profile={profile}

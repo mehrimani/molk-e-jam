@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using MolkEJam.Api.Localization;
 
 namespace MolkEJam.Api.Services;
 
@@ -33,14 +34,14 @@ public static class LeagueTierCalculator
 {
     private static readonly (string Id, string NameFa, int MinMmr, int MaxMmr, int Division)[] Tiers =
     [
-        ("sarbaz_3", "سربازِ ایران سوم", 0, 899, 1),
-        ("sarbaz_2", "سربازِ ایران دوم", 900, 999, 1),
-        ("marzban_3", "مرزبانِ کیانی سوم", 1000, 1099, 2),
-        ("marzban_2", "مرزبانِ کیانی دوم", 1100, 1199, 2),
-        ("marzban_1", "مرزبانِ کیانی یکم", 1200, 1299, 3),
-        ("pahlavan", "پهلوانِ زابلستان", 1300, 1449, 3),
-        ("sepahbod", "سپهبدِ شاهنشاهی", 1450, 1599, 4),
-        ("jahan_pahlavan", "جهان‌پهلوانِ کیانی", 1600, int.MaxValue, 4)
+        ("sarbaz_3", ApiText.Get("ranked.tiers.sarbaz_3"), 0, 899, 1),
+        ("sarbaz_2", ApiText.Get("ranked.tiers.sarbaz_2"), 900, 999, 1),
+        ("marzban_3", ApiText.Get("ranked.tiers.marzban_3"), 1000, 1099, 2),
+        ("marzban_2", ApiText.Get("ranked.tiers.marzban_2"), 1100, 1199, 2),
+        ("marzban_1", ApiText.Get("ranked.tiers.marzban_1"), 1200, 1299, 3),
+        ("pahlavan", ApiText.Get("ranked.tiers.pahlavan"), 1300, 1449, 3),
+        ("sepahbod", ApiText.Get("ranked.tiers.sepahbod"), 1450, 1599, 4),
+        ("jahan_pahlavan", ApiText.Get("ranked.tiers.jahan_pahlavan"), 1600, int.MaxValue, 4)
     ];
 
     public static LeagueTierInfo Compute(int mmr)
@@ -65,7 +66,7 @@ public static class LeagueTierCalculator
             }
         }
 
-        return new LeagueTierInfo("marzban_3", "مرزبانِ کیانی سوم", 2, 0, 100, "مرزبانِ کیانی دوم", 0);
+        return new LeagueTierInfo("marzban_3", ApiText.Get("ranked.tiers.marzban_3"), 2, 0, 100, ApiText.Get("ranked.tiers.marzban_2"), 0);
     }
 }
 

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using MolkEJam.Api.Localization;
 using Microsoft.EntityFrameworkCore;
 using MolkEJam.Api.Data;
 using MolkEJam.Engine;
@@ -123,7 +124,7 @@ public sealed class CampaignService(
         {
             return new CampaignStartResult(
                 CampaignStartError.InvalidChapter,
-                "شمارهٔ خوانِ کارزارِ هفت‌خوان باید بین ۱ تا ۷ باشد.",
+                ApiText.Get("campaign.invalid_chapter"),
                 null);
         }
 
@@ -132,7 +133,7 @@ public sealed class CampaignService(
         {
             return new CampaignStartResult(
                 CampaignStartError.UserNotFound,
-                "پروفایل پهلوان یافت نشد.",
+                ApiText.Get("campaign.profile_not_found"),
                 null);
         }
 
@@ -146,7 +147,7 @@ public sealed class CampaignService(
             {
                 return new CampaignStartResult(
                     CampaignStartError.ChapterLocked,
-                    $"خوان {chapter} هنوز قفل است؛ ابتدا خوان {chapter - 1} را تکمیل کنید.",
+                    ApiText.Format("campaign.chapter_locked", chapter, chapter - 1),
                     null);
             }
         }
@@ -247,7 +248,7 @@ public sealed class CampaignService(
             currency: WalletCurrencies.TreasuryGold,
             amount: def.RewardTreasuryGold,
             idempotencyKey: idempotencyKey,
-            reason: $"پاداش تکمیل خوان {chapter} کارزارِ هفت‌خوان",
+            reason: ApiText.Format("campaign.reward_reason", chapter),
             referenceId: matchId.ToString("N"),
             ct: ct);
 
@@ -270,17 +271,10 @@ public sealed class CampaignService(
             return requestedTokenId;
         }
 
-        try
-        {
-            var starters = JsonSerializer.Deserialize<List<string>>(profile.StarterHeroesJson);
-            var firstStarter = starters?.FirstOrDefault(id => GameDataLoader.Tokens.Any(t => t.Id == id));
-            if (!string.IsNullOrWhiteSpace(firstStarter))
-                return firstStarter;
-        }
-        catch
-        {
-            // Ignore malformed JSON and fall back to default token
-        }
+        var starters = JsonStringListHelper.Deserialize(profile.StarterHeroesJson);
+        var firstStarter = starters.FirstOrDefault(id => GameDataLoader.Tokens.Any(t => t.Id == id));
+        if (!string.IsNullOrWhiteSpace(firstStarter))
+            return firstStarter;
 
         return "rakhsh";
     }

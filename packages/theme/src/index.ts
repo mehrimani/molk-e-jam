@@ -2,8 +2,8 @@ export type ThemeId = 'lapis' | 'atash';
 
 export interface ThemePalette {
   id: ThemeId;
-  nameFa: string;
-  subtitleFa: string;
+  nameKey: string;
+  subtitleKey: string;
   obsidian: string;
   lapisDeep: string;
   lapisPanel: string;
@@ -29,8 +29,8 @@ export interface ThemePalette {
   scrimStrong: string;
   scrimSoft: string;
   ctaText: string;
-  eventTitleFa: string;
-  eventDescFa: string;
+  eventTitleKey: string;
+  eventDescKey: string;
   eventTileKey: string;
   defaultHeroId: string;
 }
@@ -38,8 +38,8 @@ export interface ThemePalette {
 export const THEMES: Record<ThemeId, ThemePalette> = {
   lapis: {
     id: 'lapis',
-    nameFa: 'تالار لاجورد و فیروزه',
-    subtitleFa: 'لاجورد شبانه، فیروزهٔ نیشابور و زرِ کیانی',
+    nameKey: 'theme.lapis.name',
+    subtitleKey: 'theme.lapis.subtitle',
     obsidian: '#040814',
     lapisDeep: '#091226',
     lapisPanel: 'rgba(9, 18, 38, 0.84)',
@@ -65,15 +65,15 @@ export const THEMES: Record<ThemeId, ThemePalette> = {
     scrimStrong: 'rgba(4, 8, 20, 0.88)',
     scrimSoft: 'rgba(4, 8, 20, 0.52)',
     ctaText: '#06131C',
-    eventTitleFa: 'شبِ دیوِ سپید و قلهٔ دماوند',
-    eventDescFa: 'گشودنِ زنجیرهای البرز و نبرد برای تاجِ فَرّهِ ایزدی',
+    eventTitleKey: 'theme.lapis.eventTitle',
+    eventDescKey: 'theme.lapis.eventDesc',
     eventTileKey: 'tile_37_damavand',
     defaultHeroId: 'rakhsh'
   },
   atash: {
     id: 'atash',
-    nameFa: 'آتشکدهٔ فَرّه و عقیق',
-    subtitleFa: 'ابسیدین، عقیقِ سرخِ آتشکده و طلای مذاب',
+    nameKey: 'theme.atash.name',
+    subtitleKey: 'theme.atash.subtitle',
     obsidian: '#090406',
     lapisDeep: '#1A0A0E',
     lapisPanel: 'rgba(26, 10, 14, 0.86)',
@@ -99,8 +99,8 @@ export const THEMES: Record<ThemeId, ThemePalette> = {
     scrimStrong: 'rgba(15, 5, 8, 0.88)',
     scrimSoft: 'rgba(15, 5, 8, 0.52)',
     ctaText: '#1C0904',
-    eventTitleFa: 'شبِ آتشکدهٔ آذرگشنسب',
-    eventDescFa: 'شعلهٔ جاویدانِ کیانی برافروخته است؛ رَزم برای تاجِ خورشید',
+    eventTitleKey: 'theme.atash.eventTitle',
+    eventDescKey: 'theme.atash.eventDesc',
     eventTileKey: 'tile_34_azargoshnasb',
     defaultHeroId: 'derafsh'
   }
