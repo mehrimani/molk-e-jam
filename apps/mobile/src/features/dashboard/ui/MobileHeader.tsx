@@ -4,16 +4,27 @@ import { router } from 'expo-router';
 import { t } from '@molk/i18n';
 import { useAppTheme } from '@/shared/theme/ThemeProvider';
 import { formatFaBalance, formatFaNumber } from '@/shared/lib/persianFormat';
+import { setSoundEnabled as setPlatformSoundEnabled } from '@/platform/sound';
+import { saveSoundEnabledPreference } from '@/platform/soundPreferences';
 import { useSessionStore } from '@/store/sessionStore';
 
 export function MobileHeader() {
-  const { palette } = useAppTheme();
+  const { palette, fontFamily } = useAppTheme();
   const profile = useSessionStore((s) => s.profile);
   const wallet = useSessionStore((s) => s.wallet);
   const unread = useSessionStore((s) => s.unreadNotifications);
+  const soundEnabled = useSessionStore((s) => s.soundEnabled);
+  const toggleSound = useSessionStore((s) => s.toggleSound);
 
   const gold = wallet?.treasuryGold ?? profile?.treasuryGold ?? 0;
   const gems = wallet?.farrahGems ?? profile?.farrahGems ?? 0;
+
+  const handleToggleSound = () => {
+    const next = !soundEnabled;
+    toggleSound();
+    setPlatformSoundEnabled(next);
+    void saveSoundEnabledPreference(next);
+  };
 
   return (
     <View
@@ -24,18 +35,18 @@ export function MobileHeader() {
     >
       <View style={styles.balances}>
         <View style={[styles.chip, { backgroundColor: palette.lapisCard, borderColor: palette.goldDim }]}>
-          <Text style={[styles.chipLabel, { color: palette.goldBright }]}>
+          <Text style={[styles.chipLabel, { color: palette.goldBright, fontFamily: fontFamily('800') }]}>
             {t('mobile.header.goldLabel')}
           </Text>
-          <Text style={[styles.chipValue, { color: palette.textLight }]}>
+          <Text style={[styles.chipValue, { color: palette.textLight, fontFamily: fontFamily('900') }]}>
             {formatFaBalance(gold)}
           </Text>
         </View>
         <View style={[styles.chip, { backgroundColor: palette.lapisCard, borderColor: palette.cardBorderStrong }]}>
-          <Text style={[styles.chipLabel, { color: palette.accent }]}>
+          <Text style={[styles.chipLabel, { color: palette.accent, fontFamily: fontFamily('800') }]}>
             {t('mobile.header.gemsLabel')}
           </Text>
-          <Text style={[styles.chipValue, { color: palette.textLight }]}>
+          <Text style={[styles.chipValue, { color: palette.textLight, fontFamily: fontFamily('900') }]}>
             {formatFaBalance(gems)}
           </Text>
         </View>
@@ -43,10 +54,32 @@ export function MobileHeader() {
 
       <View style={styles.actions}>
         <Pressable
+          onPress={handleToggleSound}
+          accessibilityRole="button"
+          accessibilityLabel={
+            soundEnabled ? t('mobile.header.soundMute') : t('mobile.header.soundUnmute')
+          }
+          accessibilityState={{ selected: !soundEnabled }}
+          style={[
+            styles.iconBtn,
+            {
+              backgroundColor: palette.lapisCard,
+              borderColor: soundEnabled ? palette.cardBorder : palette.crimsonBright
+            }
+          ]}
+        >
+          <Text style={[styles.iconText, { color: soundEnabled ? palette.goldBright : palette.textMuted }]}>
+            {soundEnabled ? '🔊' : '🔇'}
+          </Text>
+        </Pressable>
+
+        <Pressable
           onPress={() => router.push('/modals/notifications')}
+          accessibilityRole="button"
+          accessibilityLabel={t('mobile.header.notifications')}
           style={[styles.iconBtn, { backgroundColor: palette.lapisCard, borderColor: palette.cardBorder }]}
         >
-          <Text style={[styles.iconText, { color: palette.goldBright }]}>
+          <Text style={[styles.iconText, { color: palette.goldBright, fontFamily: fontFamily('900') }]}>
             {unread > 0 ? formatFaNumber(unread) : '•'}
           </Text>
         </Pressable>
@@ -61,7 +94,7 @@ export function MobileHeader() {
             }
           ]}
         >
-          <Text style={[styles.avatarText, { color: palette.textLight }]}>
+          <Text style={[styles.avatarText, { color: palette.textLight, fontFamily: fontFamily('800') }]}>
             {profile?.isGuest ? t('mobile.header.guestBadge') : (profile?.displayName ?? '').slice(0, 2)}
           </Text>
         </Pressable>

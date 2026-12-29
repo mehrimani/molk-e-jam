@@ -905,7 +905,9 @@
       "goldLabel": "زر",
       "gemsLabel": "گوهر",
       "notifications": "اعلان‌ها",
-      "guestBadge": "مهمان"
+      "guestBadge": "مهمان",
+      "soundMute": "قطع صدا",
+      "soundUnmute": "وصل صدا"
     },
     "common": {
       "loading": "در حال بارگذاری...",

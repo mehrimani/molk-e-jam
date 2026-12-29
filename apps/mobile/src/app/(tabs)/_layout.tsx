@@ -7,7 +7,7 @@ import { useAppTheme } from '@/shared/theme/ThemeProvider';
 import { MobileHeader } from '@/features/dashboard/ui/MobileHeader';
 
 export default function TabsLayout() {
-  const { palette } = useAppTheme();
+  const { palette, fontFamily } = useAppTheme();
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.lapisDeep }]} edges={['top']}>
@@ -25,7 +25,7 @@ export default function TabsLayout() {
               paddingBottom: 6,
               paddingTop: 6
             },
-            tabBarLabelStyle: styles.tabLabel
+            tabBarLabelStyle: [styles.tabLabel, { fontFamily: fontFamily('800') }]
           }}
         >
           <Tabs.Screen name="index" options={{ title: t('mobile.tabs.commandHall') }} />

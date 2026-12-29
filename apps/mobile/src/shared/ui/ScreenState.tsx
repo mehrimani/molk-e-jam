@@ -11,14 +11,22 @@ export interface ScreenStateProps {
 }
 
 export function ScreenState({ mode, message, onRetry }: ScreenStateProps) {
-  const { palette } = useAppTheme();
+  const { palette, fontFamily } = useAppTheme();
 
   return (
     <View style={styles.container}>
       {mode === 'loading' ? (
         <ActivityIndicator size="large" color={palette.goldBright} />
       ) : null}
-      <Text style={[styles.text, { color: mode === 'error' ? palette.crimsonBright : palette.textMuted }]}>
+      <Text
+        style={[
+          styles.text,
+          {
+            color: mode === 'error' ? palette.crimsonBright : palette.textMuted,
+            fontFamily: fontFamily('700')
+          }
+        ]}
+      >
         {message ??
           (mode === 'loading'
             ? t('mobile.common.loading')
