@@ -1,0 +1,145 @@
+name: Mobile Android APK CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/mobile/**"
+      - "packages/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/mobile-apk-ci.yml"
+  workflow_dispatch:
+    inputs:
+      payment_provider:
+        description: "Default native payment provider flavor"
+        required: false
+        default: "cafebazaar"
+        type: choice
+        options:
+          - cafebazaar
+          - myket
+          - google_play
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify Mobile & Shared Packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Run i18n guard and unit tests
+        run: |
+          npm test --workspace=@molk/i18n
+          npm test --workspace=@molk/api-client
+          npm test --workspace=@molk/engine
+          npm test --workspace=@molk/mobile
+
+      - name: Typecheck api-client and mobile
+        run: |
+          npm run typecheck --workspace=@molk/api-client
+          npm run typecheck --workspace=@molk/mobile
+
+  build-android-apk:
+    name: Build Android APK
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      EXPO_NO_TELEMETRY: "1"
+      NODE_ENV: "production"
+      NODE_OPTIONS: "--max-old-space-size=4096"
+      EXPO_PUBLIC_APP_ID: "ir.molkejam.game"
+      EXPO_PUBLIC_FORCE_RTL: "true"
+      EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'https://api.molkejam.ir' }}
+      EXPO_PUBLIC_PAYMENT_PROVIDER: ${{ inputs.payment_provider || vars.EXPO_PUBLIC_PAYMENT_PROVIDER || 'cafebazaar' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Generate Android project with Expo Prebuild
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform android --non-interactive --clean
+
+      - name: Configure optional release signing
+        id: signing
+        working-directory: apps/mobile/android
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > app/release.keystore
+            echo "has_keystore=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_keystore=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Assemble Android Release APK
+        working-directory: apps/mobile/android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          if [ "${{ steps.signing.outputs.has_keystore }}" = "true" ]; then
+            ./gradlew assembleRelease --no-daemon \
+              -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1024m" \
+              -Pandroid.injected.signing.store.file="$(pwd)/app/release.keystore" \
+              -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+              -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+              -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+          else
+            ./gradlew assembleRelease --no-daemon \
+              -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1024m"
+          fi
+
+      - name: Package APK artifact
+        run: |
+          SRC_APK="apps/mobile/android/app/build/outputs/apk/release/app-release.apk"
+          test -f "$SRC_APK"
+          OUT_APK="molk-e-jam-${EXPO_PUBLIC_PAYMENT_PROVIDER}-${{ github.run_number }}.apk"
+          cp "$SRC_APK" "$OUT_APK"
+          ls -lh "$OUT_APK"
+          echo "apk_path=$OUT_APK" >> "$GITHUB_ENV"
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: molk-e-jam-android-apk-${{ env.EXPO_PUBLIC_PAYMENT_PROVIDER }}-${{ github.run_number }}
+          path: ${{ env.apk_path }}
+          retention-days: 30
+          if-no-files-found: error
