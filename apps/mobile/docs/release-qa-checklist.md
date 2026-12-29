@@ -51,7 +51,7 @@ Pre-release verification for Android (`ir.molkejam.game`) and iOS (`ir.molkejam.
 ## 10. Push Notifications & Token Hook
 - [ ] Notification permission prompt displays only when requested and handles denial gracefully.
 - [ ] Local chest-ready notifications schedule and cancel cleanly on claim/open.
-- [ ] Device Push Token registration/unregistration degrades safely as a no-op until the backend endpoint transport is wired.
+- [ ] Device Push Token registers via `POST /api/notifications/push-tokens` after auth bootstrap and unregisters via `POST /api/notifications/push-tokens/unregister` cleanly.
 
 ## Build Profiles (`apps/mobile/eas.json`)
 | Profile | Distribution | Android | iOS | Default Flavor |

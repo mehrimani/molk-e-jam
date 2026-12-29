@@ -2,6 +2,8 @@ import type {
   FriendDto,
   FriendsOverviewResponseDto,
   NotificationsResponseDto,
+  PushTokenPlatform,
+  PushTokenResponse,
   RajazCatalogResponse,
   UpdateRajazPinsResponse
 } from '@molk/contracts';
@@ -51,6 +53,18 @@ export function createSocialClient(http: HttpClient) {
       http.apiJson<FriendDto>(`/api/friends/${encodeURIComponent(friendshipId)}/accept`, {
         method: 'POST',
         fallbackKey: 'social.errors.acceptFriend'
+      }),
+    registerPushToken: (token: string, platform: PushTokenPlatform) =>
+      http.apiJson<PushTokenResponse>('/api/notifications/push-tokens', {
+        method: 'POST',
+        body: JSON.stringify({ token, platform }),
+        fallbackKey: 'errors.requestFailed'
+      }),
+    unregisterPushToken: (token: string) =>
+      http.apiVoid('/api/notifications/push-tokens/unregister', {
+        method: 'POST',
+        body: JSON.stringify({ token }),
+        fallbackKey: 'errors.requestFailed'
       })
   };
 }

@@ -1,4 +1,5 @@
-export type PushTokenPlatform = 'android' | 'ios' | 'web';
+import type { PushTokenPlatform } from '@molk/contracts';
+export type { PushTokenPlatform };
 
 export interface PushTokenTransport {
   register(token: string, platform: PushTokenPlatform): Promise<boolean>;

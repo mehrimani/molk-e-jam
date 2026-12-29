@@ -120,3 +120,51 @@ test('normalizeServerGameState maps flat server fields to shared GameState shape
   assert.equal(normalized.decks.chest.length, 1);
   assert.equal(normalized.peekModal, null);
 });
+
+test('social push token endpoints match backend contract', async () => {
+  const storage = createInMemoryTokenStorage();
+  await storage.setTokens({
+    accessToken: 'tok-valid',
+    accessExpiresAtUtc: new Date(Date.now() + 3600_000).toISOString(),
+    refreshToken: 'ref-valid'
+  });
+
+  const calls: Array<{ url: string; method?: string; body?: string }> = [];
+  const client = createMolkApiClient({
+    baseUrl: 'https://api.molkejam.ir',
+    tokenStorage: storage,
+    fetchImpl: async (url, init) => {
+      calls.push({ url, method: init?.method, body: typeof init?.body === 'string' ? init.body : undefined });
+      if (url.endsWith('/api/notifications/push-tokens')) {
+        return jsonResponse({
+          registered: true,
+          token: 'ExponentPushToken[abc]',
+          platform: 'android',
+          active: true,
+          updatedAtUtc: '2026-12-29T08:50:31Z'
+        });
+      }
+      return new Response(null, { status: 204 });
+    }
+  });
+
+  const registered = await client.social.registerPushToken('ExponentPushToken[abc]', 'android');
+  assert.equal(registered.registered, true);
+  assert.equal(registered.active, true);
+  assert.equal(registered.platform, 'android');
+
+  await client.social.unregisterPushToken('ExponentPushToken[abc]');
+
+  assert.deepEqual(calls, [
+    {
+      url: 'https://api.molkejam.ir/api/notifications/push-tokens',
+      method: 'POST',
+      body: JSON.stringify({ token: 'ExponentPushToken[abc]', platform: 'android' })
+    },
+    {
+      url: 'https://api.molkejam.ir/api/notifications/push-tokens/unregister',
+      method: 'POST',
+      body: JSON.stringify({ token: 'ExponentPushToken[abc]' })
+    }
+  ]);
+});
