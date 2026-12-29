@@ -337,7 +337,7 @@ const styles = StyleSheet.create({
     flex: 1
   },
   heroName: {
-    color: COLORS.ivory,
+    color: COLORS.textLight,
     fontSize: 17,
     fontWeight: '900'
   },
@@ -375,7 +375,7 @@ const styles = StyleSheet.create({
     marginBottom: 2
   },
   powerDesc: {
-    color: COLORS.ivory,
+    color: COLORS.textLight,
     fontSize: 11,
     lineHeight: 17
   },

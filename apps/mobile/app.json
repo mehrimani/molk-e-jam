@@ -2,15 +2,25 @@
   "expo": {
     "name": "مُلکِ جَم",
     "slug": "molk-e-jam",
+    "scheme": "molkejam",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "supportsRTL": true,
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      "expo-notifications"
+    ],
     "android": {
       "package": "ir.molkejam.game"
     },
     "ios": {
       "bundleIdentifier": "ir.molkejam.game"
+    },
+    "experiments": {
+      "typedRoutes": true
     }
   }
 }

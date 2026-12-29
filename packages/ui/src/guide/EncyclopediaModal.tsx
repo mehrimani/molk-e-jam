@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 880,
     maxHeight: '90%',
-    backgroundColor: COLORS.panel,
+    backgroundColor: COLORS.lapisPanel,
     borderWidth: 2,
     borderColor: COLORS.gold,
     borderRadius: 16,
@@ -214,9 +214,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: 14,
-    backgroundColor: COLORS.lapisDark,
+    backgroundColor: COLORS.lapisDeep,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border
+    borderBottomColor: COLORS.goldDim
   },
   title: { color: COLORS.goldLight, fontSize: 16, fontWeight: '900' },
   closeBtn: {
@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
     gap: 6,
     padding: 10,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    borderBottomColor: COLORS.goldDim,
     backgroundColor: '#0c1626'
   },
   tabBtn: {
@@ -246,13 +246,13 @@ const styles = StyleSheet.create({
   tabBtnActive: {
     backgroundColor: COLORS.gold
   },
-  tabText: { color: COLORS.ivory, fontSize: 12, fontWeight: '700' },
+  tabText: { color: COLORS.textLight, fontSize: 12, fontWeight: '700' },
   tabTextActive: { color: '#1b1409', fontWeight: '900' },
   scroll: { flex: 1 },
   scrollContent: { padding: 14, gap: 10 },
   h3: { color: COLORS.goldLight, fontSize: 15, fontWeight: '900', marginTop: 4 },
-  p: { color: COLORS.ivory, fontSize: 12.5, lineHeight: 20 },
-  bullet: { color: COLORS.ivory, fontSize: 12.5, lineHeight: 20, marginBottom: 4 },
+  p: { color: COLORS.textLight, fontSize: 12.5, lineHeight: 20 },
+  bullet: { color: COLORS.textLight, fontSize: 12.5, lineHeight: 20, marginBottom: 4 },
   bold: { color: COLORS.goldLight, fontWeight: '800' },
   heroGrid: {
     flexDirection: 'row',
@@ -301,7 +301,7 @@ const styles = StyleSheet.create({
   atlasTitle: { color: COLORS.goldLight, fontSize: 13.5, fontWeight: '900' },
   atlasBadge: { borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 },
   atlasBadgeText: { fontSize: 10, fontWeight: '800' },
-  atlasPrice: { color: COLORS.turquoiseLight, fontSize: 11.5, fontWeight: '800' },
-  atlasLore: { color: COLORS.ivory, fontSize: 11.5, lineHeight: 18 },
+  atlasPrice: { color: COLORS.turquoise, fontSize: 11.5, fontWeight: '800' },
+  atlasLore: { color: COLORS.textLight, fontSize: 11.5, lineHeight: 18 },
   atlasWhy: { color: '#cbd5e1', fontSize: 11, lineHeight: 17 }
 });

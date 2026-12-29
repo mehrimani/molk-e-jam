@@ -72,6 +72,10 @@ export function currentPlayer(state: GameState): PlayerState {
   return state.players[state.currentPlayerIndex];
 }
 
+function isGameOver(state: GameState): boolean {
+  return state.phase === 'game_over';
+}
+
 function addLog(state: GameState, text: string, type: LogEntry['type'] = 'info'): void {
   state.logs.unshift({
     id: ++state.logCounter,
@@ -1007,7 +1011,7 @@ export function dispatchIntent(state: GameState, intent: PlayerIntent, rng: RngF
           addLog(state, `🏆 ${challenger.name} پیروز رَزم شد و ${prize} زر از ${opponent.name} گرفت!`, 'good');
         }
         advanceHaftKhan(state, challenger, `پیروزی در رَزمِ پهلوانی برابر ${opponent.name}`);
-        if (state.phase !== 'game_over') state.phase = 'post_action';
+        if (!isGameOver(state)) state.phase = 'post_action';
       } else if (d.opponentRoll > d.challengerRoll) {
         if (d.stakeType === 'rent_waiver') {
           const penaltyTotal = d.rentAmount + 25;
@@ -1017,7 +1021,7 @@ export function dispatchIntent(state: GameState, intent: PlayerIntent, rng: RngF
             'warn'
           );
           advanceHaftKhan(state, opponent, `دفاع پیروزمندانه در رَزم برابر ${challenger.name}`);
-          if (state.phase !== 'game_over') {
+          if (!isGameOver(state)) {
             if (applyPayment(state, challenger, penaltyTotal, opponent.id, `راهداری و تاوان رَزم (${tile.name})`)) {
               state.phase = 'post_action';
             }
@@ -1025,7 +1029,7 @@ export function dispatchIntent(state: GameState, intent: PlayerIntent, rng: RngF
         } else {
           addLog(state, `🛡️ ${opponent.name} پیروز رَزم شد و ۵۰ زر می‌گیرد!`, 'warn');
           advanceHaftKhan(state, opponent, `پیروزی در رَزمِ پهلوانی برابر ${challenger.name}`);
-          if (state.phase !== 'game_over') {
+          if (!isGameOver(state)) {
             if (applyPayment(state, challenger, 50, opponent.id, 'باخت در رَزمِ پهلوانی')) {
               state.phase = 'post_action';
             }

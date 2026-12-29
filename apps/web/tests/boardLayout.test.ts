@@ -10,7 +10,7 @@ import {
   filterBattleLogs,
   getDeedRentSchedule,
   getTileGridPos
-} from '../src/components/boardLayout.ts';
+} from '../src/features/board/lib/boardLayout.ts';
 
 test('Canonical 40-tile 11x11 perimeter coordinate mapping has 40 unique perimeter cells and exact corners', () => {
   assert.equal(BOARD_GRID_SIZE, 11);

@@ -16,9 +16,11 @@
     "build:web": "npm run build --workspace=@molk/web",
     "build:api": "dotnet build apps/api/MolkEJam.slnx",
     "test:engine": "npm test --workspace=@molk/engine",
+    "test:api-client": "npm test --workspace=@molk/api-client",
+    "test:mobile": "npm test --workspace=@molk/mobile",
     "test:api": "dotnet test apps/api/MolkEJam.slnx",
-    "test": "npm run test:engine && npm run test:api",
-    "typecheck": "npm run typecheck --workspace=@molk/engine && npm run typecheck --workspace=@molk/ui && npm run typecheck --workspace=@molk/web",
+    "test": "npm run test:engine && npm run test:api-client && npm run test:mobile && npm run test:api",
+    "typecheck": "npm run typecheck --workspace=@molk/api-client && npm run typecheck --workspace=@molk/engine && npm run typecheck --workspace=@molk/ui && npm run typecheck --workspace=@molk/web && npm run typecheck --workspace=@molk/mobile",
     "assets:manifest": "node scripts/build-asset-manifest.mjs"
   },
   "devDependencies": {

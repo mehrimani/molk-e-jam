@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RAJAZ_EMOJIS, RAJAZ_VERSES } from '@molk/game-data';
-import { filterRajazVerses, normalizePersianSearchText } from '../src/services/rajazSearch.ts';
+import { filterRajazVerses, normalizePersianSearchText } from '../src/features/rajaz/lib/rajazSearch.ts';
 
 test('Rajaz shared dataset exposes authentic Iranian mythological emojis and Shahnameh verses', () => {
   assert.ok(RAJAZ_EMOJIS.length >= 16, `Expected >= 16 mythological emojis, got ${RAJAZ_EMOJIS.length}`);

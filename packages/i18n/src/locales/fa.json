@@ -1,0 +1,1133 @@
+{
+  "common": {
+    "brandName": "مُلکِ جَم"
+  },
+  "app": {
+    "defaultMatch": {
+      "player1Name": "رستمِ دستان (شما)",
+      "player2Name": "تهمینه (هوش مصنوعی)",
+      "player3Name": "کیخسرو (هوش مصنوعی)",
+      "player4Name": "سیاوش (هوش مصنوعی)"
+    },
+    "defaultDisplayName": "پهلوان",
+    "errors": {
+      "quickMatchQueue": "خطا در اتصال به صف نبردِ سریع",
+      "rankedQueue": "خطا در اتصال به صف لیگِ شاهنشاهی",
+      "rajazSendFailed": "ارسال رجزخوانی ناموفق بود.",
+      "noActiveRoomForInvite": "اتاق فعالی برای دعوت وجود ندارد.",
+      "campaignStart": "خطا در شروع کارزارِ هفت‌خوان",
+      "liveEventJoin": "خطا در ورود به رَزم رویداد",
+      "liveEventClaim": "خطا در دریافت جایزهٔ رویداد"
+    },
+    "loading": {
+      "heroAlt": "رستم",
+      "title": "مُلکِ جَم: نبردِ فَرّه و گنج",
+      "subtitle": "در حال آماده‌سازی نگاره‌های شاهنامه‌ای...",
+      "progress": "{{percent}}٪ ({{loaded}} از {{total}})",
+      "enterNow": "ورود فوری به بازی"
+    },
+    "manageModal": {
+      "title": "🏰 مدیریت املاک و ساخت ({{name}})",
+      "propertyLevel": "{{name}} (سطح: {{level}})",
+      "mortgagedBadge": " [رهن]",
+      "buildButton": "ساخت ({{cost}})",
+      "unmortgageButton": "فک رهن",
+      "mortgageButton": "رهن",
+      "empty": "هنوز سرزمینی در تملک این پهلوان نیست.",
+      "close": "بستن"
+    }
+  },
+  "nav": {
+    "brandName": "مُلکِ جَم",
+    "dashboard": "تالار فرماندهی",
+    "board": "میدان نبرد",
+    "treasury": "گنجینه",
+    "market": "چارسو",
+    "campaign": "هفت‌خوان",
+    "rajaz": "رجزخوانی",
+    "encyclopedia": "آموزشگاه",
+    "themeGroupLabel": "انتخاب تم",
+    "themeLapis": "لاجورد",
+    "themeAtash": "آتشکده",
+    "friends": "دوستان",
+    "friendsWithCount": "دوستان ({{count}})",
+    "guestLinkAccount": "مهمان • اتصال اکانت",
+    "accountConnected": "حساب متصل ✓",
+    "account": "حساب کاربری",
+    "heroAvatarAlt": "پهلوان"
+  },
+  "notifications": {
+    "ariaLabel": "اعلان‌ها",
+    "titleWithCount": "اعلان‌ها ({{count}})",
+    "markAllRead": "خواندن همه",
+    "empty": "اعلان جدیدی وجود ندارد."
+  },
+  "format": {
+    "daysHoursRemaining": "{{days}} روز و {{hours}} ساعت باقی‌مانده",
+    "hoursMinutesRemaining": "{{hours}} ساعت و {{mins}} دقیقه باقی‌مانده",
+    "countdownRemaining": "{{countdown}} باقی‌مانده",
+    "thousandsSep": "٬"
+  },
+  "svgs": {
+    "weeklyFarrah": {
+      "days": {
+        "sat": {
+          "short": "ش",
+          "full": "شنبه"
+        },
+        "sun": {
+          "short": "ی",
+          "full": "یکشنبه"
+        },
+        "mon": {
+          "short": "د",
+          "full": "دوشنبه"
+        },
+        "tue": {
+          "short": "س",
+          "full": "سه‌شنبه"
+        },
+        "wed": {
+          "short": "چ",
+          "full": "چهارشنبه"
+        },
+        "thu": {
+          "short": "پ",
+          "full": "پنج‌شنبه"
+        },
+        "fri": {
+          "short": "ج",
+          "full": "جمعه"
+        }
+      },
+      "peakLabel": "{{xp}} فَرّه",
+      "dayTooltip": "{{day}}: {{xp}} فَرّه ({{matches}} دست)"
+    }
+  },
+  "auth": {
+    "errors": {
+      "guestLogin": "خطا در ورود مهمان",
+      "fetchHeroes": "خطا در دریافت فهرست پهلوانان",
+      "fetchProfile": "خطا در دریافت پروفایل بازیکن",
+      "selectStarters": "خطا در ثبت ۴ پهلوان آغازین",
+      "selectStartersFallback": "خطا در ثبت پهلوانان آغازین",
+      "requestOtp": "خطا در ارسال کد تأیید",
+      "verifyOtpInvalid": "کد تأیید نادرست است",
+      "verifyOtpFallback": "خطا در تأیید کد",
+      "linkOAuth": "خطا در اتصال حساب"
+    },
+    "upgradeModal": {
+      "otpSentMessage": "کد تأیید ارسال شد. کد ۶ رقمی را وارد کنید.",
+      "otpLinkedMessage": "اکانت شما با موفقیت به شماره موبایل متصل شد و تمام پیشرفت حفظ گردید.",
+      "oauthLinkedMessage": "اکانت شما با موفقیت به {{provider}} متصل شد.",
+      "title": "ارتقای اکانت و حفظ پیشرفت",
+      "guestDescription": "اکنون با حساب مهمان وارد شده‌اید. با اتصال شماره موبایل یا Google/Apple، پهلوانان و پیشرفت شما بدون تغییر شناسهٔ کاربری ذخیره می‌شود.",
+      "connectedDescription": "حساب شما متصل است ({{identifier}}).",
+      "otpSectionTitle": "اتصال با شماره موبایل (OTP)",
+      "sendCode": "ارسال کد",
+      "otpPlaceholder": "کد ۶ رقمی",
+      "verifyAndLink": "تأیید و اتصال",
+      "linkGoogle": "اتصال با Google",
+      "linkApple": "اتصال با Apple",
+      "close": "بستن"
+    },
+    "starterModal": {
+      "title": "انتخاب دائمی ۴ پهلوان آغازین ({{count}} از ۴)",
+      "descBeforeStrong": "پیش‌نمایش هر ۱۰ پهلوان شاهنامه و فَرّهٔ ویژهٔ آن‌ها را بررسی کنید. انتخاب ۴ پهلوان آغازین رایگان و",
+      "descStrong": "به‌صورت دائمی قفل می‌شود",
+      "descAfterStrong": "(۶ پهلوان دیگر در چارسویِ کاروان قابل آزادسازی هستند).",
+      "specialPowerPrefix": "فَرّهٔ ویژه — {{powerName}}:",
+      "selectedBadge": "✓ انتخاب‌شده",
+      "selectBadge": "انتخاب",
+      "submitting": "در حال ثبت...",
+      "confirmButton": "تأیید و قفل دائمی ۴ پهلوان ({{count}}/۴)"
+    }
+  },
+  "social": {
+    "errors": {
+      "fetchNotifications": "خطا در دریافت اعلان‌ها",
+      "markNotificationsRead": "خطا در علامت‌گذاری اعلان‌ها",
+      "fetchFriends": "خطا در دریافت فهرست دوستان",
+      "requestFriend": "ارسال درخواست دوستی ناموفق بود.",
+      "acceptFriend": "پذیرش درخواست دوستی ناموفق بود.",
+      "sendRequestFallback": "خطا در ارسال درخواست",
+      "acceptRequestFallback": "خطا در پذیرش درخواست",
+      "inviteRoomFallback": "خطا در ارسال دعوت اتاق"
+    },
+    "presence": {
+      "in_match": "در نبرد",
+      "online": "آنلاین",
+      "offline": "آفلاین"
+    },
+    "drawer": {
+      "requestSent": "درخواست دوستی ارسال شد ✓",
+      "requestAccepted": "درخواست دوستی پذیرفته شد ✓",
+      "inviteSent": "دعوت اتاق برای {{name}} ارسال شد ✓",
+      "title": "هم‌پیمانان و دوستان",
+      "close": "بستن ✕",
+      "myTagLabel": "تگ یکتای شما",
+      "tagCopied": "تگ شما کپی شد ✓",
+      "copyTag": "کپی تگ",
+      "tagPlaceholder": "تگ دوست (مثلاً JAM-AB12CD)",
+      "add": "افزودن",
+      "incomingRequestsTitle": "درخواست‌های دوستی ({{count}})",
+      "accept": "پذیرش",
+      "friendsTitle": "دوستان ({{count}})",
+      "emptyFriends": "هنوز دوستی اضافه نکرده‌اید. تگ یکتای پهلوانان را وارد کنید.",
+      "inviteToRoom": "دعوت به اتاق",
+      "spectateLive": "تماشای زنده (۵ث تأخیر)"
+    }
+  },
+  "wallet": {
+    "errors": {
+      "fetchWallet": "خطا در دریافت موجودی کیف پول",
+      "fetchTransactions": "خطا در دریافت دفتر کل تراکنش‌ها"
+    }
+  },
+  "league": {
+    "errors": {
+      "fetchMyLeague": "خطا در دریافت وضعیت لیگِ شاهنشاهی",
+      "fetchLeaderboard": "خطا در دریافت جدول ردهٔ پهلوانان"
+    }
+  },
+  "telemetry": {
+    "errors": {
+      "fetchHeroStats": "خطا در دریافت ویژگی‌های پهلوانان",
+      "fetchWeeklyFarrah": "خطا در دریافت نمودار فَرّهِ هفتگی"
+    }
+  },
+  "campaign": {
+    "errors": {
+      "fetchOverview": "خطا در دریافت وضعیت کارزارِ هفت‌خوان",
+      "startChapter": "امکان آغاز این خوانِ کارزار وجود ندارد"
+    }
+  },
+  "events": {
+    "errors": {
+      "fetchActive": "خطا در دریافت رویداد حماسی فعال",
+      "playEvent": "امکان ورود به رَزم رویداد وجود ندارد",
+      "claimMilestone": "امکان دریافت جایزهٔ این نقطهٔ عطف وجود ندارد"
+    }
+  },
+  "chests": {
+    "errors": {
+      "fetchChests": "خطا در دریافت وضعیت صندوق‌های گنج‌نامه",
+      "openFreeChest": "خطا در گشودن صندوقِ رایگانِ گنج‌نامه",
+      "startVictoryChest": "خطا در آغاز قفل‌گشایی صندوقِ پیروزی",
+      "openVictoryChest": "خطا در گشودن صندوقِ پیروزی",
+      "speedupVictoryChest": "خطا در تسریع صندوق با گوهرِ فَرّه"
+    }
+  },
+  "dashboard": {
+    "api": {
+      "loadError": "خطا در بارگذاری تالار فرماندهی"
+    },
+    "achievements": {
+      "title": "نشان‌های افتخار",
+      "ofTotal": "از {{total}}",
+      "viewAll": "همه",
+      "fallbackDivkesh": "دیوکش",
+      "fallbackMarzafarin": "مرزآفرین",
+      "fallbackSimurghyar": "سیمرغ‌یار"
+    },
+    "currencies": {
+      "treasuryGold": "زرِ خزانه",
+      "farrahGems": "گوهرِ فَرّه",
+      "seasonBannerAlt": "سیمرغ",
+      "seasonFallbackTitle": "فصل هفتم",
+      "seasonFallbackSubtitle": "سیمرغ و اختران",
+      "royalPassBadge": "👑 شاهی",
+      "seasonTier": "پله {{current}} از {{total}}",
+      "percent": "{{percent}}٪"
+    },
+    "dailyQuests": {
+      "title": "خوان‌های روزانه",
+      "summary": "{{completed}} از {{total}} تکمیل • تجدید در {{hours}}:{{minutes}}",
+      "rewardGoldGems": "+{{gold}} زر • +{{gems}} گوهر",
+      "rewardGoldFarrah": "+{{gold}} زر • +{{farrah}} فَرّه",
+      "claim": "دریافت",
+      "rerollTitle": "تعویض رایگانِ امروز",
+      "reroll": "↻ تعویض",
+      "active": "فعال"
+    },
+    "guestHeroNotice": {
+      "label": "اعلان پهلوان مهمان (اتاق ۶ نفره):",
+      "dismiss": "بستن"
+    },
+    "campaign": {
+      "title": "کارزارِ هفت‌خوان",
+      "completedCount": "{{completed}} از {{total}} فتح‌شده",
+      "fallbackChapterTitle": "گذر از بیشهٔ مازندران",
+      "chapterMeta": "{{subtitle}} • {{opponents}} حریفِ سرور",
+      "statusLocked": "قفل",
+      "statusCompleted": "تکمیل‌شده",
+      "statusReady": "آماده",
+      "nodeTooltip": "{{title}} ({{status}})",
+      "nodeFallbackTooltip": "خوان {{chapter}}",
+      "chapterOf": "خوان {{chapter}} از {{total}}",
+      "rewardClaimed": "جایزه دریافت شد",
+      "completedPractice": "تکمیل‌شده (تکرار تمرینی)",
+      "rewardLabel": "+{{gold}} زرِ خزانه • +{{farrah}} فَرّه",
+      "continueOnBoard": "ادامهٔ سفر روی تخته",
+      "launching": "در حال ورود...",
+      "replayChapter": "تکرار خوان ←",
+      "startChapter": "آغاز خوان ←"
+    },
+    "heroCard": {
+      "stats": {
+        "zoorBazoo": "زور بازو",
+        "takht": "تاخت",
+        "kherad": "خرد",
+        "paydari": "پایداری",
+        "farrah": "فَرّه"
+      },
+      "levelBadge": "رتبه {{level}}",
+      "lockedHeroTooltip": "{{name}} (قفل — آمار پس از خرید)",
+      "powerScoreTooltip": "مجموع ۵ ویژگی نمایشی (بدون اثر بر تاس و راهداری)",
+      "xpToNextLevel": "{{xp}} فَرّه تا رتبه {{nextLevel}}",
+      "xpCapLabel": "/ ۵۰۰ فَرّه",
+      "percent": "{{percent}}٪",
+      "telemetryCaption": "تله‌متری زندهٔ {{window}} دست اخیر • بدون اثر بر تاس و راهداری",
+      "matchesRecord": "{{matches}} دست ({{wins}} برد)",
+      "lockedStatsNotice": "🔒 این پهلوان هنوز خریداری نشده است؛ آمار عملکرد زندهٔ آن تا پیش از خریداری در چارسو محاسبه و نمایش داده نمی‌شود."
+    },
+    "leaderboard": {
+      "title": "ردهٔ پهلوانان",
+      "liveBadge": "زنده",
+      "aiLabel": "هوش مصنوعی"
+    },
+    "league": {
+      "headerMmr": "لیگِ شاهنشاهی • {{mmr}} امتیاز",
+      "rankSuffix": "رتبه {{rank}}",
+      "fallbackTierName": "مرزبانِ کیانی سوم",
+      "pointsToNext": "{{points}} امتیاز تا {{nextTier}}",
+      "topTier": "اوجِ لیگِ شاهنشاهی",
+      "fallbackNextTier": "۱۰۰ امتیاز تا مرزبانِ کیانی دوم",
+      "queueBan": "محرومیت صف ترک بازی: {{minutes}} دقیقه",
+      "matchedRoom": "دست ۴ نفرهٔ لیگ آماده شد (اتاق {{roomCode}})",
+      "inQueueStatus": "در صف انفرادی لیگ ({{size}} پهلوان • بازه ±{{range}})",
+      "queueIdleHint": "ورود انفرادی ۴ نفره • پیشرفته • بدون بات",
+      "cancelQuickMatch": "لغو نبردِ سریع",
+      "startQuickMatch": "نبردِ سریع (۲-۴ نفره)",
+      "connecting": "در حال اتصال...",
+      "cancelRankedQueue": "لغو صف لیگ",
+      "startRankedQueue": "صف لیگِ شاهنشاهی"
+    },
+    "liveEvent": {
+      "badgeActive": "رویداد حماسی • {{remaining}}",
+      "badgeFallback": "رویداد حماسی • ۴ روز و ۱۲ ساعت باقی‌مانده",
+      "duelMultiplier": "رَزم ×{{multiplier}}",
+      "utilityMultiplier": "منابع ×{{multiplier}}",
+      "specialRules": "قوانین ویژه",
+      "startingChapterSuffix": "خوان {{chapter}}",
+      "currencyGems": "گوهر",
+      "currencyGold": "زرِ خزانه",
+      "claim": "دریافت",
+      "epicPointsProgress": "{{points}} / {{maxPoints}} امتیاز حماسی",
+      "launching": "در حال ورود...",
+      "enterBattle": "ورود به رَزم"
+    },
+    "chests": {
+      "openError": "خطا در گشودن صندوق",
+      "startError": "خطا در آغاز قفل‌گشایی",
+      "speedupError": "خطا در تسریع صندوق",
+      "defaultTitle": "صندوقِ گنج‌نامه",
+      "readyTitle": "{{name}} آماده!",
+      "freeCharges": "رایگان {{charges}}/{{maxCharges}}",
+      "readyToOpen": "آمادهٔ گشودن",
+      "openFree": "گشودن رایگان",
+      "emptySlot": "اسلات {{slot}}",
+      "tierNamePrefix": "صندوقِ",
+      "start": "آغاز",
+      "speedup": "تسریع ({{cost}} گوهر)",
+      "open": "گشودن",
+      "rewardSummary": "+{{gold}} زرِ خزانه • {{cosmeticName}}",
+      "duplicateBonus": "(تکراری ← +{{gold}} زرِ خزانه)"
+    },
+    "treasuryPreview": {
+      "title": "گنجینه",
+      "fallbackRelics": {
+        "rakhsh": "رخش",
+        "simurgh": "پر سیمرغ",
+        "jam": "جام جم",
+        "gorz": "گرز گاوسار",
+        "arash": "کمان آرش",
+        "derafsh": "درفش کاویانی"
+      }
+    },
+    "weeklyChart": {
+      "title": "فَرّهِ این هفته (شنبه تا جمعه)",
+      "unit": "فَرّه",
+      "peakDay": "اوج هفته: {{day}} ({{farrah}} فَرّه)",
+      "growth": "{{sign}}{{value}}٪{{arrow}}"
+    }
+  },
+  "board": {
+    "common": {
+      "aiSuffix": " (هوش مصنوعی)",
+      "youSuffix": " (شما)"
+    },
+    "presence": {
+      "botTakeover": "بات جایگزین",
+      "disconnected": "قطع اتصال",
+      "ai": "هوش مصنوعی",
+      "online": "آنلاین"
+    },
+    "layout": {
+      "boardAriaLabel": "تختهٔ رسمی ۴۰خانه‌ای مُلکِ جَم",
+      "baseRent": "راهداری پایه",
+      "fullRegion": "اقلیم کامل (۲×)",
+      "caravanserai1": "۱ کاروانسرا",
+      "caravanserai2": "۲ کاروانسرا",
+      "caravanserai3": "۳ کاروانسرا",
+      "caravanserai4": "۴ کاروانسرا",
+      "royalFortress": "دژِ شاهی",
+      "railroad1": "۱ راهِ شاهی",
+      "railroad2": "۲ راهِ شاهی",
+      "railroad3": "۳ راهِ شاهی",
+      "railroad4": "۴ راهِ شاهی",
+      "utility1": "۱ منبعِ ایزدی",
+      "utility2": "۲ منبعِ ایزدی",
+      "utilityRent1": "۴× مجموع تاس",
+      "utilityRent2": "۱۰× مجموع تاس",
+      "goldValue": "{{value}} زر"
+    },
+    "spectator": {
+      "title": "حالت تماشاگر",
+      "titleWithRoom": "حالت تماشاگر • اتاق {{code}}",
+      "subtitle": "پخش با تأخیر ۵ ثانیه‌ای • کارت‌های پنهان (جامِ جَم) برای حفظ عدالت مخفی هستند",
+      "leaveButton": "خروج از تماشا"
+    },
+    "hud": {
+      "yourTurn": "نوبتِ حرکتِ شما",
+      "turnLabel": "نوبت: {{name}}",
+      "money": "{{amount}} زرِ کیانی",
+      "farrahBadges": "نشان‌های فَرّهٔ ایزدی",
+      "farrahToken": "توکنِ فَرّه (بازپرتاب)",
+      "farrahReady": "✨ آماده",
+      "farrahUsed": "مصرف شده",
+      "haftKhanProgress": "پیشرفت هفت‌خوان",
+      "haftKhanLevel": "خوان {{current}} از ۷",
+      "manageButton": "🏰 املاک و ساخت",
+      "tradeButton": "⚖️ معامله و پیمان",
+      "newMatchButton": "🔄 شروع دست جدید",
+      "reclaimControlButton": "🛡️ بازپس‌گیری کنترل از بات"
+    },
+    "players": {
+      "title": "پهلوانان در میدان",
+      "activeCount": "{{count}} فعال",
+      "activePactTitle": "درفشِ صلح و پیمان فعال",
+      "cosmeticsTitle": "پوستهٔ تاس: {{dice}} • قاب: {{frame}}",
+      "tileLabel": "خانه: {{name}}",
+      "unmuteTitle": "رفع سکوت رجزخوانی",
+      "muteTitle": "سکوت رجزخوانی این حریف",
+      "unmuteAria": "رفع سکوت",
+      "muteAria": "سکوت"
+    },
+    "battleLog": {
+      "title": "📜 وقایع زندهٔ میدان ({{count}})",
+      "collapse": "بستن ▲",
+      "expand": "نمایش ▼",
+      "filterAll": "همه",
+      "filterCombat": "نبرد",
+      "filterEconomy": "اقتصاد",
+      "filterAlerts": "هشدار",
+      "empty": "رویدادی در این دسته ثبت نشده است.",
+      "cycleShort": "س{{cycle}}"
+    },
+    "tile": {
+      "titleWithOwner": "{{name}} • مرزبان: {{owner}}",
+      "royalFortress": "دژِ شاهی",
+      "caravanseraiCount": "{{count}} کاروانسرا",
+      "ownerTitle": "مرزبان: {{owner}}",
+      "mortgagedPill": "رهن"
+    },
+    "center": {
+      "artworkAlt": "نبرد رستم و دیو سپید",
+      "cycleLabel": "سپهر {{current}} از {{max}} • حریمِ جامِ جَم",
+      "subDecisionTimerAria": "شمارشگر تصمیم فرعی",
+      "mainTurnTimerAria": "شمارشگر نوبت اصلی",
+      "subDecisionTimerTitle": "تصمیم فرعی (۱۵ ثانیه)",
+      "mainTurnTimerTitle": "نوبت اصلی (۳۵ ثانیه)",
+      "turnAndSum": "نوبت: {{name}} • مجموع {{sum}}",
+      "rollAndMove": "🎲 پرتاب تاس و حرکت {{symbol}}",
+      "arashFly": "🏹 پرواز آرش",
+      "jailRoll": "🎲 تاس آزادی",
+      "jailPay": "💰 پرداخت ۵۰ زر",
+      "jailCard": "🗝️ کارت آزادی",
+      "moveButton": "🐎 حرکت ({{sum}})",
+      "reroll1": "✨ بازپرتاب ۱",
+      "reroll2": "✨ بازپرتاب ۲",
+      "rakhshPlus": "🐎 +۱",
+      "rakhshMinus": "🐎 -۱",
+      "buyButton": "🏰 خرید ({{price}} زر)",
+      "auctionButton": "🔨 مزایده",
+      "payRentButton": "💰 پرداخت ({{amount}})",
+      "gorzHalfButton": "🔨 گُرز (نصف)",
+      "duelRentButton": "⚔️ رَزمِ معافیت",
+      "rollAgain": "🎲 تاس مجدد",
+      "endTurn": "⏭️ پایان نوبت",
+      "chancePeekTitle": "مشاهدهٔ ۳ کارت بالای پیکِ سروش با جامِ جَم",
+      "chanceDeckTitle": "دستهٔ کارت‌های پیکِ سروش",
+      "chanceDeckPill": "🕊️ پیکِ سروش ({{count}})",
+      "chestPeekTitle": "مشاهدهٔ ۳ کارت بالای گنج‌نامه با جامِ جَم",
+      "chestDeckTitle": "دستهٔ کارت‌های گنج‌نامه",
+      "chestDeckPill": "📜 گنج‌نامه ({{count}})"
+    },
+    "deed": {
+      "header": "سندِ سرزمینِ انتخاب‌شده (#{{id}})",
+      "safeZoneBadge": "🛡️ خانهٔ امن",
+      "mythicRealm": "حریمِ اساطیری",
+      "rentTableAria": "جدول راهداری سرزمین",
+      "rentTableTitle": "جدول راهداری (زرِ کیانی)",
+      "taxAmountLabel": "مبلغ خراج",
+      "buyPriceLabel": "بهای خرید",
+      "buildCostLabel": "بهای کاروانسرا / دژ",
+      "mortgageLabel": "ارزش رهن",
+      "unmortgageLabel": "فک رهن",
+      "goldValue": "{{value}} زر",
+      "ownerLine": "مرزبان: {{owner}}",
+      "unowned": "آزاد",
+      "fortressStatus": "🏯 دژِ شاهی",
+      "caravanseraiStatus": "🏕️ {{count}} کاروانسرا",
+      "mortgagedStatus": "📜 در رهن",
+      "noBuildingStatus": "بدون بنا",
+      "buildFortress": "🏯 ساخت دژ شاهی",
+      "buildCaravanserai": "🏕️ ساخت کاروانسرا",
+      "unmortgageButton": "📜 فک رهن",
+      "mortgageButton": "📜 رهن سرزمین",
+      "sellBuildingButton": "فروش بنا (+{{value}} زر)",
+      "manageAllButton": "🏰 مدیریت تمام املاک و ساخت"
+    }
+  },
+  "modals": {
+    "countdown": {
+      "seconds": "⏱ {{seconds}} ثانیه"
+    },
+    "auction": {
+      "countdownLabel": "شمارشگر زندهٔ مزایده (۱۵ ثانیه)",
+      "baseValue": "🔨 مزایدهٔ سرزمین • ارزش پایه: {{price}} زرِ کیانی",
+      "highestBidLabel": "بالاترین پیشنهاد",
+      "goldShort": "{{value}} زر",
+      "noBidsYet": "هنوز پیشنهادی ثبت نشده",
+      "turnLabel": "نوبت پیشنهاد",
+      "balanceLabel": "موجودی: {{amount}} زرِ کیانی",
+      "bidButton": "پیشنهاد {{amount}} زر",
+      "passButton": "انصراف از مزایده",
+      "waitingFor": "در انتظار تصمیم {{name}}..."
+    },
+    "duelOffer": {
+      "countdownLabel": "مهلت اعلام رَزمِ پهلوانی (۱۵ ثانیه)",
+      "title": "⚔️ اعلام رَزمِ پهلوانی!",
+      "descPrefix": "در سرزمین «{{tile}}» با رقیب هم‌خانه شده‌اید! شرط نبرد:",
+      "stakeGold": "۵۰ زرِ کیانی",
+      "stakeHaftKhan": "۱ پله صعود در هفت‌خوان",
+      "fightButton": "⚔️ رَزم با {{symbol}} {{name}}",
+      "passButton": "عبور مسالمت‌آمیز"
+    },
+    "duelResolve": {
+      "countdownLabel": "مهلت تصمیم رَزمِ پهلوانی (۱۵ ثانیه)",
+      "title": "⚔️ میدان رَزمِ پهلوانی",
+      "stakeRentWaiver": "معافیت از {{amount}} زرِ راهداری",
+      "stakeStandard": "۵۰ زرِ کیانی + ۱ پله هفت‌خوان",
+      "stakeLabel": "شرط نبرد: {{stake}}",
+      "farrahSpent": "✨ توکنِ فَرّه مصرف شد",
+      "farrahReady": "✨ توکنِ فَرّه آماده",
+      "farrahUsed": "توکنِ فَرّه خرج شده",
+      "useFarrahButton": "✨ مصرف توکنِ فَرّه (بازپرتاب)",
+      "finalizeButton": "ثبت نتیجهٔ رَزمِ پهلوانی"
+    },
+    "cardDrawn": {
+      "chanceCountdownLabel": "پیکِ سروش (۱۵ ثانیه)",
+      "chestCountdownLabel": "گنج‌نامه و داد (۱۵ ثانیه)",
+      "cardAlt": "کارت",
+      "swapButton": "🪶 تعویض با پَرِ سیمرغ",
+      "resolveButton": "اجرای حکم کارت"
+    },
+    "peekDeck": {
+      "title": "🏆 پیش‌گویی جامِ جَم ({{deck}})",
+      "chanceDeck": "پیکِ سروش",
+      "chestDeck": "گنج‌نامه",
+      "subtitle": "ترتیب ۳ کارت بالای دسته را بچینید (کارت اول زودتر کشیده می‌شود):",
+      "confirmButton": "ثبت ترتیب کارت‌ها"
+    },
+    "trade": {
+      "title": "⚖️ دادوستد و درفشِ صلح و پیمان",
+      "closeButton": "بستن",
+      "tabTrade": "⚖️ پیشنهاد معامله",
+      "tabPact": "🤝 درفشِ صلح و پیمان ({{count}})",
+      "partnerLabel": "طرف معامله:",
+      "partnerChip": "{{name}} ({{money}} زر)",
+      "yourOfferHeader": "پیشنهاد شما ({{name}})",
+      "goldMaxLabel": "زرِ کیانی (حداکثر {{max}}):",
+      "noMyTiles": "سرزمین بی‌بنایی برای مبادله ندارید.",
+      "partnerRequestHeader": "درخواست از {{name}}",
+      "noPartnerTiles": "رقیب سرزمین بی‌بنایی ندارد.",
+      "footerNote": "فقط سرزمین‌های بدون کاروانسرا قابل معامله‌اند.",
+      "submitButton": "⚖️ اجرای معامله",
+      "pactDescription": "«درفشِ صلح و پیمان» به مدت ۳ دور پرداخت راهداری میان دو پهلوان را معلق می‌کند. شکستن پیش از موعد جریمهٔ ۱۰۰ زرِ کیانی دارد.",
+      "pactActive": "🤝 پیمان فعال ({{rounds}} دور باقی‌مانده)",
+      "pactInactive": "بدون پیمان فعال",
+      "breakPactButton": "💔 شکستن پیمان (۱۰۰ زر جریمه)",
+      "formPactButton": "🤝 بستن پیمان ۳ دوره"
+    },
+    "debt": {
+      "title": "⚠️ بدهی اضطراری",
+      "descPrefix": "برای «{{reason}}» مبلغ",
+      "descAmount": "{{amount}} زرِ کیانی",
+      "descSuffix": "بدهکار هستید (موجودی فعلی: {{balance}} زر).",
+      "manageButton": "🏰 رهن یا فروش بنا",
+      "settleButton": "✅ تسویه بدهی",
+      "bankruptButton": "💀 اعلام ورشکستگی"
+    },
+    "victory": {
+      "title": "👑 پایان نبردِ فَرّه و گنج",
+      "standingStats": "🌟 {{badges}} • {{netWorth}} زر",
+      "newMatchButton": "شروع دست جدید"
+    }
+  },
+  "market": {
+    "common": {
+      "close": "بستن"
+    },
+    "loading": "در حال بارگذاری چارسویِ کاروان...",
+    "errors": {
+      "fetchFailed": "خطا در دریافت اطلاعات چارسویِ کاروان",
+      "purchaseDailyFailed": "خطا در خرید قلم تزئینی",
+      "initiateIapFailed": "خطا در آغاز پرداخت درون‌برنامه‌ای",
+      "verifyIapFailed": "خطا در تأیید رسید پرداخت"
+    },
+    "providers": {
+      "zarinpal": "زرین‌پال (ریال)",
+      "cafebazaar": "کافه‌بازار (ریال)",
+      "myket": "مایکت (ریال)",
+      "google_play": "Google Play (USD)",
+      "apple_storekit": "Apple StoreKit (USD)"
+    },
+    "rarity": {
+      "common": "رایج",
+      "rare": "کمیاب",
+      "epic": "حماسی",
+      "legendary": "کیانی"
+    },
+    "currency": {
+      "farrahGems": "گوهرِ فَرّه",
+      "treasuryGold": "زرِ خزانه"
+    },
+    "price": {
+      "irr": "{{toman}} تومان ({{rial}} ریال)"
+    },
+    "header": {
+      "title": "🏛️ چارسویِ کاروان",
+      "subtitle": "۶ پهلوان غیرآغازین منحصراً با خرید مستقیم • ویترین روزانهٔ تزئینی • اصل مطلق صفر Pay-to-Win"
+    },
+    "wallet": {
+      "gold": "زرِ خزانه: {{amount}}",
+      "gems": "گوهرِ فَرّه: {{amount}}"
+    },
+    "guestBanner": {
+      "message": "⚠️ حساب شما مهمان است. پیش از خرید با پول واقعی (پهلوانان، گوهرِ فَرّه یا پیمانِ شاهی) باید اکانت خود را به موبایل (OTP) یا Google/Apple متصل کنید تا خریدهایتان برای همیشه حفظ شود.",
+      "linkButton": "اتصال اکانت مهمان"
+    },
+    "tabs": {
+      "heroes": "پهلوانان با خرید مستقیم ({{count}})",
+      "daily": "ویترین روزانه ({{count}})",
+      "gems": "خزانهٔ گوهر و پیمانِ شاهی"
+    },
+    "gateway": {
+      "label": "درگاه پرداخت:"
+    },
+    "checkout": {
+      "guestRequired": "برای خرید با پول واقعی، ابتدا باید اکانت مهمان خود را به شماره موبایل یا Google/Apple متصل کنید.",
+      "heroUnlocked": "پهلوان «{{title}}» با موفقیت آزاد شد و به کلکسیون شما پیوست.",
+      "gemsGranted": "{{amount}} گوهرِ فَرّه به خزانهٔ شما افزوده شد.",
+      "royalPassActivated": "پیمانِ شاهیِ فصل با موفقیت فعال شد.",
+      "verified": "خرید «{{title}}» با موفقیت تأیید شد.",
+      "paymentError": "خطا در انجام پرداخت"
+    },
+    "actions": {
+      "linkAccountFirst": "ابتدا اکانت را متصل کنید",
+      "verifyingGateway": "در حال تأیید درگاه...",
+      "verifying": "در حال تأیید..."
+    },
+    "heroes": {
+      "allUnlocked": "تمام ۱۰ پهلوان شاهنامه برای اکانت شما آزاد شده‌اند!",
+      "directPurchaseBadge": "خرید مستقیم (پول واقعی)",
+      "specialPower": "فَرّهٔ ویژه ({{powerName}}):",
+      "usdPrice": "قیمت ارزی: {{price}}",
+      "unlockButton": "آزادسازی دائمی پهلوان"
+    },
+    "daily": {
+      "subtitle": "ویترین روزانهٔ اقلام تزئینی (چرخش هر ۲۴ ساعت بر پایهٔ زمان سرور)",
+      "resetsIn": "تجدید در {{time}}",
+      "purchased": "قلم تزئینی «{{name}}» به گنجینهٔ شما افزوده شد.",
+      "owned": "موجود در گنجینه ✓",
+      "purchasing": "در حال خرید...",
+      "buyFor": "خرید با {{price}} {{currency}}"
+    },
+    "royalPass": {
+      "active": "پیمانِ شاهی فعال است ✓",
+      "activate": "فعال‌سازی پیمانِ شاهی"
+    },
+    "gems": {
+      "amountLabel": "💎 {{amount}} گوهرِ فَرّه",
+      "bonusPercent": "+{{percent}}٪",
+      "linkToBuy": "اتصال اکانت برای خرید",
+      "buyPack": "خرید بستهٔ گوهر"
+    }
+  },
+  "treasury": {
+    "common": {
+      "close": "بستن"
+    },
+    "loading": "در حال بارگذاری گنجینهٔ ۸۰ قلمی...",
+    "errors": {
+      "fetchFailed": "خطا در دریافت اطلاعات گنجینه",
+      "saveLoadoutFailed": "خطا در ذخیرهٔ تجهیزات گنجینه",
+      "equipFailed": "خطا در تجهیز قلم تزئینی"
+    },
+    "categories": {
+      "all": "همه (۸۰)",
+      "board_theme": "تم تالار",
+      "dice_skin": "تاس سه‌بعدی",
+      "avatar_frame": "قاب تذهیب",
+      "hero_skin": "پوسته پهلوان",
+      "relic_crest": "یادگارها",
+      "rajaz_pack": "رجزخوانی"
+    },
+    "rarity": {
+      "common": "رایج",
+      "rare": "کمیاب",
+      "epic": "حماسی",
+      "legendary": "کیانی"
+    },
+    "diceBadges": {
+      "dice_default_ivory": "تاس عاج",
+      "dice_lapis_filigree": "تاس لاجورد",
+      "dice_saffron_caravan": "تاس زعفرانی",
+      "dice_simurgh_feather": "تاس سیمرغ",
+      "dice_jam_e_jam": "تاس جام جم",
+      "dice_atash_ember": "تاس اخگر",
+      "dice_farrah_celestial": "تاس سپهر"
+    },
+    "frameBadges": {
+      "frame_default_gold": "قاب زرین",
+      "frame_bronze_toranj": "قاب برنزی",
+      "frame_silver_shamseh": "قاب سیمین",
+      "frame_derafsh_kavian": "قاب درفش",
+      "frame_fire_ring": "قاب آتش",
+      "frame_simurgh_wings": "قاب سیمرغ",
+      "frame_kiani_crown": "قاب کیانی"
+    },
+    "header": {
+      "title": "✨ گنجینهٔ پهلوان",
+      "subtitle": "تم تالار شخصی است؛ تاس، قاب تذهیب و نشان مهره برای همهٔ حریفان نمایش داده می‌شود • صفر Pay-to-Win",
+      "collectionCount": "کلکسیون: {{owned}} / {{total}}"
+    },
+    "loadout": {
+      "themeLabel": "تم تالار (شخصی)",
+      "themeFallback": "تالار لاجورد",
+      "diceLabel": "تاس سه‌بعدی (نمایان برای حریفان)",
+      "diceFallback": "تاس عاج کیانی",
+      "frameLabel": "قاب تذهیب (نمایان برای حریفان)",
+      "frameFallback": "قاب زرین پایه",
+      "pinnedRelicsLabel": "یادگارهای سنجاق‌شده",
+      "pinnedRelicsCount": "{{count}} از ۶"
+    },
+    "filters": {
+      "ownedOnly": "فقط اقلام آزادشده"
+    },
+    "status": {
+      "locked": "🔒 قفل",
+      "pinned": "سنجاق‌شده ✓",
+      "equipped": "تجهیزشده ✓",
+      "unlocked": "آزادشده ✓"
+    },
+    "actions": {
+      "pin": "سنجاق در گنجینه",
+      "equip": "تجهیز"
+    }
+  },
+  "season": {
+    "common": {
+      "close": "بستن ✕"
+    },
+    "loading": "در حال بارگذاری گذرنامهٔ فصلی...",
+    "errors": {
+      "fetchFailed": "خطا در دریافت اطلاعات گذرنامهٔ فصلی",
+      "claimUnavailable": "امکان دریافت جایزهٔ این پله وجود ندارد",
+      "unlockUnavailable": "امکان فعال‌سازی پیمانِ شاهی وجود ندارد",
+      "claimFailed": "خطا در دریافت جایزهٔ پله",
+      "unlockFailed": "خطا در فعال‌سازی پیمانِ شاهی"
+    },
+    "time": {
+      "daysHoursRemaining": "{{days}} روز و {{hours}} ساعت باقی‌مانده",
+      "hoursRemaining": "{{hours}} ساعت باقی‌مانده",
+      "sixtyDays": "۶۰ روزه"
+    },
+    "header": {
+      "bannerAlt": "گذرنامهٔ فصلی",
+      "eyebrow": "گذرنامهٔ فصلی • {{remaining}}",
+      "defaultTitle": "فصل هفتم: سیمرغ و اختران"
+    },
+    "progress": {
+      "tier": "پله {{current}} از {{total}} ({{percent}}٪)",
+      "xpAndPeak": "{{xp}} / {{maxXp}} فَرّهِ پهلوانی • اوج فصل: {{peak}}"
+    },
+    "royalPass": {
+      "activeTitle": "👑 پیمانِ شاهی فعال است",
+      "inactiveTitle": "👑 پیمانِ شاهی (مسیر ویژهٔ ۵۰ پله)",
+      "activeDesc": "تمام جوایز ویژهٔ پله‌های بازشده برای دریافت در دسترس شماست.",
+      "inactiveDesc": "آزادسازی اقلام تزئینی کمیاب، گوهرِ فَرّه و زرِ خزانهٔ دوچندان در هر ۵۰ پله (صفر Pay-to-Win).",
+      "activating": "در حال فعال‌سازی...",
+      "activateButton": "فعال‌سازی پیمانِ شاهی ({{cost}} گوهر • موجودی: {{balance}})"
+    },
+    "columns": {
+      "tier": "پله / فَرّه",
+      "freeTrack": "خوانِ همگانی (رایگان)",
+      "royalTrack": "پیمانِ شاهی (ویژه)"
+    },
+    "tier": {
+      "label": "پله {{tier}}",
+      "requiredXp": "{{xp}} فَرّه"
+    },
+    "status": {
+      "claimed": "دریافت شد ✓",
+      "locked": "قفل",
+      "royalPassBadge": "👑 پیمانِ شاهی"
+    },
+    "actions": {
+      "claim": "دریافت"
+    }
+  },
+  "quests": {
+    "common": {
+      "close": "بستن"
+    },
+    "errors": {
+      "fetchDailyFailed": "خطا در دریافت خوان‌های روزانه",
+      "rerollFailed": "خطا در تعویض خوانِ روزانه",
+      "claimDailyFailed": "خطا در دریافت جایزهٔ خوانِ روزانه",
+      "fetchAchievementsFailed": "خطا در دریافت نشان‌های افتخار",
+      "claimAchievementFailed": "خطا در دریافت جایزهٔ نشانِ افتخار",
+      "pinFailed": "خطا در سنجاق کردن نشان‌های افتخار"
+    },
+    "categories": {
+      "all": "همه",
+      "combat": "رَزم و پیروزی",
+      "haft_khan": "هفت‌خوان و سپهر",
+      "empire": "سرزمین و آبادی",
+      "wealth": "گنج و خزانه",
+      "heroes": "پهلوانانِ شاهنامه",
+      "endurance": "پایداری در میدان",
+      "mastery": "استادیِ مُلکِ جَم"
+    },
+    "achievements": {
+      "title": "نشان‌های افتخار ({{unlocked}} از {{total}})",
+      "subtitle": "تا ۳ نشانِ بازشده را روی پروفایل خود سنجاق کنید ({{pinned}} از ۳ سنجاق‌شده)",
+      "maxPinnedError": "حداکثر ۳ نشانِ افتخار می‌توانید روی پروفایل سنجاق کنید.",
+      "pinError": "خطا در سنجاق کردن نشان",
+      "claimError": "خطا در دریافت جایزه",
+      "rewards": "+{{gold}} زر • +{{gems}} گوهر • +{{xp}} فَرّه",
+      "claimButton": "دریافت جایزه",
+      "unpin": "حذف سنجاق ✓",
+      "pin": "سنجاق"
+    }
+  },
+  "rajaz": {
+    "common": {
+      "close": "بستن ✕"
+    },
+    "errors": {
+      "fetchFailed": "بارگذاری کاتالوگ رجزخوانی ناموفق بود ({{status}})",
+      "savePinsFailedWithStatus": "ذخیرهٔ ابیات سنجاق‌شده ناموفق بود ({{status}})",
+      "savePinsFailed": "خطا در ذخیرهٔ ابیات سنجاق‌شده"
+    },
+    "situations": {
+      "all": "همهٔ موقعیت‌ها"
+    },
+    "browser": {
+      "title": "📜 دیوانِ رجزخوانی و ایموجی‌های اساطیری",
+      "subtitle": "جستجوی فارسی در ابیات شاهنامهٔ فردوسی • سنجاق حداکثر {{max}} بیت برگزیده برای دسترسی سریع در میدان نبرد",
+      "tabVerses": "ابیات شاهنامه ({{count}})",
+      "tabEmojis": "پک ایموجی اساطیری ({{count}})",
+      "pinnedCount": "📌 سنجاق‌شده: {{count}} از {{max}}",
+      "searchPlaceholder": "جستجوی فارسی در ابیات، نام پهلوان یا کلیدواژه (مثلاً: رستم، دژ، چاه، پیروزی)...",
+      "empty": "هیچ بیتی با این جستجو یافت نشد.",
+      "pinnedIndex": "📌 سنجاق #{{index}}",
+      "pin": "سنجاق",
+      "maxPinsError": "حداکثر {{max}} بیت رجزخوانی قابل سنجاق کردن است؛ ابتدا یکی را آزاد کنید.",
+      "savedSuccess": "ابیات برگزیدهٔ رجزخوانی با موفقیت روی پروفایل سنجاق شد.",
+      "noFreeChatNote": "بدون چت متنی آزاد • تمام ابیات از کاتالوگ رسمی شاهنامه ارسال می‌شوند",
+      "saving": "در حال ذخیره...",
+      "saveButton": "ذخیرهٔ ابیات سنجاق‌شده"
+    },
+    "match": {
+      "title": "📯 چرخِ رجزخوانی و ایموجی",
+      "editPins": "📌 ویرایش سنجاق‌ها",
+      "closeAria": "بستن چرخ رجزخوانی",
+      "tabPinned": "سنجاق‌شده ({{count}})",
+      "tabEmojis": "ایموجی اساطیری",
+      "tabVerses": "جستجوی ابیات",
+      "cooldown": "ضداسپم فعال • ارسال بعدی تا {{seconds}} ثانیهٔ دیگر",
+      "quickSearchPlaceholder": "جستجوی سریع بیت (رستم، پیروزی، دژ، چاه...)",
+      "muteLabel": "🔇 سکوت حریفان (Mute):",
+      "aiSuffix": " (هوش مصنوعی)",
+      "fabTitle": "رجزخوانی و ایموجی‌های اساطیری",
+      "fabLabel": "رجزخوانی"
+    }
+  },
+  "errors": {
+    "requestFailed": "درخواست با خطا مواجه شد. دوباره تلاش کنید.",
+    "codes": {
+      "NETWORK_ERROR": "ارتباط با سرور برقرار نشد. اینترنت خود را بررسی کنید.",
+      "UNAUTHORIZED": "نشست کاربری شما منقضی شده است. در حال ورود مجدد...",
+      "GUEST_ACCOUNT_REQUIRED": "برای این خرید ابتدا حساب مهمان خود را متصل کنید.",
+      "INSUFFICIENT_FUNDS": "موجودی زر یا گوهر شما کافی نیست.",
+      "INVALID_RECEIPT": "رسید پرداخت نامعتبر است یا قبلاً استفاده شده است.",
+      "RATE_LIMITED": "تعداد درخواست‌ها زیاد است؛ چند لحظه صبر کنید.",
+      "NOT_FOUND": "مورد درخواستی یافت نشد.",
+      "CONFLICT": "این عملیات قبلاً انجام شده یا تداخل دارد.",
+      "VALIDATION_FAILED": "اطلاعات واردشده معتبر نیست.",
+      "SERVER_ERROR": "خطای داخلی سرور رخ داد. لطفاً بعداً تلاش کنید.",
+      "UNKNOWN_ERROR": "خطای پیش‌بینی‌نشده رخ داد."
+    }
+  },
+  "mobile": {
+    "tabs": {
+      "commandHall": "تالار",
+      "campaign": "هفت‌خوان",
+      "treasury": "گنجینه",
+      "leaderboard": "لیگ",
+      "chaharsoo": "چارسو"
+    },
+    "header": {
+      "goldLabel": "زر",
+      "gemsLabel": "گوهر",
+      "notifications": "اعلان‌ها",
+      "guestBadge": "مهمان"
+    },
+    "common": {
+      "loading": "در حال بارگذاری...",
+      "retry": "تلاش مجدد",
+      "close": "بستن",
+      "cancel": "انصراف",
+      "confirm": "تأیید",
+      "save": "ذخیره",
+      "claim": "دریافت",
+      "claimed": "دریافت شد",
+      "locked": "قفل",
+      "equipped": "فعال",
+      "equip": "فعال‌سازی",
+      "play": "شروع نبرد",
+      "offline": "تمرین آفلاین",
+      "offlineNotice": "بدون اثر بر اکانت آنلاین",
+      "empty": "موردی برای نمایش وجود ندارد.",
+      "back": "بازگشت",
+      "goldUnit": "زر",
+      "gemUnit": "گوهر",
+      "xpUnit": "فَرّه",
+      "pinned": "سنجاق‌شده",
+      "pin": "سنجاق",
+      "unpin": "حذف سنجاق",
+      "search": "جستجو...",
+      "secondsShort": "ث"
+    },
+    "onboarding": {
+      "title": "انتخاب ۴ پهلوان آغازین",
+      "subtitle": "این انتخاب دائمی است. ۶ پهلوان دیگر در چارسو تنها با خرید واقعی باز می‌شوند (صفر Pay-to-Win).",
+      "selectedCounter": "{{count}} از {{max}} انتخاب‌شده",
+      "confirmButton": "تثبیت دائمی ۴ پهلوان",
+      "saving": "در حال ثبت...",
+      "selectExactError": "دقیقاً ۴ پهلوان آغازین انتخاب کنید."
+    },
+    "linkAccount": {
+      "title": "اتصال اکانت مهمان",
+      "subtitle": "برای حفظ پیشرفت و دسترسی به خریدهای چارسو، حساب مهمان را به موبایل یا حساب گوگل/اپل متصل کنید.",
+      "linkedBadge": "حساب شما متصل است",
+      "phoneLabel": "شماره موبایل",
+      "phonePlaceholder": "09123456789",
+      "sendOtp": "ارسال کد تأیید",
+      "otpLabel": "کد ۶ رقمی",
+      "otpPlaceholder": "123456",
+      "verifyOtp": "تأیید و اتصال حساب",
+      "otpSent": "کد تأیید ارسال شد.",
+      "oauthTitle": "یا اتصال سریع با حساب دیگر",
+      "googleBtn": "اتصال با Google",
+      "appleBtn": "اتصال با Apple",
+      "success": "حساب با موفقیت متصل شد."
+    },
+    "dashboard": {
+      "heroStatsTitle": "ویژگی‌های تله‌متری پهلوان",
+      "statsLocked": "ویژگی‌های تله‌متری پس از باز کردن پهلوان نمایش داده می‌شوند.",
+      "dailyQuestsTitle": "۳ خوان روزانه",
+      "reroll": "تعویض ({{count}})",
+      "achievementsTitle": "نشان‌های افتخار",
+      "viewAll": "همه",
+      "chestsTitle": "صندوق‌های زمان‌دار",
+      "freeChest": "صندوقِ گنج‌نامه رایگان",
+      "openNow": "باز کردن",
+      "startUnlock": "شروع قفل‌گشایی",
+      "speedup": "شتاب ({{cost}} گوهر)",
+      "leagueTitle": "لیگِ شاهنشاهی",
+      "rankedQueue": "صف رتبه‌بندی‌شده",
+      "quickMatch": "نبرد سریع",
+      "leaveQueue": "لغو صف",
+      "inQueue": "در صف... ({{size}} نفر)",
+      "queueBan": "محدودیت صف: {{time}}",
+      "weeklyChartTitle": "روند فَرّه هفتگی",
+      "liveEventTitle": "رویداد حماسی زنده",
+      "seasonPassTitle": "گذرنامهٔ فصلی",
+      "friendsTitle": "دوستان",
+      "rajazTitle": "دیوان رجزخوانی",
+      "offlinePracticeBtn": "تمرین آفلاین (بدون اثر آنلاین)",
+      "heroAttr": {
+        "zoorBazoo": "زور بازو",
+        "takht": "تخت",
+        "kherad": "خرد",
+        "paydari": "پایداری",
+        "farrah": "فَرّه"
+      },
+      "chestSlot": "اسلات {{index}}"
+    },
+    "board": {
+      "title": "میدان نبرد",
+      "roomLabel": "اتاق {{code}}",
+      "offlineTitle": "تمرین آفلاین",
+      "cycleLabel": "دور {{cycle}}",
+      "zoomIn": "بزرگ‌نمایی",
+      "zoomOut": "کوچک‌نمایی",
+      "autoFocus": "تمرکز",
+      "rollDice": "پرتاب تاس",
+      "confirmMove": "تأیید حرکت",
+      "farrahReroll": "پرتاب دوباره فَرّه",
+      "rakhshPlus": "رخش +۱",
+      "rakhshMinus": "رخش -۱",
+      "buyProperty": "خرید ({{price}} زر)",
+      "declineAuction": "مزایده",
+      "payRent": "پرداخت راهداری ({{amount}})",
+      "useGorz": "گرز گران‌سنگ",
+      "challengeDuel": "رَزمِ پهلوانی",
+      "resolveCard": "اجرای کارت",
+      "swapCard": "تعویض سیمرغ",
+      "endTurn": "پایان نوبت",
+      "reclaimControl": "بازپس‌گیری کنترل",
+      "botTakeoverBanner": "بات جایگزین کنترل مهرهٔ شما را بر عهده دارد.",
+      "spectatorBanner": "حالت تماشاگر • تأخیر {{seconds}} ثانیه",
+      "sheetDeed": "سند",
+      "sheetAssets": "املاک",
+      "sheetLogs": "وقایع",
+      "sheetRajaz": "رجز",
+      "build": "ساخت ({{cost}})",
+      "sell": "فروش",
+      "mortgage": "رهن",
+      "unmortgage": "فک رهن",
+      "levelLabel": "سطح {{level}}",
+      "rentLabel": "راهداری",
+      "priceLabel": "بها",
+      "ownerLabel": "مالک",
+      "unowned": "آزاد",
+      "mortgaged": "در رهن",
+      "muteOpponents": "سکوت حریفان",
+      "auctionTitle": "مزایده زنده",
+      "bidPlus": "+{{amount}} پیشنهاد",
+      "pass": "انصراف",
+      "duelOfferTitle": "چالش رَزمِ پهلوانی",
+      "duelResolveTitle": "نتیجه رَزمِ پهلوانی",
+      "accept": "پذیرش",
+      "finalize": "ثبت نتیجه",
+      "debtTitle": "تسویه بدهی",
+      "settleDebt": "پرداخت بدهی",
+      "declareBankruptcy": "اعلام ورشکستگی",
+      "victoryTitle": "پیروزی حماسی",
+      "tradePactTitle": "پیمان و معامله",
+      "formPact": "درفشِ صلح و پیمان",
+      "breakPact": "لغو پیمان",
+      "jamJamTitle": "جامِ جَم"
+    },
+    "campaign": {
+      "title": "کارزارِ هفت‌خوان",
+      "progress": "{{done}} از {{total}} خوان تکمیل‌شده",
+      "startChapter": "آغاز خوان",
+      "replayChapter": "نبرد دوباره",
+      "rewardLine": "+{{gold}} زر • +{{xp}} فَرّه"
+    },
+    "treasury": {
+      "title": "گنجینه شخصی",
+      "count": "{{owned}} از {{total}} قلم",
+      "themeSection": "تم تالار",
+      "themeLapis": "لاجورد و فیروزه",
+      "themeAtash": "آتشکدهٔ فَرّه و عقیق",
+      "diceSection": "تاس",
+      "frameSection": "قاب آواتار",
+      "allItems": "همه اقلام"
+    },
+    "leaderboard": {
+      "title": "لیگِ شاهنشاهی",
+      "globalTab": "جهانی",
+      "friendsTab": "دوستان",
+      "winsMeta": "{{wins}} پیروزی از {{matches}} دست",
+      "mmrLabel": "امتیاز {{mmr}}"
+    },
+    "market": {
+      "title": "چارسویِ کاروان",
+      "guestWarning": "برای خرید واقعی پهلوان، گوهر یا پیمانِ شاهی ابتدا حساب مهمان خود را متصل کنید.",
+      "linkNow": "اتصال حساب",
+      "tabHeroes": "پهلوانان",
+      "tabDaily": "روزانه",
+      "tabGems": "گوهر",
+      "tabPass": "پیمان شاهی",
+      "owned": "در تملک",
+      "buyWithStore": "خرید ({{provider}})",
+      "realMoneyBadge": "پول واقعی",
+      "providerLabel": "درگاه پرداخت",
+      "paymentSuccess": "خرید تأیید و به حساب شما افزوده شد.",
+      "paymentCancelled": "پرداخت لغو شد.",
+      "paymentFailed": "تأیید رسید پرداخت ناموفق بود.",
+      "providerNames": {
+        "cafebazaar": "کافه‌بازار",
+        "myket": "مایکت",
+        "google_play": "Google Play",
+        "apple_storekit": "App Store",
+        "zarinpal": "زرین‌پال"
+      }
+    },
+    "season": {
+      "title": "گذرنامهٔ فصلی",
+      "tierLabel": "پله {{tier}}",
+      "freeTrack": "رایگان",
+      "royalTrack": "پیمانِ شاهی",
+      "unlockRoyal": "فعال‌سازی پیمانِ شاهی ({{cost}} گوهر)",
+      "royalActive": "پیمانِ شاهی فعال است"
+    },
+    "achievements": {
+      "title": "نشان‌های افتخار",
+      "pinnedCount": "{{count}} از {{max}} سنجاق‌شده"
+    },
+    "rajaz": {
+      "title": "دیوانِ رجزخوانی",
+      "pinnedCount": "{{count}} از {{max}} بیت سنجاق‌شده",
+      "searchPlaceholder": "جستجوی بیت یا نام پهلوان...",
+      "savePins": "ذخیره سنجاق‌ها",
+      "saved": "ابیات سنجاق‌شده ذخیره شدند."
+    },
+    "friends": {
+      "title": "دوستان و تماشاگر",
+      "myTag": "شناسه شما: {{tag}}",
+      "addPlaceholder": "شناسه دوست (مثل HERO-1234)",
+      "sendRequest": "درخواست دوستی",
+      "incoming": "درخواست‌های دریافتی",
+      "accept": "پذیرش",
+      "invite": "دعوت",
+      "spectate": "تماشا",
+      "statusOnline": "آنلاین",
+      "statusInMatch": "در نبرد",
+      "statusOffline": "آفلاین"
+    },
+    "notifications": {
+      "title": "مرکز اعلان‌ها",
+      "markAllRead": "خواندن همه",
+      "empty": "اعلان جدیدی نیست."
+    }
+  }
+}
