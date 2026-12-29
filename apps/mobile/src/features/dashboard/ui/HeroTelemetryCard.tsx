@@ -4,7 +4,8 @@ import type { HeroTelemetryStatsDto } from '@molk/contracts';
 import { t } from '@molk/i18n';
 import { useAppTheme } from '@/shared/theme/ThemeProvider';
 import { formatFaNumber } from '@/shared/lib/persianFormat';
-import { ProgressBar, TazhibCard } from '@/shared/ui';
+import { CachedAssetImage, ProgressBar, TazhibCard } from '@/shared/ui';
+import { resolveHeroAssetKey } from '@/platform/assetCacheCore';
 
 export interface HeroTelemetryCardProps {
   hero?: HeroTelemetryStatsDto | null;
@@ -16,13 +17,21 @@ export function HeroTelemetryCard({ hero }: HeroTelemetryCardProps) {
   const { palette } = useAppTheme();
 
   if (!hero) return null;
+  const heroAssetKey = resolveHeroAssetKey({ id: hero.heroId, heroAssetKey: hero.heroAssetKey });
 
   return (
     <TazhibCard accentBorder>
       <View style={styles.header}>
-        <View style={styles.titleWrap}>
-          <Text style={[styles.name, { color: palette.goldBright }]}>{hero.heroName}</Text>
-          <Text style={[styles.subtitle, { color: palette.textMuted }]}>{hero.heroTitle}</Text>
+        <View style={styles.heroRow}>
+          <CachedAssetImage
+            assetKey={heroAssetKey}
+            accessibilityLabel={hero.heroName}
+            style={[styles.portrait, { borderColor: palette.gold }]}
+          />
+          <View style={styles.titleWrap}>
+            <Text style={[styles.name, { color: palette.goldBright }]}>{hero.heroName}</Text>
+            <Text style={[styles.subtitle, { color: palette.textMuted }]}>{hero.heroTitle}</Text>
+          </View>
         </View>
         <Text style={[styles.sectionTag, { color: palette.accent }]}>
           {t('mobile.dashboard.heroStatsTitle')}
@@ -59,8 +68,10 @@ export function HeroTelemetryCard({ hero }: HeroTelemetryCardProps) {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  titleWrap: { gap: 2 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
+  heroRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
+  portrait: { width: 52, height: 52, borderRadius: 12, borderWidth: 1.5 },
+  titleWrap: { gap: 2, flex: 1 },
   name: { fontSize: 16, fontWeight: '900' },
   subtitle: { fontSize: 11.5, fontWeight: '600' },
   sectionTag: { fontSize: 10.5, fontWeight: '800' },

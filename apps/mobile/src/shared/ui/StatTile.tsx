@@ -9,15 +9,15 @@ export interface StatTileProps {
 }
 
 export function StatTile({ label, value, tone = 'light' }: StatTileProps) {
-  const { palette } = useAppTheme();
+  const { palette, fontStyle } = useAppTheme();
 
   const valueColor =
     tone === 'gold' ? palette.goldBright : tone === 'accent' ? palette.accent : palette.textLight;
 
   return (
     <View style={[styles.tile, { backgroundColor: palette.lapisCard, borderColor: palette.cardBorder }]}>
-      <Text style={[styles.value, { color: valueColor }]}>{value}</Text>
-      <Text style={[styles.label, { color: palette.textMuted }]} numberOfLines={1}>
+      <Text style={[styles.value, { color: valueColor }, fontStyle('900')]}>{value}</Text>
+      <Text style={[styles.label, { color: palette.textMuted }, fontStyle('700')]} numberOfLines={1}>
         {label}
       </Text>
     </View>
@@ -36,11 +36,9 @@ const styles = StyleSheet.create({
     gap: 2
   },
   value: {
-    fontSize: 15,
-    fontWeight: '900'
+    fontSize: 15
   },
   label: {
-    fontSize: 10.5,
-    fontWeight: '700'
+    fontSize: 10.5
   }
 });

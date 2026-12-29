@@ -2,10 +2,13 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { GamePhases, type GameState, type PlayerIntent } from '@molk/contracts';
+import { TILES } from '@molk/game-data';
 import { t } from '@molk/i18n';
 import { useAppTheme } from '@/shared/theme/ThemeProvider';
 import { formatFaNumber } from '@/shared/lib/persianFormat';
 import { GoldButton, ModalSheet } from '@/shared/ui';
+import { CardDrawnModal } from './CardDrawnModal';
+import { PeekDeckModal } from './PeekDeckModal';
 
 export interface LiveMatchModalsProps {
   state: GameState;
@@ -15,6 +18,32 @@ export interface LiveMatchModalsProps {
 
 export function LiveMatchModals({ state, myPlayerId, onIntent }: LiveMatchModalsProps) {
   const { palette } = useAppTheme();
+  const active = state.players[state.currentPlayerIndex];
+  const isMyActiveTurn = active?.id === myPlayerId && !active?.isAI;
+
+  if (state.peekModal && isMyActiveTurn) {
+    return (
+      <PeekDeckModal
+        visible
+        peekModal={state.peekModal}
+        onIntent={onIntent}
+      />
+    );
+  }
+
+  if (state.phase === GamePhases.CardDrawn && state.pendingCard && isMyActiveTurn) {
+    const activeTile = active ? TILES[active.position] : undefined;
+    const tileLore =
+      activeTile?.type === state.pendingCard.deckType ? activeTile.lore : undefined;
+    return (
+      <CardDrawnModal
+        visible
+        pendingCard={state.pendingCard}
+        tileLore={tileLore}
+        onIntent={onIntent}
+      />
+    );
+  }
 
   if (state.phase === GamePhases.Auction && state.auction) {
     const bidAmount = state.auction.highestBid + 20;

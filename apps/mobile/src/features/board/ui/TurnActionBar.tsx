@@ -24,7 +24,25 @@ export function TurnActionBar({ state, myPlayerId, isSpectator, onIntent }: Turn
   return (
     <View style={styles.bar}>
       {state.phase === GamePhases.PreRoll ? (
-        <GoldButton label={t('mobile.board.rollDice')} onPress={() => onIntent({ type: 'START_ROLL' })} style={styles.flex} />
+        <>
+          <GoldButton label={t('mobile.board.rollDice')} onPress={() => onIntent({ type: 'START_ROLL' })} style={styles.flex} />
+          {state.mode === 'advanced' && active.tokenId === 'jam' && active.powerReady ? (
+            <>
+              <GoldButton
+                label={t('mobile.board.peekChanceBtn')}
+                onPress={() => onIntent({ type: 'PEEK_CARDS', deckType: 'chance' })}
+                variant="accent"
+                compact
+              />
+              <GoldButton
+                label={t('mobile.board.peekChestBtn')}
+                onPress={() => onIntent({ type: 'PEEK_CARDS', deckType: 'chest' })}
+                variant="secondary"
+                compact
+              />
+            </>
+          ) : null}
+        </>
       ) : null}
 
       {state.phase === GamePhases.DiceDecision ? (

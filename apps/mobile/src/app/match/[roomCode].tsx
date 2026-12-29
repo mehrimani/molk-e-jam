@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { AppState, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { t } from '@molk/i18n';
@@ -8,10 +8,13 @@ import { formatFaNumber } from '@/shared/lib/persianFormat';
 import { Badge, CountdownRing, GoldButton, ScreenState } from '@/shared/ui';
 import { useActiveRoomStore } from '@/store/activeRoomStore';
 import { useMatchSession } from '@/features/board/hooks/useMatchSession';
+import { computeRemainingSeconds } from '@/features/board/lib/turnTimer';
 import { BoardGrid } from '@/features/board/ui/BoardGrid';
 import { TurnActionBar } from '@/features/board/ui/TurnActionBar';
 import { BoardBottomSheet } from '@/features/board/ui/BoardBottomSheet';
 import { LiveMatchModals } from '@/features/board/ui/LiveMatchModals';
+import { filterMutedRajazBroadcasts } from '@/features/rajaz/lib/rajazCooldown';
+import { TradeAndPactModal } from '@/features/board/ui/TradeAndPactModal';
 
 export default function MatchScreen() {
   const { palette } = useAppTheme();
@@ -19,8 +22,17 @@ export default function MatchScreen() {
   const roomCode = params.roomCode ?? 'offline';
   const isSpectatorRequested = params.spectate === '1';
 
-  const { connecting, errorMsg, isOffline, myPlayerId, sendIntent, reclaimControl, sendRajaz } =
-    useMatchSession(roomCode, isSpectatorRequested);
+  const {
+    connecting,
+    connectionState,
+    reconnecting,
+    errorMsg,
+    isOffline,
+    myPlayerId,
+    sendIntent,
+    reclaimControl,
+    sendRajaz
+  } = useMatchSession(roomCode, isSpectatorRequested);
 
   const gameState = useActiveRoomStore((s) => s.gameState);
   const isSpectator = useActiveRoomStore((s) => s.isSpectator);
@@ -28,8 +40,41 @@ export default function MatchScreen() {
   const botTakeoverActive = useActiveRoomStore((s) => s.botTakeoverActive);
   const turnTimer = useActiveRoomStore((s) => s.turnTimer);
   const latestRajaz = useActiveRoomStore((s) => s.latestRajaz);
+  const mutedPlayerIds = useActiveRoomStore((s) => s.mutedPlayerIds);
+  const visibleRajaz = latestRajaz
+    ? (filterMutedRajazBroadcasts([latestRajaz], mutedPlayerIds)[0] ?? null)
+    : null;
 
   const [selectedTileId, setSelectedTileId] = useState<number | null>(0);
+  const [remainingSeconds, setRemainingSeconds] = useState<number>(() =>
+    computeRemainingSeconds(turnTimer?.endsAtUtc)
+  );
+  const [tradeModalOpen, setTradeModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!turnTimer) {
+      setRemainingSeconds(0);
+      return;
+    }
+
+    const syncRemaining = () => {
+      setRemainingSeconds(computeRemainingSeconds(turnTimer.endsAtUtc, Date.now()));
+    };
+
+    syncRemaining();
+    const interval = setInterval(syncRemaining, 1000);
+    const appSub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') syncRemaining();
+    });
+
+    return () => {
+      clearInterval(interval);
+      appSub.remove();
+    };
+  }, [turnTimer]);
+
+  const showReconnectBanner =
+    !isOffline && !connecting && (reconnecting || connectionState === 'disconnected');
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.obsidian }]}>
@@ -46,11 +91,25 @@ export default function MatchScreen() {
           ) : null}
         </View>
         {turnTimer ? (
-          <CountdownRing remainingSeconds={turnTimer.durationSeconds} totalSeconds={turnTimer.durationSeconds} size={40} />
+          <CountdownRing
+            remainingSeconds={remainingSeconds}
+            totalSeconds={Math.max(1, turnTimer.durationSeconds)}
+            size={40}
+          />
         ) : (
           <View style={styles.timerSpacer} />
         )}
       </View>
+
+      {showReconnectBanner ? (
+        <View style={[styles.banner, { backgroundColor: palette.warning }]}>
+          <Text style={[styles.bannerText, { color: palette.ink }]}>
+            {reconnecting
+              ? t('mobile.board.reconnectingBanner')
+              : t('mobile.board.disconnectedBanner')}
+          </Text>
+        </View>
+      ) : null}
 
       {isSpectator ? (
         <View style={[styles.banner, { backgroundColor: palette.accentFaint }]}>
@@ -74,10 +133,10 @@ export default function MatchScreen() {
         </View>
       ) : null}
 
-      {latestRajaz ? (
+      {visibleRajaz ? (
         <View style={[styles.banner, { backgroundColor: palette.lapisCard }]}>
           <Text style={[styles.bannerText, { color: palette.goldBright }]} numberOfLines={1}>
-            {latestRajaz.senderName}: {latestRajaz.displayText}
+            {visibleRajaz.senderName}: {visibleRajaz.displayText}
           </Text>
         </View>
       ) : null}
@@ -109,8 +168,18 @@ export default function MatchScreen() {
             state={gameState}
             myPlayerId={myPlayerId ?? ''}
             selectedTileId={selectedTileId}
+            isOffline={isOffline}
+            isSpectator={isSpectator}
             onIntent={(intent) => void sendIntent(intent)}
             onSendRajaz={(kind, itemId) => void sendRajaz(kind, itemId)}
+            onOpenTradePact={() => setTradeModalOpen(true)}
+          />
+          <TradeAndPactModal
+            visible={tradeModalOpen && !isSpectator}
+            state={gameState}
+            myPlayerId={myPlayerId ?? ''}
+            onClose={() => setTradeModalOpen(false)}
+            onIntent={(intent) => void sendIntent(intent)}
           />
           <LiveMatchModals
             state={gameState}

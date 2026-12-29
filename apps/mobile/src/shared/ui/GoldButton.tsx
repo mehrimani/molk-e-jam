@@ -30,7 +30,7 @@ export function GoldButton({
   compact = false,
   style
 }: GoldButtonProps) {
-  const { palette } = useAppTheme();
+  const { palette, fontStyle } = useAppTheme();
 
   const variantContainer: Record<GoldButtonVariant, ViewStyle> = {
     primary: { backgroundColor: palette.goldBright, borderColor: palette.goldDeep },
@@ -69,7 +69,14 @@ export function GoldButton({
           color={variant === 'primary' || variant === 'accent' ? palette.ink : palette.goldBright}
         />
       ) : (
-        <Text style={[styles.label, compact && styles.labelCompact, variantLabel[variant]]}>
+        <Text
+          style={[
+            styles.label,
+            compact && styles.labelCompact,
+            variantLabel[variant],
+            fontStyle('800')
+          ]}
+        >
           {label}
         </Text>
       )}
@@ -101,7 +108,6 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 13.5,
-    fontWeight: '800',
     textAlign: 'center'
   },
   labelCompact: {

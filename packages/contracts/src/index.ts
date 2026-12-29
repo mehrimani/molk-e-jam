@@ -1122,3 +1122,22 @@ export interface DashboardSnapshotDto {
   treasurySummary: TreasurySummaryDto | null;
   unreadNotificationCount: number;
 }
+
+export type PushTokenPlatform = 'android' | 'ios' | 'web';
+
+export interface RegisterPushTokenRequest {
+  token: string;
+  platform: PushTokenPlatform;
+}
+
+export interface UnregisterPushTokenRequest {
+  token: string;
+}
+
+export interface PushTokenResponse {
+  registered: boolean;
+  token: string;
+  platform: PushTokenPlatform;
+  active: boolean;
+  updatedAtUtc: string;
+}

@@ -2,7 +2,8 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { HeroCatalogEntry } from '@molk/contracts';
 import { useAppTheme } from '@/shared/theme/ThemeProvider';
-import { Badge } from '@/shared/ui';
+import { Badge, CachedAssetImage } from '@/shared/ui';
+import { resolveHeroAssetKey } from '@/platform/assetCacheCore';
 
 export interface HeroPickerCardProps {
   hero: HeroCatalogEntry;
@@ -12,6 +13,7 @@ export interface HeroPickerCardProps {
 
 export function HeroPickerCard({ hero, selected, onToggle }: HeroPickerCardProps) {
   const { palette } = useAppTheme();
+  const assetKey = resolveHeroAssetKey(hero);
 
   return (
     <Pressable
@@ -25,9 +27,13 @@ export function HeroPickerCard({ hero, selected, onToggle }: HeroPickerCardProps
       ]}
     >
       <View style={styles.header}>
-        <View style={[styles.avatar, { borderColor: hero.color, backgroundColor: palette.obsidian }]}>
-          <Text style={styles.symbol}>{hero.symbol}</Text>
-        </View>
+        <CachedAssetImage
+          assetKey={assetKey}
+          fallbackSymbol={hero.symbol}
+          symbolSize={18}
+          accessibilityLabel={hero.heroName ?? hero.name}
+          style={[styles.avatar, { borderColor: hero.color, backgroundColor: palette.obsidian }]}
+        />
         <View style={styles.meta}>
           <Text style={[styles.name, { color: palette.textLight }]} numberOfLines={1}>
             {hero.heroName ?? hero.name}
@@ -62,15 +68,10 @@ const styles = StyleSheet.create({
     gap: 8
   },
   avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  symbol: {
-    fontSize: 16
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 2
   },
   meta: {
     flex: 1

@@ -14,17 +14,30 @@ export interface ModalSheetProps {
   visible: boolean;
   title: string;
   onClose: () => void;
+  dismissible?: boolean;
   children: React.ReactNode;
   footer?: React.ReactNode;
 }
 
-export function ModalSheet({ visible, title, onClose, children, footer }: ModalSheetProps) {
-  const { palette } = useAppTheme();
+export function ModalSheet({
+  visible,
+  title,
+  onClose,
+  dismissible = true,
+  children,
+  footer
+}: ModalSheetProps) {
+  const { palette, fontStyle } = useAppTheme();
+  const handleClose = dismissible ? onClose : () => undefined;
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={handleClose}>
       <View style={[styles.backdrop, { backgroundColor: palette.scrimStrong }]}>
-        <Pressable style={styles.dismissArea} onPress={onClose} />
+        <Pressable
+          style={styles.dismissArea}
+          onPress={dismissible ? onClose : undefined}
+          disabled={!dismissible}
+        />
         <View
           style={[
             styles.sheet,
@@ -33,15 +46,19 @@ export function ModalSheet({ visible, title, onClose, children, footer }: ModalS
         >
           <View style={[styles.handle, { backgroundColor: palette.goldDim }]} />
           <View style={[styles.header, { borderBottomColor: palette.cardBorder }]}>
-            <Text style={[styles.title, { color: palette.goldBright }]}>{title}</Text>
-            <Pressable
-              onPress={onClose}
-              style={[styles.closeBtn, { borderColor: palette.cardBorder, backgroundColor: palette.lapisCard }]}
-            >
-              <Text style={[styles.closeText, { color: palette.textLight }]}>
-                {t('mobile.common.close')}
-              </Text>
-            </Pressable>
+            <Text style={[styles.title, { color: palette.goldBright }, fontStyle('900')]}>
+              {title}
+            </Text>
+            {dismissible ? (
+              <Pressable
+                onPress={onClose}
+                style={[styles.closeBtn, { borderColor: palette.cardBorder, backgroundColor: palette.lapisCard }]}
+              >
+                <Text style={[styles.closeText, { color: palette.textLight }, fontStyle('700')]}>
+                  {t('mobile.common.close')}
+                </Text>
+              </Pressable>
+            ) : null}
           </View>
           <ScrollView contentContainerStyle={styles.body}>{children}</ScrollView>
           {footer ? (
@@ -86,8 +103,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1
   },
   title: {
-    fontSize: 16,
-    fontWeight: '900'
+    fontSize: 16
   },
   closeBtn: {
     borderWidth: 1,
@@ -96,8 +112,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5
   },
   closeText: {
-    fontSize: 12,
-    fontWeight: '700'
+    fontSize: 12
   },
   body: {
     padding: 16,

@@ -5,10 +5,19 @@ import { createGame, dispatchIntent, stepAI } from '@molk/engine';
 import type { PlayerIntent, RajazKind } from '@molk/contracts';
 import { GamePhases, MatchTimers } from '@molk/contracts';
 import { mobileApi } from '@/platform/api';
-import { haptics } from '@/platform/haptics';
-import { playSound } from '@/platform/sound';
+import { playGameplayCue } from '@/platform/sound';
+import { selectCueForIntent } from '@/platform/soundLogic';
 import { useActiveRoomStore } from '@/store/activeRoomStore';
 import { useSessionStore } from '@/store/sessionStore';
+import { isRajazSenderMuted } from '@/features/rajaz/lib/rajazCooldown';
+import { mapErrorToMessage } from '@/shared/lib/errorMapper';
+
+export type MatchConnectionState =
+  | 'offline'
+  | 'connecting'
+  | 'connected'
+  | 'reconnecting'
+  | 'disconnected';
 
 function createOfflinePracticeGame(playerName: string, tokenId: string) {
   return createGame({
@@ -39,6 +48,9 @@ export function useMatchSession(roomCode: string, spectatorRequested: boolean) {
 
   const connRef = useRef<HubConnection | null>(null);
   const [connecting, setConnecting] = useState(!isOffline);
+  const [connectionState, setConnectionState] = useState<MatchConnectionState>(
+    isOffline ? 'offline' : 'connecting'
+  );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -49,68 +61,116 @@ export function useMatchSession(roomCode: string, spectatorRequested: boolean) {
       setRoom({ roomCode: 'offline', myPlayerId: 'local-human', isOffline: true });
       setGameState(createOfflinePracticeGame(playerName, heroId));
       setConnecting(false);
+      setConnectionState('offline');
       return () => leaveRoom();
     }
 
+    let disposed = false;
     const conn = mobileApi.gameHub.createConnection();
     connRef.current = conn;
     setConnecting(true);
+    setConnectionState('connecting');
 
     const unbind = mobileApi.gameHub.bindEvents(conn, {
-      onStateUpdated: (next) => setGameState(next),
-      onTurnTimerStarted: (evt) => setTurnTimer(evt),
+      onStateUpdated: (next) => {
+        if (disposed) return;
+        setGameState(next);
+      },
+      onTurnTimerStarted: (evt) => {
+        if (disposed) return;
+        setTurnTimer(evt);
+      },
       onBotTakeoverActivated: (evt) => {
+        if (disposed) return;
         if (evt.playerId === useActiveRoomStore.getState().myPlayerId) {
           setBotTakeoverActive(true);
         }
       },
       onMatchSummaryReady: (summary) => {
-        void haptics.victory();
-        void playSound('victory');
+        if (disposed) return;
+        playGameplayCue({ sound: 'victory', haptic: 'victory' });
         setMatchSummary(summary);
       },
       onRajazBroadcast: (evt) => {
+        if (disposed) return;
         const muted = useActiveRoomStore.getState().mutedPlayerIds;
-        if (!muted.includes(evt.senderPlayerId)) {
+        if (!isRajazSenderMuted(evt.senderPlayerId, muted)) {
           setLatestRajaz(evt);
         }
       }
     });
 
-    async function connect() {
+    async function syncRoom(isReconnect: boolean) {
+      if (isReconnect) {
+        setConnectionState('reconnecting');
+      }
       try {
         if (spectatorRequested) {
           const spec = await mobileApi.gameHub.joinAsSpectator(conn, roomCode);
-          setRoom({
-            roomCode,
-            myPlayerId: '',
-            isOffline: false,
-            isSpectator: true,
-            spectatorDelaySeconds: spec.delaySeconds ?? MatchTimers.SpectatorDelaySeconds
-          });
+          if (disposed) return;
+          if (!isReconnect) {
+            setRoom({
+              roomCode,
+              myPlayerId: '',
+              isOffline: false,
+              isSpectator: true,
+              spectatorDelaySeconds: spec.delaySeconds ?? MatchTimers.SpectatorDelaySeconds
+            });
+          }
           if (spec.state) setGameState(spec.state);
         } else {
           const joined = await mobileApi.gameHub.joinRoom(conn, roomCode, playerName, heroId);
-          setRoom({ roomCode, myPlayerId: joined.playerId, isOffline: false });
-          if (joined.state) setGameState(joined.state);
+          if (disposed) return;
+          if (!isReconnect) {
+            setRoom({ roomCode, myPlayerId: joined.playerId, isOffline: false });
+          }
+          if (joined.state) {
+            setGameState(joined.state);
+            const me = joined.state.players.find((p) => p.id === joined.playerId);
+            setBotTakeoverActive(Boolean(me?.botTakeover));
+          }
         }
         setErrorMsg(null);
+        setConnectionState('connected');
       } catch (err) {
-        setErrorMsg(err instanceof Error ? err.message : 'CONNECTION_FAILED');
+        if (disposed) return;
+        const hasState = Boolean(useActiveRoomStore.getState().gameState);
+        if (!isReconnect || !hasState) {
+          setErrorMsg(mapErrorToMessage(err, 'errors.requestFailed'));
+        }
+        setConnectionState('disconnected');
       } finally {
-        setConnecting(false);
+        if (!disposed) {
+          setConnecting(false);
+        }
       }
     }
 
-    void connect();
+    conn.onreconnecting(() => {
+      if (!disposed) setConnectionState('reconnecting');
+    });
+
+    conn.onreconnected(() => {
+      if (!disposed) void syncRoom(true);
+    });
+
+    conn.onclose(() => {
+      if (!disposed) setConnectionState('disconnected');
+    });
+
+    void syncRoom(false);
 
     const appSub = AppState.addEventListener('change', (state) => {
-      if (state === 'active' && conn.state === HubConnectionState.Disconnected) {
-        void connect();
+      if (state !== 'active' || disposed) return;
+      if (conn.state === HubConnectionState.Reconnecting) {
+        setConnectionState('reconnecting');
+      } else if (conn.state === HubConnectionState.Disconnected) {
+        void syncRoom(true);
       }
     });
 
     return () => {
+      disposed = true;
       appSub.remove();
       unbind();
       if (spectatorRequested) {
@@ -154,21 +214,16 @@ export function useMatchSession(roomCode: string, spectatorRequested: boolean) {
 
   const sendIntent = useCallback(
     async (intent: PlayerIntent) => {
-      if (intent.type === 'START_ROLL') {
-        void haptics.diceRoll();
-        void playSound('dice');
-      } else if (intent.type === 'OFFER_DUEL_DECISION' || intent.type === 'FINALIZE_DUEL') {
-        void haptics.duelClash();
-        void playSound('drum');
-      } else {
-        void haptics.light();
-      }
+      playGameplayCue(selectCueForIntent(intent));
 
       if (isOffline) {
         const current = useActiveRoomStore.getState().gameState;
         if (!current) return;
         const cloned = structuredClone(current);
         dispatchIntent(cloned, intent);
+        if (current.phase !== GamePhases.GameOver && cloned.phase === GamePhases.GameOver) {
+          playGameplayCue({ sound: 'victory', haptic: 'victory' });
+        }
         setGameState(cloned);
         return;
       }
@@ -198,6 +253,8 @@ export function useMatchSession(roomCode: string, spectatorRequested: boolean) {
 
   return {
     connecting,
+    connectionState,
+    reconnecting: connectionState === 'reconnecting',
     errorMsg,
     isOffline,
     myPlayerId,
