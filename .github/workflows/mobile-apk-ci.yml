@@ -9,6 +9,14 @@ on:
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/mobile-apk-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/mobile/**"
+      - "packages/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/mobile-apk-ci.yml"
   workflow_dispatch:
     inputs:
       payment_provider:

@@ -216,7 +216,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     gap: 6
   },
-  centerScrim: { ...StyleSheet.absoluteFillObject },
+  centerScrim: { ...StyleSheet.absoluteFill },
   brand: { fontSize: 18, fontWeight: '900' },
   diceText: { fontSize: 22, fontWeight: '900' },
   cycleText: { fontSize: 11, fontWeight: '700' },
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 1
   },
-  tileScrim: { ...StyleSheet.absoluteFillObject },
+  tileScrim: { ...StyleSheet.absoluteFill },
   groupBand: { position: 'absolute', top: 0, left: 0, right: 0, height: 3 },
   tileNum: { fontSize: 7.5, fontWeight: '900', marginTop: 2 },
   levelDot: { fontSize: 7.5, fontWeight: '900' },

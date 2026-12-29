@@ -1,4 +1,4 @@
-import { Audio, type AVPlaybackSource } from 'expo-av';
+import { createAudioPlayer, type AudioSource } from 'expo-audio';
 import { haptics } from './haptics';
 import {
   dispatchGameplayCue,
@@ -19,9 +19,9 @@ export function isSoundEnabled(): boolean {
   return soundEnabled;
 }
 
-const soundSourceMap = new Map<SoundEffectKey, AVPlaybackSource>();
+const soundSourceMap = new Map<SoundEffectKey, AudioSource>();
 
-const BUNDLED_SOUNDS: Record<SoundEffectKey, AVPlaybackSource> = {
+const BUNDLED_SOUNDS: Record<SoundEffectKey, AudioSource> = {
   dice: require('../../assets/sounds/dice.wav'),
   coin: require('../../assets/sounds/coin.wav'),
   drum: require('../../assets/sounds/drum.wav'),
@@ -52,13 +52,14 @@ export async function playSound(key: SoundEffectKey): Promise<void> {
   const source = soundSourceMap.get(key);
   if (!source) return;
   try {
-    const { sound } = await Audio.Sound.createAsync(source);
-    sound.setOnPlaybackStatusUpdate((status) => {
-      if (status.isLoaded && status.didJustFinish) {
-        sound.unloadAsync().catch(() => undefined);
+    const player = createAudioPlayer(source);
+    const subscription = player.addListener('playbackStatusUpdate', (status) => {
+      if (status.didJustFinish) {
+        subscription.remove();
+        player.remove();
       }
     });
-    await sound.playAsync();
+    player.play();
   } catch {
     // Non-blocking sound playback failure
   }

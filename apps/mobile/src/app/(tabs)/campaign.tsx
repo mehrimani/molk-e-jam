@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 18, fontWeight: '900' },
   chapterCard: { padding: 0, overflow: 'hidden', gap: 0 },
   chapterBanner: { width: '100%', height: 92, justifyContent: 'flex-end' },
-  bannerScrim: { ...StyleSheet.absoluteFillObject },
+  bannerScrim: { ...StyleSheet.absoluteFill },
   bannerOverlay: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: 12 },
   chapterBody: { padding: 12, gap: 8 },
   chapterTitle: { flex: 1, fontSize: 14.5, fontWeight: '900' },
