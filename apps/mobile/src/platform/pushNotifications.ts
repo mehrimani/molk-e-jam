@@ -1,5 +1,33 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
+import {
+  registerDevicePushToken,
+  unregisterDevicePushToken,
+  type PushTokenPlatform
+} from './pushTokenClient';
+
+export {
+  hasPushTokenTransport,
+  registerDevicePushToken,
+  registerPushTokenTransport,
+  unregisterDevicePushToken,
+  type PushTokenPlatform,
+  type PushTokenTransport
+} from './pushTokenClient';
+
+function resolveCurrentPushPlatform(): PushTokenPlatform {
+  if (Platform.OS === 'ios') return 'ios';
+  if (Platform.OS === 'android') return 'android';
+  return 'web';
+}
+
+export async function syncDevicePushTokenAsync(token: string): Promise<boolean> {
+  return registerDevicePushToken(token, resolveCurrentPushPlatform());
+}
+
+export async function clearDevicePushTokenAsync(token: string): Promise<boolean> {
+  return unregisterDevicePushToken(token);
+}
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
