@@ -1,0 +1,55 @@
+{
+  "cli": {
+    "version": ">= 12.0.0",
+    "appVersionSource": "local"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_APP_ID": "ir.molkejam.game",
+        "EXPO_PUBLIC_FORCE_RTL": "true",
+        "EXPO_PUBLIC_PAYMENT_PROVIDER": "cafebazaar"
+      },
+      "android": {
+        "buildType": "apk"
+      },
+      "ios": {
+        "simulator": true
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_APP_ID": "ir.molkejam.game",
+        "EXPO_PUBLIC_FORCE_RTL": "true",
+        "EXPO_PUBLIC_PAYMENT_PROVIDER": "cafebazaar"
+      },
+      "android": {
+        "buildType": "apk"
+      },
+      "ios": {
+        "simulator": false
+      }
+    },
+    "production": {
+      "distribution": "store",
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_APP_ID": "ir.molkejam.game",
+        "EXPO_PUBLIC_FORCE_RTL": "true",
+        "EXPO_PUBLIC_PAYMENT_PROVIDER": "cafebazaar"
+      },
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "ios": {
+        "simulator": false
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}
