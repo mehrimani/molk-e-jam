@@ -12,6 +12,7 @@ import { BoardGrid } from '@/features/board/ui/BoardGrid';
 import { TurnActionBar } from '@/features/board/ui/TurnActionBar';
 import { BoardBottomSheet } from '@/features/board/ui/BoardBottomSheet';
 import { LiveMatchModals } from '@/features/board/ui/LiveMatchModals';
+import { filterMutedRajazBroadcasts } from '@/features/rajaz/lib/rajazCooldown';
 
 export default function MatchScreen() {
   const { palette } = useAppTheme();
@@ -28,6 +29,10 @@ export default function MatchScreen() {
   const botTakeoverActive = useActiveRoomStore((s) => s.botTakeoverActive);
   const turnTimer = useActiveRoomStore((s) => s.turnTimer);
   const latestRajaz = useActiveRoomStore((s) => s.latestRajaz);
+  const mutedPlayerIds = useActiveRoomStore((s) => s.mutedPlayerIds);
+  const visibleRajaz = latestRajaz
+    ? (filterMutedRajazBroadcasts([latestRajaz], mutedPlayerIds)[0] ?? null)
+    : null;
 
   const [selectedTileId, setSelectedTileId] = useState<number | null>(0);
 
@@ -74,10 +79,10 @@ export default function MatchScreen() {
         </View>
       ) : null}
 
-      {latestRajaz ? (
+      {visibleRajaz ? (
         <View style={[styles.banner, { backgroundColor: palette.lapisCard }]}>
           <Text style={[styles.bannerText, { color: palette.goldBright }]} numberOfLines={1}>
-            {latestRajaz.senderName}: {latestRajaz.displayText}
+            {visibleRajaz.senderName}: {visibleRajaz.displayText}
           </Text>
         </View>
       ) : null}
@@ -109,6 +114,7 @@ export default function MatchScreen() {
             state={gameState}
             myPlayerId={myPlayerId ?? ''}
             selectedTileId={selectedTileId}
+            isOffline={isOffline}
             onIntent={(intent) => void sendIntent(intent)}
             onSendRajaz={(kind, itemId) => void sendRajaz(kind, itemId)}
           />

@@ -9,6 +9,7 @@ import { haptics } from '@/platform/haptics';
 import { playSound } from '@/platform/sound';
 import { useActiveRoomStore } from '@/store/activeRoomStore';
 import { useSessionStore } from '@/store/sessionStore';
+import { isRajazSenderMuted } from '@/features/rajaz/lib/rajazCooldown';
 
 function createOfflinePracticeGame(playerName: string, tokenId: string) {
   return createGame({
@@ -71,7 +72,7 @@ export function useMatchSession(roomCode: string, spectatorRequested: boolean) {
       },
       onRajazBroadcast: (evt) => {
         const muted = useActiveRoomStore.getState().mutedPlayerIds;
-        if (!muted.includes(evt.senderPlayerId)) {
+        if (!isRajazSenderMuted(evt.senderPlayerId, muted)) {
           setLatestRajaz(evt);
         }
       }

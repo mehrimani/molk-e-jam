@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { TILES } from '@molk/game-data';
 import type { GameState, PlayerIntent, RajazKind } from '@molk/contracts';
@@ -6,7 +6,12 @@ import { t } from '@molk/i18n';
 import { useAppTheme } from '@/shared/theme/ThemeProvider';
 import { formatFaNumber } from '@/shared/lib/persianFormat';
 import { Badge, GoldButton } from '@/shared/ui';
-import { useActiveRoomStore } from '@/store/activeRoomStore';
+import {
+  RAJAZ_COOLDOWN_MS,
+  canSendRajaz,
+  getRajazCooldownRemainingSeconds
+} from '@/features/rajaz/lib/rajazCooldown';
+import { RajazMatchTab } from './RajazMatchTab';
 
 type SheetTab = 'deed' | 'assets' | 'logs' | 'rajaz';
 
@@ -14,23 +19,45 @@ export interface BoardBottomSheetProps {
   state: GameState;
   myPlayerId: string;
   selectedTileId: number | null;
+  isOffline?: boolean;
   onIntent: (intent: PlayerIntent) => void;
   onSendRajaz: (kind: RajazKind, itemId: string) => void;
 }
-
-const QUICK_EMOJIS = ['emoji_crown', 'emoji_sword', 'emoji_fire', 'emoji_laugh'];
 
 export function BoardBottomSheet({
   state,
   myPlayerId,
   selectedTileId,
+  isOffline = false,
   onIntent,
   onSendRajaz
 }: BoardBottomSheetProps) {
   const { palette } = useAppTheme();
   const [tab, setTab] = useState<SheetTab>('deed');
-  const mutedIds = useActiveRoomStore((s) => s.mutedPlayerIds);
-  const toggleMute = useActiveRoomStore((s) => s.toggleMutePlayer);
+  const [cooldownUntilMs, setCooldownUntilMs] = useState(0);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (cooldownUntilMs <= Date.now()) return;
+    const id = setInterval(() => {
+      const current = Date.now();
+      setNowMs(current);
+      if (current >= cooldownUntilMs) {
+        clearInterval(id);
+      }
+    }, 250);
+    return () => clearInterval(id);
+  }, [cooldownUntilMs]);
+
+  const cooldownRemainingSeconds = getRajazCooldownRemainingSeconds(cooldownUntilMs, nowMs);
+
+  function handleSendRajaz(kind: RajazKind, itemId: string) {
+    const current = Date.now();
+    if (isOffline || !canSendRajaz(cooldownUntilMs, current)) return;
+    setNowMs(current);
+    setCooldownUntilMs(current + RAJAZ_COOLDOWN_MS);
+    onSendRajaz(kind, itemId);
+  }
 
   const selectedTile = selectedTileId !== null ? TILES[selectedTileId] : TILES[0];
   const prop = selectedTile ? state.properties[selectedTile.id] : undefined;
@@ -124,33 +151,13 @@ export function BoardBottomSheet({
           : null}
 
         {tab === 'rajaz' ? (
-          <View style={styles.section}>
-            <View style={styles.emojiRow}>
-              {QUICK_EMOJIS.map((emojiId) => (
-                <GoldButton
-                  key={emojiId}
-                  label={emojiId.replace('emoji_', '')}
-                  onPress={() => onSendRajaz('emoji', emojiId)}
-                  compact
-                  variant="secondary"
-                />
-              ))}
-            </View>
-            <Text style={[styles.line, { color: palette.textMuted }]}>{t('mobile.board.muteOpponents')}</Text>
-            <View style={styles.emojiRow}>
-              {state.players
-                .filter((p) => p.id !== myPlayerId)
-                .map((p) => (
-                  <GoldButton
-                    key={p.id}
-                    label={p.name}
-                    onPress={() => toggleMute(p.id)}
-                    compact
-                    variant={mutedIds.includes(p.id) ? 'danger' : 'ghost'}
-                  />
-                ))}
-            </View>
-          </View>
+          <RajazMatchTab
+            state={state}
+            myPlayerId={myPlayerId}
+            isOffline={isOffline}
+            cooldownRemainingSeconds={cooldownRemainingSeconds}
+            onSend={handleSendRajaz}
+          />
         ) : null}
       </ScrollView>
     </View>
@@ -180,6 +187,5 @@ const styles = StyleSheet.create({
   assetName: { fontSize: 12.5, fontWeight: '800' },
   assetLevel: { fontSize: 11 },
   assetActions: { flexDirection: 'row', gap: 6 },
-  logLine: { fontSize: 11.5, lineHeight: 17 },
-  emojiRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 }
+  logLine: { fontSize: 11.5, lineHeight: 17 }
 });
