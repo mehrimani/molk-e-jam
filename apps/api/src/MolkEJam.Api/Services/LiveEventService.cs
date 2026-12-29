@@ -12,10 +12,12 @@ public sealed class LiveEventService(
     RoomManager roomManager,
     TurnTimerService turnTimers,
     IWalletLedgerService walletLedger,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IGameCacheService cache)
 {
     public const int MinimumValidCycle = 4;
     public const string DefaultEventId = "shab-e-div-e-sepid";
+    public const string ActiveEventCacheKey = "events:active";
 
     private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
 
@@ -61,6 +63,7 @@ public sealed class LiveEventService(
         try
         {
             await db.SaveChangesAsync(ct);
+            await cache.RemoveAsync(ActiveEventCacheKey, ct);
         }
         catch (DbUpdateException)
         {
@@ -74,14 +77,27 @@ public sealed class LiveEventService(
         await EnsureDefaultEventSeededAsync(ct);
         var now = timeProvider.GetUtcNow().UtcDateTime;
 
-        var activeEvent = await db.LiveEvents
-            .AsNoTracking()
-            .Where(e => e.IsEnabled && e.StartsAtUtc <= now && e.EndsAtUtc > now)
-            .OrderByDescending(e => e.StartsAtUtc)
-            .FirstOrDefaultAsync(ct);
+        var activeEvent = await cache.GetOrCreateAsync(
+            ActiveEventCacheKey,
+            async token =>
+            {
+                var found = await db.LiveEvents
+                    .AsNoTracking()
+                    .Where(e => e.IsEnabled && e.StartsAtUtc <= now && e.EndsAtUtc > now)
+                    .OrderByDescending(e => e.StartsAtUtc)
+                    .FirstOrDefaultAsync(token);
+                return found;
+            },
+            l1Ttl: TimeSpan.FromMinutes(2),
+            l2Ttl: TimeSpan.FromMinutes(5),
+            ct: ct);
 
-        if (activeEvent is null)
+        if (activeEvent is null || !activeEvent.IsEnabled || activeEvent.StartsAtUtc > now || activeEvent.EndsAtUtc <= now)
         {
+            if (activeEvent is not null)
+            {
+                await cache.RemoveAsync(ActiveEventCacheKey, ct);
+            }
             return new ActiveLiveEventResponse(false, now, null);
         }
 

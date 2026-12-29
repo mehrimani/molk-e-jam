@@ -54,7 +54,7 @@ public sealed class GameHub(
     {
         var userId = GetAuthenticatedUserId();
         var room = rooms.GetRoom(roomCode) ?? throw new HubException(ApiText.Get("hubs.room_not_found"));
-        await room.Gate.WaitAsync();
+        await room.Gate.WaitAsync(Context.ConnectionAborted);
         try
         {
             // Reconnect strictly by authenticated UserId (never by display name)
@@ -157,7 +157,7 @@ public sealed class GameHub(
     {
         var userId = GetAuthenticatedUserId();
         var room = rooms.GetRoom(roomCode) ?? throw new HubException(ApiText.Get("hubs.room_not_found_short"));
-        await room.Gate.WaitAsync();
+        await room.Gate.WaitAsync(Context.ConnectionAborted);
         try
         {
             var host = room.Members.FirstOrDefault(m => m.PlayerId == "p1");
@@ -199,7 +199,7 @@ public sealed class GameHub(
     {
         var userId = GetAuthenticatedUserId();
         var room = rooms.GetRoom(roomCode) ?? throw new HubException(ApiText.Get("hubs.room_not_found_short"));
-        await room.Gate.WaitAsync();
+        await room.Gate.WaitAsync(Context.ConnectionAborted);
         try
         {
             var member = room.Members.FirstOrDefault(m => string.Equals(m.UserId, userId, StringComparison.Ordinal))
@@ -248,7 +248,7 @@ public sealed class GameHub(
     {
         var userId = GetAuthenticatedUserId();
         var room = rooms.GetRoom(roomCode) ?? throw new HubException(ApiText.Get("hubs.room_not_found_short"));
-        await room.Gate.WaitAsync();
+        await room.Gate.WaitAsync(Context.ConnectionAborted);
         try
         {
             var member = room.Members.FirstOrDefault(m => string.Equals(m.UserId, userId, StringComparison.Ordinal))
@@ -291,7 +291,7 @@ public sealed class GameHub(
     {
         var userId = GetAuthenticatedUserId();
         var room = rooms.GetRoom(roomCode) ?? throw new HubException(ApiText.Get("hubs.room_not_found_short"));
-        await room.Gate.WaitAsync();
+        await room.Gate.WaitAsync(Context.ConnectionAborted);
         try
         {
             var member = room.Members.FirstOrDefault(m => string.Equals(m.UserId, userId, StringComparison.Ordinal))
@@ -344,7 +344,7 @@ public sealed class GameHub(
         var room = rooms.GetRoom(roomCode) ?? throw new HubException(ApiText.Get("hubs.room_not_found"));
 
         RoomMember member;
-        await room.Gate.WaitAsync();
+        await room.Gate.WaitAsync(Context.ConnectionAborted);
         try
         {
             member = room.Members.FirstOrDefault(m => string.Equals(m.UserId, userId, StringComparison.Ordinal))
@@ -364,7 +364,7 @@ public sealed class GameHub(
     {
         var userId = GetAuthenticatedUserId();
         var room = rooms.GetRoom(roomCode) ?? throw new HubException(ApiText.Get("hubs.room_not_found_spectate"));
-        await room.Gate.WaitAsync();
+        await room.Gate.WaitAsync(Context.ConnectionAborted);
         try
         {
             room.SpectatorConnectionIds[Context.ConnectionId] = userId;

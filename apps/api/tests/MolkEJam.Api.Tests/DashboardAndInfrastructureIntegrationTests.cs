@@ -175,6 +175,12 @@ public sealed class DashboardAndInfrastructureIntegrationTests
             builder.UseSetting("Database:AutoMigrateOnStartup", "false");
             builder.UseSetting("ConnectionStrings:Default", connectionString);
             builder.UseSetting("ConnectionStrings:Redis", "127.0.0.1:6399,abortConnect=false,connectTimeout=100");
+            builder.ConfigureServices(services =>
+            {
+                services.AddSingleton<IOtpProvider>(new FakeOtpProvider());
+                services.AddSingleton<IOAuthTokenVerifier>(new StubProductionOAuthVerifier());
+                services.AddSingleton<IPaymentGateway>(new FakePaymentGateway());
+            });
         });
 
         using var scope = factory.Services.CreateScope();
@@ -215,5 +221,11 @@ public sealed class DashboardAndInfrastructureIntegrationTests
         time.Advance(TimeSpan.FromMilliseconds(8100));
         var r5 = await store.TryAcquireAsync("user:1:rajaz", limit: 3, window);
         Assert.True(r5.Allowed);
+    }
+
+    private sealed class StubProductionOAuthVerifier : IOAuthTokenVerifier
+    {
+        public Task<OAuthVerifiedIdentity?> VerifyAsync(string provider, string idToken, CancellationToken ct = default) =>
+            Task.FromResult<OAuthVerifiedIdentity?>(null);
     }
 }

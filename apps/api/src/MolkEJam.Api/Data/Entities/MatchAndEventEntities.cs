@@ -3,12 +3,34 @@ namespace MolkEJam.Api.Data;
 public sealed class RoomSnapshotEntity
 {
     public string RoomCode { get; set; } = string.Empty;
+    public Guid MatchId { get; set; }
     public string HostName { get; set; } = string.Empty;
     public string Mode { get; set; } = "advanced";
     public bool IsPublic { get; set; } = true;
+    public bool IsRanked { get; set; }
+    public int? CampaignChapter { get; set; }
+    public string? CampaignUserId { get; set; }
+    public string? LiveEventId { get; set; }
     public bool Started { get; set; }
+    public bool Settled { get; set; }
+    public string MembersJson { get; set; } = "[]";
     public string StateJson { get; set; } = "{}";
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public sealed class SettlementOutboxEntity
+{
+    public long Id { get; set; }
+    public Guid MatchId { get; set; }
+    public string RoomCode { get; set; } = string.Empty;
+    public string HookName { get; set; } = string.Empty;
+    public string PayloadJson { get; set; } = "{}";
+    public string Status { get; set; } = "pending";
+    public int Attempts { get; set; }
+    public DateTime NextRetryAtUtc { get; set; } = DateTime.UtcNow;
+    public string? LastError { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime? CompletedAtUtc { get; set; }
 }
 
 public sealed class MatchHistoryEntity

@@ -12,20 +12,43 @@ public sealed partial class SeasonService(
     ITreasuryService treasuryService,
     INotificationService notificationService,
     ILeaderboardStore leaderboardStore,
-    TimeProvider timeProvider) : ISeasonService
+    TimeProvider timeProvider,
+    IGameCacheService cache) : ISeasonService
 {
     public const int MinimumValidCycle = 4;
     public const int WinnerMatchXp = 600;
     public const int ParticipantMatchXp = 300;
+    public const string ActiveSeasonCacheKey = "season:active";
 
     private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
     private static readonly SemaphoreSlim RolloverGate = new(1, 1);
 
     public async Task<SeasonEntity> EnsureActiveSeasonAsync(CancellationToken ct = default)
     {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var cached = await cache.GetOrCreateAsync(
+            ActiveSeasonCacheKey,
+            async token =>
+            {
+                await RolloverIfEndedAsync(token);
+                var found = await db.Seasons
+                    .AsNoTracking()
+                    .OrderByDescending(s => s.SeasonNumber)
+                    .FirstOrDefaultAsync(s => s.IsActive, token);
+                return found!;
+            },
+            l1Ttl: TimeSpan.FromMinutes(2),
+            l2Ttl: TimeSpan.FromMinutes(10),
+            ct: ct);
+
+        if (cached is not null && cached.IsActive && cached.EndsAtUtc > now)
+            return cached;
+
+        await cache.RemoveAsync(ActiveSeasonCacheKey, ct);
         await RolloverIfEndedAsync(ct);
 
         var active = await db.Seasons
+            .AsNoTracking()
             .OrderByDescending(s => s.SeasonNumber)
             .FirstOrDefaultAsync(s => s.IsActive, ct);
 
@@ -41,7 +64,7 @@ public sealed partial class SeasonService(
             if (active is not null)
                 return active;
 
-            var now = timeProvider.GetUtcNow().UtcDateTime;
+            var seedNow = timeProvider.GetUtcNow().UtcDateTime;
             var meta = SeasonCatalog.GetSeasonMetadata(SeasonCatalog.DefaultSeasonNumber);
             var seeded = new SeasonEntity
             {
@@ -50,8 +73,8 @@ public sealed partial class SeasonService(
                 TitleFa = meta.TitleFa,
                 SubtitleFa = meta.SubtitleFa,
                 BannerAssetKey = meta.BannerAssetKey,
-                StartsAtUtc = now,
-                EndsAtUtc = now.AddDays(SeasonCatalog.DurationDays),
+                StartsAtUtc = seedNow,
+                EndsAtUtc = seedNow.AddDays(SeasonCatalog.DurationDays),
                 TotalTiers = SeasonCatalog.TotalTiers,
                 XpPerTier = SeasonCatalog.XpPerTier,
                 RoyalPassGemCost = SeasonCatalog.RoyalPassGemCost,
@@ -62,6 +85,7 @@ public sealed partial class SeasonService(
             try
             {
                 await db.SaveChangesAsync(ct);
+                await cache.RemoveAsync(ActiveSeasonCacheKey, ct);
                 return seeded;
             }
             catch (DbUpdateException)

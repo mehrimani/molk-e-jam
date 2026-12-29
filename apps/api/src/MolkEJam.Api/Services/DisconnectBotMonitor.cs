@@ -82,7 +82,7 @@ public sealed class DisconnectBotMonitor(
 
                     if (changed)
                     {
-                        await roomManager.PersistRoomAsync(room);
+                        await roomManager.PersistRoomAsync(room, stoppingToken);
                         await GameStateProjection.BroadcastStateAsync(hubContext.Clients, room, stoppingToken);
                         spectatorBroadcast.ScheduleSpectatorState(room, room.State);
 

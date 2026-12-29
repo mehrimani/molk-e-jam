@@ -1,0 +1,25 @@
+{$API_DOMAIN:api.molkejam.ir} {
+	encode gzip zstd
+
+	# Redact SignalR access_token query parameter from access logs
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>uri query {
+					replace access_token REDACTED
+				}
+			}
+		}
+	}
+
+	# Block external access to internal readiness/liveness endpoints
+	@health path /health* /alive
+	respond @health 403
+
+	reverse_proxy api:8080 {
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+}

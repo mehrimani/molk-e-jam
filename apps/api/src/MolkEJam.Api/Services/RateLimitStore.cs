@@ -26,9 +26,15 @@ public sealed class InMemoryRateLimitStore(TimeProvider timeProvider) : IRateLim
     {
         public object Gate { get; } = new();
         public Queue<DateTimeOffset> Timestamps { get; } = new();
+        public long LastSeenTicks;
     }
 
     private readonly ConcurrentDictionary<string, Bucket> _buckets = new(StringComparer.Ordinal);
+    private int _operationCount;
+    private const int PruneInterval = 256;
+    private static readonly TimeSpan IdleTtl = TimeSpan.FromMinutes(30);
+
+    public int BucketCount => _buckets.Count;
 
     public Task<RateLimitDecision> TryAcquireAsync(
         string key,
@@ -49,7 +55,9 @@ public sealed class InMemoryRateLimitStore(TimeProvider timeProvider) : IRateLim
         var now = timeProvider.GetUtcNow();
         var cutoff = now - window;
         var bucket = _buckets.GetOrAdd(key, _ => new Bucket());
+        Volatile.Write(ref bucket.LastSeenTicks, now.UtcTicks);
 
+        RateLimitDecision decision;
         lock (bucket.Gate)
         {
             while (bucket.Timestamps.Count > 0 && bucket.Timestamps.Peek() <= cutoff)
@@ -62,12 +70,36 @@ public sealed class InMemoryRateLimitStore(TimeProvider timeProvider) : IRateLim
                 var oldest = bucket.Timestamps.Peek();
                 var retryAfter = (oldest + window) - now;
                 if (retryAfter < TimeSpan.Zero) retryAfter = TimeSpan.Zero;
-                return Task.FromResult(new RateLimitDecision(false, 0, retryAfter));
+                decision = new RateLimitDecision(false, 0, retryAfter);
             }
-
-            bucket.Timestamps.Enqueue(now);
-            var remaining = Math.Max(0, limit - bucket.Timestamps.Count);
-            return Task.FromResult(new RateLimitDecision(true, remaining, TimeSpan.Zero));
+            else
+            {
+                bucket.Timestamps.Enqueue(now);
+                var remaining = Math.Max(0, limit - bucket.Timestamps.Count);
+                decision = new RateLimitDecision(true, remaining, TimeSpan.Zero);
+            }
         }
+
+        if ((Interlocked.Increment(ref _operationCount) % PruneInterval) == 0)
+        {
+            PruneIdle(now);
+        }
+
+        return Task.FromResult(decision);
+    }
+
+    public int PruneIdle(DateTimeOffset nowUtc)
+    {
+        var cutoffTicks = (nowUtc - IdleTtl).UtcTicks;
+        var removed = 0;
+        foreach (var (key, bucket) in _buckets)
+        {
+            if (Volatile.Read(ref bucket.LastSeenTicks) <= cutoffTicks &&
+                _buckets.TryRemove(new KeyValuePair<string, Bucket>(key, bucket)))
+            {
+                removed++;
+            }
+        }
+        return removed;
     }
 }

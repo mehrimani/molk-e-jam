@@ -165,6 +165,7 @@ public sealed partial class SeasonService
             }
 
             await db.SaveChangesAsync(ct);
+            await cache.RemoveAsync(ActiveSeasonCacheKey, ct);
             return true;
         }
         finally

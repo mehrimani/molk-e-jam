@@ -6,11 +6,23 @@ public static class EntityConfigurations
 {
     public static void ApplyMolkEJamConfigurations(this ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<RoomSnapshotEntity>().HasKey(r => r.RoomCode);
+        modelBuilder.Entity<RoomSnapshotEntity>(e =>
+        {
+            e.HasKey(r => r.RoomCode);
+            e.HasIndex(r => new { r.Started, r.UpdatedAtUtc });
+            e.HasIndex(r => new { r.Settled, r.UpdatedAtUtc });
+        });
         modelBuilder.Entity<MatchHistoryEntity>(e =>
         {
             e.HasKey(m => m.Id);
             e.HasIndex(m => m.MatchId).IsUnique();
+            e.HasIndex(m => m.CompletedAtUtc);
+        });
+        modelBuilder.Entity<SettlementOutboxEntity>(e =>
+        {
+            e.HasKey(o => o.Id);
+            e.HasIndex(o => new { o.MatchId, o.HookName }).IsUnique();
+            e.HasIndex(o => new { o.Status, o.NextRetryAtUtc });
         });
 
         modelBuilder.Entity<UserEntity>(e =>
@@ -40,12 +52,15 @@ public static class EntityConfigurations
             e.HasKey(rt => rt.Id);
             e.HasIndex(rt => rt.TokenHash).IsUnique();
             e.HasIndex(rt => rt.UserId);
+            e.HasIndex(rt => rt.ExpiresAtUtc);
         });
 
         modelBuilder.Entity<OtpChallengeEntity>(e =>
         {
             e.HasKey(o => o.Id);
             e.HasIndex(o => o.PhoneNumber);
+            e.HasIndex(o => new { o.PhoneNumber, o.CreatedAtUtc });
+            e.HasIndex(o => o.ExpiresAtUtc);
         });
 
         modelBuilder.Entity<WalletEntity>(e =>
@@ -87,6 +102,7 @@ public static class EntityConfigurations
         {
             e.HasKey(c => c.Id);
             e.HasIndex(c => new { c.UserId, c.Status });
+            e.HasIndex(c => new { c.UserId, c.Status, c.UnlocksAtUtc });
             e.HasIndex(c => new { c.UserId, c.SourceMatchId });
         });
 
@@ -119,6 +135,7 @@ public static class EntityConfigurations
             e.HasKey(n => n.Id);
             e.HasIndex(n => new { n.UserId, n.CreatedAtUtc });
             e.HasIndex(n => new { n.UserId, n.IsRead });
+            e.HasIndex(n => new { n.UserId, n.IsRead, n.CreatedAtUtc });
         });
 
         modelBuilder.Entity<FriendshipEntity>(e =>

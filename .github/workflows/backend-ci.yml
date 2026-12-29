@@ -1,0 +1,29 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/api/**"
+      - "packages/game-data/**"
+      - ".github/workflows/backend-ci.yml"
+  pull_request:
+    paths:
+      - "apps/api/**"
+      - "packages/game-data/**"
+      - ".github/workflows/backend-ci.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
+      - name: Restore
+        run: dotnet restore apps/api/MolkEJam.slnx
+      - name: Build
+        run: dotnet build apps/api/MolkEJam.slnx --no-restore -c Release
+      - name: Test
+        run: dotnet test apps/api/MolkEJam.slnx --no-build -c Release --verbosity normal

@@ -42,11 +42,13 @@ public sealed record LeagueStatusDto(
 public sealed class RankedLeagueService(
     IServiceScopeFactory scopeFactory,
     ILeaderboardStore leaderboardStore,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IGameCacheService cache)
 {
     public const string CurrentSeasonId = "season-7-simurgh";
     public const int LeaverLpPenalty = 35;
     public const int MinMmrFloor = 100;
+    private static string LeaderboardCacheKey(string seasonId, int take) => $"lb:top:{seasonId}:{take}";
 
     public static TimeSpan GetLeaverBanDuration(int strikeCount) => strikeCount switch
     {
@@ -73,11 +75,14 @@ public sealed class RankedLeagueService(
         var profile = await db.PlayerProfiles.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == userId, ct);
         if (profile is null) return null;
 
-        await leaderboardStore.UpsertScoreAsync(seasonId, new LeaderboardRecord(
-            profile.UserId, profile.DisplayName, profile.Mmr, profile.RankedWins, profile.RankedMatchesPlayed), ct);
-
         var tier = LeagueTierCalculator.Compute(profile.Mmr);
         var rank = await leaderboardStore.GetRankAsync(seasonId, userId, ct);
+        if (rank is null)
+        {
+            rank = await db.PlayerProfiles
+                .AsNoTracking()
+                .CountAsync(p => p.Mmr > profile.Mmr || (p.Mmr == profile.Mmr && p.RankedWins > profile.RankedWins), ct) + 1;
+        }
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var remainingSeconds = profile.QueueBanUntilUtc.HasValue && profile.QueueBanUntilUtc.Value > now
             ? (int)Math.Ceiling((profile.QueueBanUntilUtc.Value - now).TotalSeconds)
@@ -152,16 +157,25 @@ public sealed class RankedLeagueService(
         }
 
         await EnsureLeaderboardHydratedAsync(seasonId, ct);
-        var top = await leaderboardStore.GetTopAsync(seasonId, limit, ct);
-        var globalEntries = top.Select((r, i) => new LeaderboardEntryDto(
-            Rank: i + 1,
-            UserId: r.UserId,
-            DisplayName: r.DisplayName,
-            Mmr: r.Mmr,
-            TierNameFa: LeagueTierCalculator.Compute(r.Mmr).TierNameFa,
-            Wins: r.Wins,
-            MatchesPlayed: r.MatchesPlayed
-        )).ToList();
+        var globalTake = Math.Clamp(limit, 1, 200);
+        var globalEntries = await cache.GetOrCreateAsync(
+            LeaderboardCacheKey(seasonId, globalTake),
+            async token =>
+            {
+                var top = await leaderboardStore.GetTopAsync(seasonId, globalTake, token);
+                return top.Select((r, i) => new LeaderboardEntryDto(
+                    Rank: i + 1,
+                    UserId: r.UserId,
+                    DisplayName: r.DisplayName,
+                    Mmr: r.Mmr,
+                    TierNameFa: LeagueTierCalculator.Compute(r.Mmr).TierNameFa,
+                    Wins: r.Wins,
+                    MatchesPlayed: r.MatchesPlayed
+                )).ToList();
+            },
+            l1Ttl: TimeSpan.FromSeconds(15),
+            l2Ttl: TimeSpan.FromSeconds(15),
+            ct: ct);
 
         LeaderboardEntryDto? currentUserEntry = null;
         if (!string.IsNullOrWhiteSpace(currentUserId))
@@ -211,6 +225,9 @@ public sealed class RankedLeagueService(
         await db.SaveChangesAsync(ct);
         await leaderboardStore.UpsertScoreAsync(seasonId, new LeaderboardRecord(
             profile.UserId, profile.DisplayName, profile.Mmr, profile.RankedWins, profile.RankedMatchesPlayed), ct);
+        await cache.RemoveAsync(LeaderboardCacheKey(seasonId, 10), ct);
+        await cache.RemoveAsync(LeaderboardCacheKey(seasonId, 50), ct);
+        await cache.RemoveAsync(LeaderboardCacheKey(seasonId, 100), ct);
 
         return (profile.LeaverStrikes, banDuration, profile.Mmr);
     }
@@ -286,6 +303,9 @@ public sealed class RankedLeagueService(
             await leaderboardStore.UpsertScoreAsync(seasonId, new LeaderboardRecord(
                 profile.UserId, profile.DisplayName, profile.Mmr, profile.RankedWins, profile.RankedMatchesPlayed), ct);
         }
+        await cache.RemoveAsync(LeaderboardCacheKey(seasonId, 10), ct);
+        await cache.RemoveAsync(LeaderboardCacheKey(seasonId, 50), ct);
+        await cache.RemoveAsync(LeaderboardCacheKey(seasonId, 100), ct);
     }
 
     private async Task EnsureLeaderboardHydratedAsync(string seasonId, CancellationToken ct)

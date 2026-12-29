@@ -1,7 +1,11 @@
 using System.Globalization;
+using System.Net;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.StaticFiles;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Localization;
 using Microsoft.IdentityModel.Tokens;
@@ -9,9 +13,13 @@ using MolkEJam.Api.Data;
 using MolkEJam.Api.Endpoints;
 using MolkEJam.Api.Hubs;
 using MolkEJam.Api.Localization;
+using MolkEJam.Api.Middleware;
 using MolkEJam.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.WebHost.ConfigureKestrel(k => k.AddServerHeader = false);
+builder.Services.Configure<HostOptions>(o => o.ShutdownTimeout = TimeSpan.FromSeconds(30));
 
 builder.AddServiceDefaults();
 
@@ -23,13 +31,62 @@ builder.Services.AddSingleton(JsonLocalizationStore.Default);
 builder.Services.AddSingleton<IStringLocalizerFactory, JsonStringLocalizerFactory>();
 builder.Services.AddLocalization();
 
+var rateLimitOptions = new RateLimitOptions();
+builder.Configuration.GetSection("RateLimit").Bind(rateLimitOptions);
+builder.Services.AddSingleton(rateLimitOptions);
+
 builder.Services.AddMolkEJamPersistence(builder.Configuration);
 builder.Services.AddMolkEJamRealtimeStores(builder.Configuration);
+
+// Real readiness health checks (PostgreSQL/SQLite + Redis when configured)
+var hcBuilder = builder.Services.AddHealthChecks()
+    .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);
+if (!string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("Redis")))
+{
+    hcBuilder.AddCheck<RedisHealthCheck>("redis", tags: ["ready"]);
+}
+
 if (ProductionSecurityGuard.IsDevOrTest(builder.Environment))
 {
     builder.Services.AddSingleton<IOtpProvider, DevConsoleOtpProvider>();
     builder.Services.AddSingleton<IOAuthTokenVerifier, DevOAuthTokenVerifier>();
     builder.Services.AddSingleton<IPaymentGateway, DevPaymentGateway>();
+}
+else
+{
+    var smsOptions = new SmsOtpOptions();
+    builder.Configuration.GetSection("Sms").Bind(smsOptions);
+    if (!string.IsNullOrWhiteSpace(smsOptions.EndpointUrl) && !string.IsNullOrWhiteSpace(smsOptions.ApiKey))
+    {
+        builder.Services.AddSingleton(smsOptions);
+        builder.Services.AddHttpClient<IOtpProvider, HttpSmsOtpProvider>();
+    }
+
+    var oauthOptions = new OAuthVerifierOptions();
+    builder.Configuration.GetSection("OAuth").Bind(oauthOptions);
+    if (oauthOptions.GoogleClientIds.Length > 0 || oauthOptions.AppleClientIds.Length > 0)
+    {
+        builder.Services.AddSingleton(oauthOptions);
+        builder.Services.AddHttpClient<IOAuthTokenVerifier, JwksOAuthTokenVerifier>();
+    }
+
+    var paymentOptions = new PaymentGatewayOptions();
+    builder.Configuration.GetSection("Payment").Bind(paymentOptions);
+    var hasAnyPaymentConfig =
+        !string.IsNullOrWhiteSpace(paymentOptions.ZarinpalMerchantId) ||
+        !string.IsNullOrWhiteSpace(paymentOptions.CafeBazaarAccessToken) ||
+        !string.IsNullOrWhiteSpace(paymentOptions.MyketAccessToken) ||
+        !string.IsNullOrWhiteSpace(paymentOptions.GooglePlayAccessToken) ||
+        !string.IsNullOrWhiteSpace(paymentOptions.AppleBearerToken);
+    if (hasAnyPaymentConfig)
+    {
+        builder.Services.AddSingleton(paymentOptions);
+        builder.Services.AddHttpClient<IPaymentGateway, CompositePaymentGateway>()
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                PooledConnectionLifetime = TimeSpan.FromMinutes(2)
+            });
+    }
 }
 
 builder.Services.AddScoped<AuthService>();
@@ -46,7 +103,12 @@ builder.Services.AddSingleton<IMatchSettlementHook, CampaignSettlementHook>();
 builder.Services.AddScoped<RajazService>();
 builder.Services.AddScoped<LiveEventService>();
 builder.Services.AddSingleton<IMatchSettlementHook, LiveEventSettlementHook>();
-builder.Services.AddSignalR();
+builder.Services.AddSignalR(options =>
+{
+    options.MaximumReceiveMessageSize = 32 * 1024;
+    options.KeepAliveInterval = TimeSpan.FromSeconds(15);
+    options.ClientTimeoutInterval = TimeSpan.FromSeconds(30);
+});
 builder.Services.AddSingleton<RoomManager>();
 builder.Services.AddSingleton<SpectatorBroadcastService>();
 builder.Services.AddSingleton<INotificationService, NotificationService>();
@@ -61,8 +123,11 @@ builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddSingleton<IMatchSettlementService, MatchSettlementService>();
 builder.Services.AddSingleton<TurnTimerService>();
 builder.Services.AddSingleton<RankedMatchmakingService>();
+builder.Services.AddHostedService<RoomLifecycleService>();
 builder.Services.AddHostedService<DisconnectBotMonitor>();
 builder.Services.AddHostedService<RankedMatchmakingWorker>();
+builder.Services.AddHostedService<SettlementOutboxWorker>();
+builder.Services.AddHostedService<DatabaseCleanupWorker>();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -96,8 +161,45 @@ builder.Services
 
 builder.Services.AddAuthorization();
 
+var isDevOrTest = ProductionSecurityGuard.IsDevOrTest(builder.Environment);
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(opt =>
-    opt.AddDefaultPolicy(p => p.SetIsOriginAllowed(_ => true).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
+    opt.AddDefaultPolicy(p =>
+    {
+        if (isDevOrTest && allowedOrigins.Length == 0)
+        {
+            p.SetIsOriginAllowed(_ => true).AllowAnyHeader().AllowAnyMethod().AllowCredentials();
+        }
+        else if (allowedOrigins.Length > 0)
+        {
+            p.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod().AllowCredentials();
+        }
+    }));
+
+var useForwardedHeaders = builder.Configuration.GetValue("ForwardedHeaders:Enabled", !isDevOrTest);
+if (useForwardedHeaders)
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        var knownProxies = builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [];
+        foreach (var proxy in knownProxies)
+        {
+            if (IPAddress.TryParse(proxy, out var ip))
+            {
+                options.KnownProxies.Add(ip);
+            }
+        }
+        var knownNetworks = builder.Configuration.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>() ?? [];
+        foreach (var network in knownNetworks)
+        {
+            if (System.Net.IPNetwork.TryParse(network, out var cidr))
+            {
+                options.KnownIPNetworks.Add(cidr);
+            }
+        }
+    });
+}
 
 var app = builder.Build();
 
@@ -108,12 +210,31 @@ ProductionSecurityGuard.ValidateOrThrow(
     app.Services.GetService<IOAuthTokenVerifier>(),
     app.Services.GetService<IPaymentGateway>());
 
-if (app.Configuration.GetValue("Database:AutoMigrateOnStartup", true))
+if (app.Configuration.GetValue("Database:AutoMigrateOnStartup", isDevOrTest))
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    db.Database.EnsureCreated();
+    if (InfrastructureExtensions.ShouldUsePostgres(app.Configuration))
+    {
+        await db.Database.MigrateAsync();
+    }
+    else
+    {
+        await db.Database.EnsureCreatedAsync();
+    }
 }
+
+if (useForwardedHeaders)
+{
+    app.UseForwardedHeaders();
+}
+
+if (!isDevOrTest)
+{
+    app.UseHsts();
+}
+
+app.UseMiddleware<SecurityHeadersMiddleware>();
 
 var supportedUiCultures = new[] { new CultureInfo(JsonLocalizationStore.DefaultCulture) };
 app.UseRequestLocalization(new RequestLocalizationOptions
@@ -125,18 +246,27 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 
 app.UseCors();
 app.UseAuthentication();
+app.UseMiddleware<GlobalRateLimitMiddleware>();
 app.UseAuthorization();
 
-// Serve Remote Asset Pack (/assets/pack/manifest.json and illustrations)
-var assetPackDir = Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, "..", "..", "..", "..", "packages", "assets", "pack"));
-if (Directory.Exists(assetPackDir))
+// Serve Remote Asset Pack (/assets/pack/manifest.json and illustrations) with explicit MIME allowlist
+var serveLocalAssets = app.Configuration.GetValue("Assets:ServeLocalPack", isDevOrTest);
+if (serveLocalAssets)
 {
-    app.UseStaticFiles(new StaticFileOptions
+    var assetPackDir = Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, "..", "..", "..", "..", "packages", "assets", "pack"));
+    if (Directory.Exists(assetPackDir))
     {
-        FileProvider = new PhysicalFileProvider(assetPackDir),
-        RequestPath = "/assets/pack",
-        ServeUnknownFileTypes = true
-    });
+        var contentTypes = new FileExtensionContentTypeProvider();
+        contentTypes.Mappings[".webp"] = "image/webp";
+        contentTypes.Mappings[".woff2"] = "font/woff2";
+        app.UseStaticFiles(new StaticFileOptions
+        {
+            FileProvider = new PhysicalFileProvider(assetPackDir),
+            RequestPath = "/assets/pack",
+            ContentTypeProvider = contentTypes,
+            ServeUnknownFileTypes = false
+        });
+    }
 }
 
 var enableDevEndpoints = app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing");

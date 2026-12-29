@@ -6,6 +6,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 {
     public DbSet<RoomSnapshotEntity> Rooms => Set<RoomSnapshotEntity>();
     public DbSet<MatchHistoryEntity> MatchHistory => Set<MatchHistoryEntity>();
+    public DbSet<SettlementOutboxEntity> SettlementOutbox => Set<SettlementOutboxEntity>();
     public DbSet<UserEntity> Users => Set<UserEntity>();
     public DbSet<PlayerProfileEntity> PlayerProfiles => Set<PlayerProfileEntity>();
     public DbSet<RefreshTokenEntity> RefreshTokens => Set<RefreshTokenEntity>();

@@ -61,8 +61,32 @@ public static class InfrastructureExtensions
             }
         }
 
+        if (!string.IsNullOrEmpty(uri.Query))
+        {
+            var pairs = uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries);
+            foreach (var pair in pairs)
+            {
+                var kv = pair.Split('=', 2);
+                var key = Uri.UnescapeDataString(kv[0]).Trim();
+                var value = kv.Length > 1 ? Uri.UnescapeDataString(kv[1]).Trim() : string.Empty;
+                if (string.IsNullOrWhiteSpace(key)) continue;
+                builder[NormalizePostgresQueryKey(key)] = value;
+            }
+        }
+
         return builder.ConnectionString;
     }
+
+    private static string NormalizePostgresQueryKey(string key) =>
+        key.ToLowerInvariant() switch
+        {
+            "sslmode" => "SslMode",
+            "maxpoolsize" => "Maximum Pool Size",
+            "minpoolsize" => "Minimum Pool Size",
+            "commandtimeout" => "Command Timeout",
+            "timeout" => "Timeout",
+            _ => key
+        };
 
     public static IServiceCollection AddMolkEJamPersistence(
         this IServiceCollection services,
@@ -77,7 +101,14 @@ public static class InfrastructureExtensions
             }
 
             var npgsqlConn = NormalizePostgresConnectionString(defaultConn);
-            services.AddDbContext<AppDbContext>(opt => opt.UseNpgsql(npgsqlConn));
+            services.AddDbContext<AppDbContext>(opt =>
+                opt.UseNpgsql(npgsqlConn, npgsql =>
+                {
+                    npgsql.EnableRetryOnFailure(
+                        maxRetryCount: 3,
+                        maxRetryDelay: TimeSpan.FromSeconds(5),
+                        errorCodesToAdd: null);
+                }));
         }
         else
         {
@@ -92,6 +123,11 @@ public static class InfrastructureExtensions
         this IServiceCollection services,
         IConfiguration configuration)
     {
+        services.AddMemoryCache();
+        services.AddSingleton<MolkEJamMetrics>();
+        services.AddSingleton<InMemoryRateLimitStore>();
+        services.AddSingleton<IGameCacheService, GameCacheService>();
+
         var redisConn = configuration.GetConnectionString("Redis")?.Trim();
         if (!string.IsNullOrWhiteSpace(redisConn))
         {
@@ -114,7 +150,7 @@ public static class InfrastructureExtensions
             services.AddSingleton<ILeaderboardStore, InMemoryLeaderboardStore>();
             services.AddSingleton<IMatchmakingQueueStore, InMemoryMatchmakingQueueStore>();
             services.AddSingleton<IPresenceStore, InMemoryPresenceStore>();
-            services.AddSingleton<IRateLimitStore, InMemoryRateLimitStore>();
+            services.AddSingleton<IRateLimitStore>(sp => sp.GetRequiredService<InMemoryRateLimitStore>());
         }
 
         return services;
