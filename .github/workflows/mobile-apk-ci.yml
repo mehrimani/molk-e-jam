@@ -137,7 +137,7 @@ jobs:
           echo "apk_path=$OUT_APK" >> "$GITHUB_ENV"
 
       - name: Upload Android APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: molk-e-jam-android-apk-${{ env.EXPO_PUBLIC_PAYMENT_PROVIDER }}-${{ github.run_number }}
           path: ${{ env.apk_path }}
