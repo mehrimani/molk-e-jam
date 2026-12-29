@@ -7,7 +7,8 @@ public sealed record DatabaseCleanupReport(
     int DeletedRefreshTokens,
     int DeletedOtpChallenges,
     int DeletedNotifications,
-    int DeletedRoomSnapshots
+    int DeletedRoomSnapshots,
+    int DeletedInactivePushTokens = 0
 );
 
 public sealed class DatabaseCleanupWorker(
@@ -21,6 +22,7 @@ public sealed class DatabaseCleanupWorker(
     private static readonly TimeSpan ReadNotificationRetention = TimeSpan.FromDays(30);
     private static readonly TimeSpan SettledRoomSnapshotRetention = TimeSpan.FromDays(3);
     private static readonly TimeSpan AbandonedRoomSnapshotRetention = TimeSpan.FromDays(7);
+    private static readonly TimeSpan InactivePushTokenRetention = TimeSpan.FromDays(90);
 
     public async Task<DatabaseCleanupReport> RunCleanupOnceAsync(CancellationToken ct = default)
     {
@@ -49,12 +51,17 @@ public sealed class DatabaseCleanupWorker(
             .Where(r => (r.Settled && r.UpdatedAtUtc < settledRoomCutoff) || (!r.Started && r.UpdatedAtUtc < abandonedRoomCutoff))
             .ExecuteDeleteAsync(ct);
 
-        var report = new DatabaseCleanupReport(deletedTokens, deletedOtps, deletedNotifications, deletedRooms);
-        if (deletedTokens + deletedOtps + deletedNotifications + deletedRooms > 0)
+        var pushCutoff = now - InactivePushTokenRetention;
+        var deletedPushTokens = await db.DevicePushTokens
+            .Where(t => !t.IsActive && t.UpdatedAtUtc < pushCutoff)
+            .ExecuteDeleteAsync(ct);
+
+        var report = new DatabaseCleanupReport(deletedTokens, deletedOtps, deletedNotifications, deletedRooms, deletedPushTokens);
+        if (deletedTokens + deletedOtps + deletedNotifications + deletedRooms + deletedPushTokens > 0)
         {
             logger.LogInformation(
-                "Database cleanup completed: RefreshTokens={Tokens} OtpChallenges={Otps} Notifications={Notifications} Rooms={Rooms}",
-                deletedTokens, deletedOtps, deletedNotifications, deletedRooms);
+                "Database cleanup completed: RefreshTokens={Tokens} OtpChallenges={Otps} Notifications={Notifications} Rooms={Rooms} PushTokens={PushTokens}",
+                deletedTokens, deletedOtps, deletedNotifications, deletedRooms, deletedPushTokens);
         }
 
         return report;

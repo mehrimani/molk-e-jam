@@ -23,6 +23,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<PlayerDailyMetricEntity> PlayerDailyMetrics => Set<PlayerDailyMetricEntity>();
     public DbSet<CampaignProgressEntity> CampaignProgress => Set<CampaignProgressEntity>();
     public DbSet<NotificationEntity> Notifications => Set<NotificationEntity>();
+    public DbSet<DevicePushTokenEntity> DevicePushTokens => Set<DevicePushTokenEntity>();
     public DbSet<FriendshipEntity> Friendships => Set<FriendshipEntity>();
     public DbSet<LiveEventEntity> LiveEvents => Set<LiveEventEntity>();
     public DbSet<PlayerEventProgressEntity> PlayerEventProgress => Set<PlayerEventProgressEntity>();

@@ -89,6 +89,17 @@ public sealed class NotificationEntity
     public DateTime? ReadAtUtc { get; set; }
 }
 
+public sealed class DevicePushTokenEntity
+{
+    public long Id { get; set; }
+    public string UserId { get; set; } = string.Empty;
+    public string Token { get; set; } = string.Empty;
+    public string Platform { get; set; } = "android";
+    public bool IsActive { get; set; } = true;
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
 public sealed class FriendshipEntity
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");

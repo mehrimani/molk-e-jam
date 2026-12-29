@@ -21,6 +21,34 @@ public static class SocialEndpoints
             return Results.Ok(await notifications.MarkAllReadAsync(userId, ct));
         }).RequireAuthorization();
 
+        app.MapPost("/api/notifications/push-tokens", async (RegisterPushTokenRequest req, ClaimsPrincipal user, IPushTokenService pushTokens, CancellationToken ct) =>
+        {
+            var userId = user.GetUserId();
+            if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+            var result = await pushTokens.RegisterAsync(userId, req.Token, req.Platform, ct);
+            return result.Success
+                ? Results.Ok(result.Response)
+                : Results.BadRequest(new { error = result.ErrorCode, message = result.ErrorMessage });
+        }).RequireAuthorization();
+
+        app.MapPost("/api/notifications/push-tokens/unregister", async (UnregisterPushTokenRequest req, ClaimsPrincipal user, IPushTokenService pushTokens, CancellationToken ct) =>
+        {
+            var userId = user.GetUserId();
+            if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+            var unregistered = await pushTokens.UnregisterAsync(userId, req.Token, ct);
+            return Results.Ok(new { unregistered });
+        }).RequireAuthorization();
+
+        app.MapDelete("/api/notifications/push-tokens", async (string? token, ClaimsPrincipal user, IPushTokenService pushTokens, CancellationToken ct) =>
+        {
+            var userId = user.GetUserId();
+            if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+            if (string.IsNullOrWhiteSpace(token))
+                return Results.BadRequest(new { error = "invalid_push_token", message = "Query parameter 'token' is required." });
+            var unregistered = await pushTokens.UnregisterAsync(userId, token, ct);
+            return Results.Ok(new { unregistered });
+        }).RequireAuthorization();
+
         app.MapGet("/api/friends", async (ClaimsPrincipal user, SocialService social, CancellationToken ct) =>
         {
             var userId = user.GetUserId();

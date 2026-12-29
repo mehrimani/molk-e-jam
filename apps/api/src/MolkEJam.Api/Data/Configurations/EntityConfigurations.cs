@@ -138,6 +138,15 @@ public static class EntityConfigurations
             e.HasIndex(n => new { n.UserId, n.IsRead, n.CreatedAtUtc });
         });
 
+        modelBuilder.Entity<DevicePushTokenEntity>(e =>
+        {
+            e.HasKey(t => t.Id);
+            e.Property(t => t.Token).HasMaxLength(512).IsRequired();
+            e.Property(t => t.Platform).HasMaxLength(16).IsRequired();
+            e.HasIndex(t => t.Token).IsUnique();
+            e.HasIndex(t => new { t.UserId, t.IsActive });
+        });
+
         modelBuilder.Entity<FriendshipEntity>(e =>
         {
             e.HasKey(f => f.Id);

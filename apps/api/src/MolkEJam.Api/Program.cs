@@ -112,6 +112,7 @@ builder.Services.AddSignalR(options =>
 builder.Services.AddSingleton<RoomManager>();
 builder.Services.AddSingleton<SpectatorBroadcastService>();
 builder.Services.AddSingleton<INotificationService, NotificationService>();
+builder.Services.AddScoped<IPushTokenService, PushTokenService>();
 builder.Services.AddSingleton<SocialService>();
 builder.Services.AddSingleton<RankedLeagueService>();
 builder.Services.AddSingleton<IMatchSettlementHook, RankedSettlementHook>();
