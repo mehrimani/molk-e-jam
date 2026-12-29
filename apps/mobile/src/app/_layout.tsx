@@ -10,7 +10,7 @@ import { useSessionStore } from '@/store/sessionStore';
 import { usePresenceConnection } from '@/features/league/hooks/usePresenceConnection';
 import { useAuthBootstrap } from '@/features/auth/hooks/useAuthBootstrap';
 import { loadAppFonts } from '@/platform/fonts';
-import { setSoundEnabled as setPlatformSoundEnabled } from '@/platform/sound';
+import { loadBundledSoundAssets, setSoundEnabled as setPlatformSoundEnabled } from '@/platform/sound';
 import { loadSoundEnabledPreference } from '@/platform/soundPreferences';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -87,6 +87,7 @@ export default function RootLayout() {
 
     async function prepare() {
       try {
+        loadBundledSoundAssets();
         const [loaded, persistedSoundEnabled] = await Promise.all([
           loadAppFonts(),
           loadSoundEnabledPreference()

@@ -29,6 +29,23 @@ export async function clearDevicePushTokenAsync(token: string): Promise<boolean>
   return unregisterDevicePushToken(token);
 }
 
+export async function obtainExpoPushTokenAsync(): Promise<string | null> {
+  try {
+    const granted = await requestPushPermissionAsync();
+    if (!granted) return null;
+    const tokenResp = await Notifications.getExpoPushTokenAsync();
+    return tokenResp.data?.trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function syncExpoPushTokenWithBackendAsync(): Promise<boolean> {
+  const token = await obtainExpoPushTokenAsync();
+  if (!token) return false;
+  return syncDevicePushTokenAsync(token);
+}
+
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowAlert: true,

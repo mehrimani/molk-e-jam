@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { router } from 'expo-router';
 import { mobileApi, ASSET_PACK_BASE_URL } from '@/platform/api';
 import { syncAssetManifest } from '@/platform/assetCache';
+import { syncExpoPushTokenWithBackendAsync } from '@/platform/pushNotifications';
 import { useSessionStore } from '@/store/sessionStore';
 
 export function useAuthBootstrap(): void {
@@ -29,6 +30,7 @@ export function useAuthBootstrap(): void {
         if (!profile.startersLocked) {
           router.replace('/(auth)/onboarding');
         }
+        void syncExpoPushTokenWithBackendAsync();
       }
       markHydrated();
     }

@@ -1,19 +1,14 @@
 import * as Font from 'expo-font';
+import { FONT_FAMILY } from '@/shared/theme/fonts';
 
-/**
- * Bundled Vazirmatn font asset map.
- * To enable local Vazirmatn weights, place the `.ttf` files under `apps/mobile/assets/fonts/`:
- * - Vazirmatn-Regular.ttf
- * - Vazirmatn-Medium.ttf
- * - Vazirmatn-SemiBold.ttf
- * - Vazirmatn-Bold.ttf
- * - Vazirmatn-ExtraBold.ttf
- * - Vazirmatn-Black.ttf
- * and map them below with `require('../../assets/fonts/...')`.
- *
- * Kept empty while `.ttf` files are not committed so Metro bundling and startup never fail.
- */
-const VAZIRMATN_FONT_ASSETS: Record<string, Font.FontSource> = {};
+const VAZIRMATN_FONT_ASSETS: Record<string, Font.FontSource> = {
+  [FONT_FAMILY.regular]: require('../../assets/fonts/Vazirmatn-Regular.ttf'),
+  [FONT_FAMILY.medium]: require('../../assets/fonts/Vazirmatn-Medium.ttf'),
+  [FONT_FAMILY.semiBold]: require('../../assets/fonts/Vazirmatn-SemiBold.ttf'),
+  [FONT_FAMILY.bold]: require('../../assets/fonts/Vazirmatn-Bold.ttf'),
+  [FONT_FAMILY.extraBold]: require('../../assets/fonts/Vazirmatn-ExtraBold.ttf'),
+  [FONT_FAMILY.black]: require('../../assets/fonts/Vazirmatn-Black.ttf')
+};
 
 export function hasBundledAppFonts(): boolean {
   return Object.keys(VAZIRMATN_FONT_ASSETS).length > 0;
