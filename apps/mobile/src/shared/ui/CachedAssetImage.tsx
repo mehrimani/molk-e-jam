@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Image,
   StyleSheet,
@@ -48,6 +48,7 @@ export function CachedAssetImage({
   const { palette } = useAppTheme();
   const [manifest, setManifest] = useState<AssetManifest | null>(() => getLoadedManifest());
   const [resolvedUri, setResolvedUri] = useState<string | null>(null);
+  const resolvedUriRef = useRef<string | null>(null);
   const [status, setStatus] = useState<LoadStatus>('loading');
 
   useEffect(() => {
@@ -61,6 +62,7 @@ export function CachedAssetImage({
     const key = assetKey?.trim() ?? '';
 
     if (!key) {
+      resolvedUriRef.current = null;
       setResolvedUri(null);
       setStatus('error');
       return;
@@ -69,15 +71,16 @@ export function CachedAssetImage({
     void resolveAssetByKey(ASSET_PACK_BASE_URL, key, manifest).then((result) => {
       if (!active) return;
       if (!result.uri) {
+        resolvedUriRef.current = null;
         setResolvedUri(null);
         setStatus('error');
         return;
       }
-      setResolvedUri((prev) => {
-        if (prev === result.uri) return prev;
+      if (resolvedUriRef.current !== result.uri) {
+        resolvedUriRef.current = result.uri;
+        setResolvedUri(result.uri);
         setStatus('loading');
-        return result.uri;
-      });
+      }
     });
 
     return () => {

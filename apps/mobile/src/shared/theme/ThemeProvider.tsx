@@ -1,12 +1,16 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import type { TextStyle } from 'react-native';
 import { getTheme, type ThemeId, type ThemePalette } from '@molk/theme';
 import { resolveFontFamily, type FontWeightToken, type VazirmatnFontFamily } from './fonts';
+
+export type AppFontWeight = FontWeightToken;
 
 interface ThemeContextValue {
   themeId: ThemeId;
   palette: ThemePalette;
   fontsLoaded: boolean;
-  fontFamily: (weight?: FontWeightToken) => VazirmatnFontFamily | undefined;
+  fontFamily: (weight?: AppFontWeight) => VazirmatnFontFamily | undefined;
+  fontStyle: (weight: AppFontWeight) => TextStyle;
   setThemeId: (next: ThemeId) => void;
 }
 
@@ -26,7 +30,13 @@ export function ThemeProvider({
   const [themeId, setThemeId] = useState<ThemeId>(initialThemeId);
 
   const fontFamily = useCallback(
-    (weight?: FontWeightToken) => resolveFontFamily(weight, fontsLoaded),
+    (weight?: AppFontWeight) => resolveFontFamily(weight, fontsLoaded),
+    [fontsLoaded]
+  );
+
+  const fontStyle = useCallback(
+    (weight: AppFontWeight): TextStyle =>
+      fontsLoaded ? { fontFamily: resolveFontFamily(weight, true) } : { fontWeight: weight },
     [fontsLoaded]
   );
 
@@ -36,9 +46,10 @@ export function ThemeProvider({
       palette: getTheme(themeId),
       fontsLoaded,
       fontFamily,
+      fontStyle,
       setThemeId
     }),
-    [themeId, fontsLoaded, fontFamily]
+    [themeId, fontsLoaded, fontFamily, fontStyle]
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

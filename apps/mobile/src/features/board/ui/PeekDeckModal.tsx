@@ -41,6 +41,7 @@ export function PeekDeckModal({ visible, peekModal, onIntent }: PeekDeckModalPro
     <ModalSheet
       visible={visible}
       title={t('modals.peekDeck.title', { deck: deckLabel })}
+      dismissible={false}
       onClose={() => undefined}
       footer={
         <GoldButton

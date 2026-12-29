@@ -97,7 +97,7 @@ export function BoardGrid({ state, selectedTileId, onSelectTile }: BoardGridProp
                 showPlaceholderOrnament
                 style={StyleSheet.absoluteFill}
               />
-              <View style={styles.centerScrim} />
+              <View style={[styles.centerScrim, { backgroundColor: palette.scrimSoft }]} />
               <Text style={[styles.brand, { color: palette.goldBright }]}>{t('common.brandName')}</Text>
               <Text style={[styles.diceText, { color: palette.accent }]}>
                 {formatFaNumber(state.lastDice[0])} - {formatFaNumber(state.lastDice[1])}
@@ -137,7 +137,12 @@ export function BoardGrid({ state, selectedTileId, onSelectTile }: BoardGridProp
                     showPlaceholderOrnament={false}
                     style={StyleSheet.absoluteFill}
                   />
-                  <View style={[styles.tileScrim, isSelected && styles.tileScrimSelected]} />
+                  <View
+                    style={[
+                      styles.tileScrim,
+                      { backgroundColor: isSelected ? palette.accentSoft : palette.scrimSoft }
+                    ]}
+                  />
                   {groupColor ? <View style={[styles.groupBand, { backgroundColor: groupColor }]} /> : null}
                   <Text style={[styles.tileNum, { color: palette.textLight }]} numberOfLines={1}>
                     {formatFaNumber(tile.id)}
@@ -211,7 +216,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     gap: 6
   },
-  centerScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(8, 12, 26, 0.56)' },
+  centerScrim: { ...StyleSheet.absoluteFillObject },
   brand: { fontSize: 18, fontWeight: '900' },
   diceText: { fontSize: 22, fontWeight: '900' },
   cycleText: { fontSize: 11, fontWeight: '700' },
@@ -223,8 +228,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 1
   },
-  tileScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(8, 12, 26, 0.44)' },
-  tileScrimSelected: { backgroundColor: 'rgba(14, 165, 233, 0.25)' },
+  tileScrim: { ...StyleSheet.absoluteFillObject },
   groupBand: { position: 'absolute', top: 0, left: 0, right: 0, height: 3 },
   tileNum: { fontSize: 7.5, fontWeight: '900', marginTop: 2 },
   levelDot: { fontSize: 7.5, fontWeight: '900' },

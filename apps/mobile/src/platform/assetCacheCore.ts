@@ -82,7 +82,7 @@ export function resolveCosmeticAssetKey(
 }
 
 export interface AssetCacheAdapter {
-  getLocalPath: (fileName: string) => string;
+  getLocalPath: (fileName: string) => string | null;
   exists: (localPath: string) => Promise<boolean>;
   download: (remoteUrl: string, localPath: string) => Promise<string>;
 }
@@ -114,17 +114,23 @@ export async function resolveCachedAssetUri({
   }
 
   const localPath = cache.getLocalPath(fileName);
-  try {
-    if (await cache.exists(localPath)) {
-      return { uri: localPath, source: 'cache', fileName };
+  if (localPath) {
+    try {
+      if (await cache.exists(localPath)) {
+        return { uri: localPath, source: 'cache', fileName };
+      }
+    } catch {
+      // Fall through to remote fetch if cache lookup fails.
     }
-  } catch {
-    // Fall through to remote fetch if cache lookup fails.
   }
 
   const remoteUrl = buildRemoteAssetUrl(assetPackBaseUrl, fileName);
   if (!remoteUrl) {
     return { uri: null, source: 'missing', fileName };
+  }
+
+  if (!localPath) {
+    return { uri: remoteUrl, source: 'remote_fallback', fileName };
   }
 
   try {

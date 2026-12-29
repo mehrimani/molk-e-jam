@@ -94,7 +94,6 @@ export default function RootLayout() {
         if (!active) return;
         setFontsLoaded(loaded);
         setSoundEnabled(persistedSoundEnabled);
-        setPlatformSoundEnabled(persistedSoundEnabled);
       } finally {
         if (active) {
           setAppReady(true);
