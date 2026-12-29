@@ -1043,7 +1043,18 @@
       "tradePactTitle": "پیمان و معامله",
       "formPact": "درفشِ صلح و پیمان",
       "breakPact": "لغو پیمان",
-      "jamJamTitle": "جامِ جَم"
+      "jamJamTitle": "جامِ جَم",
+      "cardDrawnChanceTitle": "پیکِ سروش",
+      "cardDrawnChestTitle": "گنج‌نامه و داد",
+      "cardChanceLore": "پیام‌آور غیبی و چرخش ناگهانی گردون سپهر.",
+      "cardChestLore": "احکام دادگری، گنج‌های نیاکان و جشن‌های ایران باستان.",
+      "cardEffectLabel": "حکم کارت",
+      "cardSwapAvailable": "پَرِ سیمرغ آماده است؛ می‌توانید این کارت را با کارت بعدی تعویض کنید.",
+      "moveCardUp": "▲ بالا",
+      "moveCardDown": "▼ پایین",
+      "peekOrderPosition": "نوبت {{index}}",
+      "peekChanceBtn": "جامِ جَم (سروش)",
+      "peekChestBtn": "جامِ جَم (گنج‌نامه)"
     },
     "campaign": {
       "title": "کارزارِ هفت‌خوان",
