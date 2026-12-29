@@ -48,3 +48,30 @@ test('apps/web/src contains zero hardcoded Persian UI strings outside unicode no
   walk(webSrc);
   assert.deepEqual(offenders, [], `Found hardcoded Persian strings:\n${offenders.join('\n')}`);
 });
+
+test('apps/mobile/src contains zero hardcoded Persian UI strings outside unicode normalization', () => {
+  const mobileSrc = path.resolve(import.meta.dirname, '../../../apps/mobile/src');
+  const persianRe = /[\u0600-\u06FF]/;
+  const offenders: string[] = [];
+
+  function walk(dir: string) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.(ts|tsx)$/.test(entry.name)) {
+        const rel = path.relative(mobileSrc, full).replace(/\\/g, '/');
+        if (rel.endsWith('rajazSearch.ts')) continue;
+        const lines = fs.readFileSync(full, 'utf8').split(/\r?\n/);
+        lines.forEach((line, idx) => {
+          const trimmed = line.trim();
+          if (!persianRe.test(line)) return;
+          if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('{/*')) return;
+          offenders.push(`${rel}:${idx + 1}: ${trimmed}`);
+        });
+      }
+    }
+  }
+
+  walk(mobileSrc);
+  assert.deepEqual(offenders, [], `Found hardcoded Persian strings in mobile:\n${offenders.join('\n')}`);
+});
