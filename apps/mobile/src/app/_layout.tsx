@@ -56,7 +56,7 @@ function RootNavigator() {
 
   return (
     <>
-      <StatusBar style="light" backgroundColor={palette.obsidian} />
+      <StatusBar style="light" />
       <Stack
         screenOptions={{
           headerShown: false,
