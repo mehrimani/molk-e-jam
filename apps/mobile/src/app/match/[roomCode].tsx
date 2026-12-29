@@ -12,6 +12,7 @@ import { BoardGrid } from '@/features/board/ui/BoardGrid';
 import { TurnActionBar } from '@/features/board/ui/TurnActionBar';
 import { BoardBottomSheet } from '@/features/board/ui/BoardBottomSheet';
 import { LiveMatchModals } from '@/features/board/ui/LiveMatchModals';
+import { TradeAndPactModal } from '@/features/board/ui/TradeAndPactModal';
 
 export default function MatchScreen() {
   const { palette } = useAppTheme();
@@ -30,6 +31,7 @@ export default function MatchScreen() {
   const latestRajaz = useActiveRoomStore((s) => s.latestRajaz);
 
   const [selectedTileId, setSelectedTileId] = useState<number | null>(0);
+  const [tradeModalOpen, setTradeModalOpen] = useState(false);
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.obsidian }]}>
@@ -109,8 +111,17 @@ export default function MatchScreen() {
             state={gameState}
             myPlayerId={myPlayerId ?? ''}
             selectedTileId={selectedTileId}
+            isSpectator={isSpectator}
             onIntent={(intent) => void sendIntent(intent)}
             onSendRajaz={(kind, itemId) => void sendRajaz(kind, itemId)}
+            onOpenTradePact={() => setTradeModalOpen(true)}
+          />
+          <TradeAndPactModal
+            visible={tradeModalOpen && !isSpectator}
+            state={gameState}
+            myPlayerId={myPlayerId ?? ''}
+            onClose={() => setTradeModalOpen(false)}
+            onIntent={(intent) => void sendIntent(intent)}
           />
           <LiveMatchModals
             state={gameState}
