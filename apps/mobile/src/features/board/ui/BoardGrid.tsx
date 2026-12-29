@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { TILES } from '@molk/game-data';
+import { COLOR_GROUPS, TILES, TOKENS } from '@molk/game-data';
+import { TILE_ASSET_KEYS, TOKEN_ASSET_KEYS } from '@molk/assets';
 import type { GameState } from '@molk/contracts';
 import { t } from '@molk/i18n';
 import { useAppTheme } from '@/shared/theme/ThemeProvider';
 import { formatFaNumber } from '@/shared/lib/persianFormat';
-import { GoldButton } from '@/shared/ui';
+import { CachedAssetImage, GoldButton } from '@/shared/ui';
 import {
   BOARD_GRID_SIZE,
   clampBoardZoom,
@@ -91,11 +92,17 @@ export function BoardGrid({ state, selectedTileId, onSelectTile }: BoardGridProp
                 }
               ]}
             >
+              <CachedAssetImage
+                assetKey="board_center"
+                showPlaceholderOrnament
+                style={StyleSheet.absoluteFill}
+              />
+              <View style={styles.centerScrim} />
               <Text style={[styles.brand, { color: palette.goldBright }]}>{t('common.brandName')}</Text>
               <Text style={[styles.diceText, { color: palette.accent }]}>
                 {formatFaNumber(state.lastDice[0])} - {formatFaNumber(state.lastDice[1])}
               </Text>
-              <Text style={[styles.cycleText, { color: palette.textMuted }]}>
+              <Text style={[styles.cycleText, { color: palette.textLight }]}>
                 {t('mobile.board.cycleLabel', { cycle: formatFaNumber(state.cycle) })}
               </Text>
             </View>
@@ -104,6 +111,8 @@ export function BoardGrid({ state, selectedTileId, onSelectTile }: BoardGridProp
               const coord = getTileGridCoord(tile.id);
               const prop = state.properties[tile.id];
               const owner = prop?.ownerId ? state.players.find((p) => p.id === prop.ownerId) : undefined;
+              const ownerTok = owner ? TOKENS.find((tok) => tok.id === owner.tokenId) : undefined;
+              const groupColor = tile.group ? COLOR_GROUPS[tile.group]?.color : undefined;
               const occupants = state.players.filter((p) => !p.bankrupt && p.position === tile.id);
               const isSelected = selectedTileId === tile.id;
 
@@ -119,11 +128,18 @@ export function BoardGrid({ state, selectedTileId, onSelectTile }: BoardGridProp
                       left: coord.col * cellSize,
                       top: coord.row * cellSize,
                       backgroundColor: isSelected ? palette.lapisCard : palette.lapisPanel,
-                      borderColor: isSelected ? palette.accent : owner ? palette.goldBright : palette.cardBorder
+                      borderColor: isSelected ? palette.accent : ownerTok?.color ?? palette.cardBorder
                     }
                   ]}
                 >
-                  <Text style={[styles.tileNum, { color: palette.textMuted }]} numberOfLines={1}>
+                  <CachedAssetImage
+                    assetKey={TILE_ASSET_KEYS[tile.id]}
+                    showPlaceholderOrnament={false}
+                    style={StyleSheet.absoluteFill}
+                  />
+                  <View style={[styles.tileScrim, isSelected && styles.tileScrimSelected]} />
+                  {groupColor ? <View style={[styles.groupBand, { backgroundColor: groupColor }]} /> : null}
+                  <Text style={[styles.tileNum, { color: palette.textLight }]} numberOfLines={1}>
                     {formatFaNumber(tile.id)}
                   </Text>
                   {prop && prop.level > 0 ? (
@@ -133,18 +149,19 @@ export function BoardGrid({ state, selectedTileId, onSelectTile }: BoardGridProp
                   ) : null}
                   {occupants.length > 0 ? (
                     <View style={styles.pawnRow}>
-                      {occupants.slice(0, 4).map((p, idx) => (
-                        <View
-                          key={p.id}
-                          style={[
-                            styles.pawnDot,
-                            {
-                              backgroundColor:
-                                idx === 0 ? palette.accent : idx === 1 ? palette.goldBright : palette.crimsonBright
-                            }
-                          ]}
-                        />
-                      ))}
+                      {occupants.slice(0, 4).map((p) => {
+                        const tok = TOKENS.find((item) => item.id === p.tokenId);
+                        return (
+                          <CachedAssetImage
+                            key={p.id}
+                            assetKey={TOKEN_ASSET_KEYS[p.tokenId]}
+                            fallbackSymbol={tok?.symbol}
+                            symbolSize={6}
+                            showPlaceholderOrnament={false}
+                            style={[styles.pawnChip, { borderColor: tok?.color ?? palette.accent }]}
+                          />
+                        );
+                      })}
                     </View>
                   ) : null}
                 </Pressable>
@@ -191,21 +208,27 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
     gap: 6
   },
+  centerScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(8, 12, 26, 0.56)' },
   brand: { fontSize: 18, fontWeight: '900' },
   diceText: { fontSize: 22, fontWeight: '900' },
   cycleText: { fontSize: 11, fontWeight: '700' },
   cell: {
     position: 'absolute',
-    borderWidth: 0.7,
+    borderWidth: 0.8,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 1
   },
-  tileNum: { fontSize: 7.5, fontWeight: '800' },
+  tileScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(8, 12, 26, 0.44)' },
+  tileScrimSelected: { backgroundColor: 'rgba(14, 165, 233, 0.25)' },
+  groupBand: { position: 'absolute', top: 0, left: 0, right: 0, height: 3 },
+  tileNum: { fontSize: 7.5, fontWeight: '900', marginTop: 2 },
   levelDot: { fontSize: 7.5, fontWeight: '900' },
   pawnRow: { flexDirection: 'row', gap: 1, flexWrap: 'wrap', justifyContent: 'center' },
-  pawnDot: { width: 6, height: 6, borderRadius: 3 },
+  pawnChip: { width: 10, height: 10, borderRadius: 5, borderWidth: 1.2 },
   zoomBar: { flexDirection: 'row', gap: 8 }
 });

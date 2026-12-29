@@ -6,3 +6,4 @@ export { ProgressBar, type ProgressBarProps } from './ProgressBar';
 export { StatTile, type StatTileProps } from './StatTile';
 export { CountdownRing, type CountdownRingProps } from './CountdownRing';
 export { ScreenState, type ScreenStateProps } from './ScreenState';
+export { CachedAssetImage, type CachedAssetImageProps } from './CachedAssetImage';
