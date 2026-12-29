@@ -8,7 +8,7 @@ import { haptics } from '@/platform/haptics';
 import { useAppTheme } from '@/shared/theme/ThemeProvider';
 import { formatFaNumber } from '@/shared/lib/persianFormat';
 import { mapErrorToMessage } from '@/shared/lib/errorMapper';
-import { Badge, GoldButton, ProgressBar, ScreenState, TazhibCard } from '@/shared/ui';
+import { Badge, CachedAssetImage, GoldButton, ProgressBar, ScreenState, TazhibCard } from '@/shared/ui';
 import { useSessionStore } from '@/store/sessionStore';
 
 export default function CampaignScreen() {
@@ -72,40 +72,49 @@ export default function CampaignScreen() {
       {errorMsg ? <Text style={[styles.errorText, { color: palette.crimsonBright }]}>{errorMsg}</Text> : null}
 
       {data.chapters.map((ch) => (
-        <TazhibCard key={ch.chapter} accentBorder={ch.status === 'unlocked'}>
-          <View style={styles.row}>
-            <Text style={[styles.chapterTitle, { color: palette.goldBright }]}>
-              {formatFaNumber(ch.chapter)}. {ch.title}
-            </Text>
-            <Badge
-              tone={ch.completed ? 'success' : ch.status === 'unlocked' ? 'accent' : 'neutral'}
-              label={
-                ch.completed
-                  ? t('mobile.common.claimed')
-                  : ch.status === 'locked'
-                    ? t('mobile.common.locked')
-                    : t('mobile.common.play')
-              }
-            />
-          </View>
-          <Text style={[styles.subtitle, { color: palette.textMuted }]}>{ch.description}</Text>
-          <View style={styles.row}>
-            <Text style={[styles.reward, { color: palette.accent }]}>
-              {t('mobile.campaign.rewardLine', {
-                gold: formatFaNumber(ch.rewardTreasuryGold),
-                xp: formatFaNumber(ch.rewardFarrahXp)
-              })}
-            </Text>
-            <GoldButton
-              label={
-                ch.completed ? t('mobile.campaign.replayChapter') : t('mobile.campaign.startChapter')
-              }
-              onPress={() => void handleStart(ch.chapter)}
-              compact
-              disabled={ch.status === 'locked'}
-              loading={startingChapter === ch.chapter}
-              variant={ch.completed ? 'secondary' : 'primary'}
-            />
+        <TazhibCard key={ch.chapter} accentBorder={ch.status === 'unlocked'} style={styles.chapterCard}>
+          <CachedAssetImage
+            assetKey={ch.tileAssetKey || 'board_center'}
+            accessibilityLabel={ch.title}
+            style={styles.chapterBanner}
+          >
+            <View style={styles.bannerScrim} />
+            <View style={styles.bannerOverlay}>
+              <Text style={[styles.chapterTitle, { color: palette.goldBright }]} numberOfLines={1}>
+                {formatFaNumber(ch.chapter)}. {ch.title}
+              </Text>
+              <Badge
+                tone={ch.completed ? 'success' : ch.status === 'unlocked' ? 'accent' : 'neutral'}
+                label={
+                  ch.completed
+                    ? t('mobile.common.claimed')
+                    : ch.status === 'locked'
+                      ? t('mobile.common.locked')
+                      : t('mobile.common.play')
+                }
+              />
+            </View>
+          </CachedAssetImage>
+          <View style={styles.chapterBody}>
+            <Text style={[styles.subtitle, { color: palette.textMuted }]}>{ch.description}</Text>
+            <View style={styles.row}>
+              <Text style={[styles.reward, { color: palette.accent }]}>
+                {t('mobile.campaign.rewardLine', {
+                  gold: formatFaNumber(ch.rewardTreasuryGold),
+                  xp: formatFaNumber(ch.rewardFarrahXp)
+                })}
+              </Text>
+              <GoldButton
+                label={
+                  ch.completed ? t('mobile.campaign.replayChapter') : t('mobile.campaign.startChapter')
+                }
+                onPress={() => void handleStart(ch.chapter)}
+                compact
+                disabled={ch.status === 'locked'}
+                loading={startingChapter === ch.chapter}
+                variant={ch.completed ? 'secondary' : 'primary'}
+              />
+            </View>
           </View>
         </TazhibCard>
       ))}
@@ -117,6 +126,11 @@ const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   container: { padding: 14, gap: 12, paddingBottom: 28 },
   title: { fontSize: 18, fontWeight: '900' },
+  chapterCard: { padding: 0, overflow: 'hidden', gap: 0 },
+  chapterBanner: { width: '100%', height: 92, justifyContent: 'flex-end' },
+  bannerScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(8, 12, 26, 0.52)' },
+  bannerOverlay: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: 12 },
+  chapterBody: { padding: 12, gap: 8 },
   chapterTitle: { flex: 1, fontSize: 14.5, fontWeight: '900' },
   subtitle: { fontSize: 12, lineHeight: 18 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },

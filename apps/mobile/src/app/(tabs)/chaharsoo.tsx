@@ -11,7 +11,9 @@ import { getStoreCurrencyForProvider } from '@/platform/payments/storeAdapter';
 import { useAppTheme } from '@/shared/theme/ThemeProvider';
 import { formatFaBalance, formatFaNumber } from '@/shared/lib/persianFormat';
 import { mapErrorToMessage } from '@/shared/lib/errorMapper';
-import { Badge, GoldButton, ScreenState, TazhibCard } from '@/shared/ui';
+import { Badge, CachedAssetImage, GoldButton, ScreenState, TazhibCard } from '@/shared/ui';
+import { getLoadedManifest } from '@/platform/assetCache';
+import { resolveCosmeticAssetKey, resolveHeroAssetKey } from '@/platform/assetCacheCore';
 
 type MarketTab = 'heroes' | 'daily' | 'gems' | 'pass';
 
@@ -158,13 +160,17 @@ export default function ChaharsooScreen() {
       {tab === 'heroes'
         ? data.heroes.map((hero) => {
             const owned = data.ownedHeroIds.includes(hero.tokenId);
+            const heroKey = resolveHeroAssetKey({ id: hero.tokenId, heroAssetKey: hero.heroAssetKey });
             return (
               <TazhibCard key={hero.skuId}>
                 <View style={styles.row}>
-                  <Text style={[styles.itemTitle, { color: palette.goldBright }]}>{hero.heroName}</Text>
+                  <CachedAssetImage assetKey={heroKey} accessibilityLabel={hero.heroName} style={styles.heroThumb} />
+                  <View style={styles.meta}>
+                    <Text style={[styles.itemTitle, { color: palette.goldBright }]}>{hero.heroName}</Text>
+                    <Text style={[styles.body, { color: palette.textMuted }]} numberOfLines={2}>{hero.powerDesc}</Text>
+                  </View>
                   <Badge label={t('mobile.market.realMoneyBadge')} tone="warning" />
                 </View>
-                <Text style={[styles.body, { color: palette.textMuted }]}>{hero.powerDesc}</Text>
                 {owned ? (
                   <Badge label={t('mobile.market.owned')} tone="success" />
                 ) : (
@@ -184,7 +190,15 @@ export default function ChaharsooScreen() {
         ? data.dailyCosmetics.map((item) => (
             <TazhibCard key={item.cosmeticId} compact>
               <View style={styles.row}>
-                <Text style={[styles.itemTitle, { color: palette.textLight }]}>{item.nameFa}</Text>
+                <CachedAssetImage
+                  assetKey={resolveCosmeticAssetKey(item, getLoadedManifest())}
+                  accessibilityLabel={item.nameFa}
+                  style={styles.offerThumb}
+                />
+                <View style={styles.meta}>
+                  <Text style={[styles.itemTitle, { color: palette.textLight }]}>{item.nameFa}</Text>
+                  <Text style={[styles.sub, { color: palette.textMuted }]} numberOfLines={1}>{item.categoryFa}</Text>
+                </View>
                 {item.owned ? (
                   <Badge label={t('mobile.market.owned')} tone="success" />
                 ) : (
@@ -204,6 +218,7 @@ export default function ChaharsooScreen() {
         ? data.gemPacks.map((pack) => (
             <TazhibCard key={pack.skuId} compact>
               <View style={styles.row}>
+                <CachedAssetImage assetKey="card_back_chest" accessibilityLabel={pack.titleFa} style={styles.offerThumb} />
                 <View style={styles.meta}>
                   <Text style={[styles.itemTitle, { color: palette.accent }]}>{pack.titleFa}</Text>
                   <Text style={[styles.sub, { color: palette.textMuted }]}>{pack.subtitleFa}</Text>
@@ -221,6 +236,7 @@ export default function ChaharsooScreen() {
 
       {tab === 'pass' ? (
         <TazhibCard accentBorder>
+          <CachedAssetImage assetKey="board_center" accessibilityLabel={data.royalPass.titleFa} style={styles.passBanner} />
           <Text style={[styles.itemTitle, { color: palette.goldBright }]}>{data.royalPass.titleFa}</Text>
           <Text style={[styles.body, { color: palette.textMuted }]}>{data.royalPass.subtitleFa}</Text>
           {data.royalPass.owned ? (
@@ -248,6 +264,9 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   meta: { flex: 1, gap: 2 },
   itemTitle: { fontSize: 14, fontWeight: '900' },
+  heroThumb: { width: 52, height: 52, borderRadius: 12, borderWidth: 1.5 },
+  offerThumb: { width: 42, height: 42, borderRadius: 10, borderWidth: 1 },
+  passBanner: { width: '100%', height: 108, borderRadius: 12, borderWidth: 1 },
   body: { fontSize: 12, lineHeight: 18 },
   sub: { fontSize: 11 }
 });
