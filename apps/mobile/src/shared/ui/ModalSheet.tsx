@@ -19,7 +19,7 @@ export interface ModalSheetProps {
 }
 
 export function ModalSheet({ visible, title, onClose, children, footer }: ModalSheetProps) {
-  const { palette } = useAppTheme();
+  const { palette, fontFamily } = useAppTheme();
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -33,12 +33,14 @@ export function ModalSheet({ visible, title, onClose, children, footer }: ModalS
         >
           <View style={[styles.handle, { backgroundColor: palette.goldDim }]} />
           <View style={[styles.header, { borderBottomColor: palette.cardBorder }]}>
-            <Text style={[styles.title, { color: palette.goldBright }]}>{title}</Text>
+            <Text style={[styles.title, { color: palette.goldBright, fontFamily: fontFamily('900') }]}>
+              {title}
+            </Text>
             <Pressable
               onPress={onClose}
               style={[styles.closeBtn, { borderColor: palette.cardBorder, backgroundColor: palette.lapisCard }]}
             >
-              <Text style={[styles.closeText, { color: palette.textLight }]}>
+              <Text style={[styles.closeText, { color: palette.textLight, fontFamily: fontFamily('700') }]}>
                 {t('mobile.common.close')}
               </Text>
             </Pressable>

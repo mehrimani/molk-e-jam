@@ -5,8 +5,8 @@ import { createGame, dispatchIntent, stepAI } from '@molk/engine';
 import type { PlayerIntent, RajazKind } from '@molk/contracts';
 import { GamePhases, MatchTimers } from '@molk/contracts';
 import { mobileApi } from '@/platform/api';
-import { haptics } from '@/platform/haptics';
-import { playSound } from '@/platform/sound';
+import { playGameplayCue } from '@/platform/sound';
+import { selectCueForIntent } from '@/platform/soundLogic';
 import { useActiveRoomStore } from '@/store/activeRoomStore';
 import { useSessionStore } from '@/store/sessionStore';
 import { isRajazSenderMuted } from '@/features/rajaz/lib/rajazCooldown';
@@ -66,8 +66,7 @@ export function useMatchSession(roomCode: string, spectatorRequested: boolean) {
         }
       },
       onMatchSummaryReady: (summary) => {
-        void haptics.victory();
-        void playSound('victory');
+        playGameplayCue({ sound: 'victory', haptic: 'victory' });
         setMatchSummary(summary);
       },
       onRajazBroadcast: (evt) => {
@@ -155,21 +154,16 @@ export function useMatchSession(roomCode: string, spectatorRequested: boolean) {
 
   const sendIntent = useCallback(
     async (intent: PlayerIntent) => {
-      if (intent.type === 'START_ROLL') {
-        void haptics.diceRoll();
-        void playSound('dice');
-      } else if (intent.type === 'OFFER_DUEL_DECISION' || intent.type === 'FINALIZE_DUEL') {
-        void haptics.duelClash();
-        void playSound('drum');
-      } else {
-        void haptics.light();
-      }
+      playGameplayCue(selectCueForIntent(intent));
 
       if (isOffline) {
         const current = useActiveRoomStore.getState().gameState;
         if (!current) return;
         const cloned = structuredClone(current);
         dispatchIntent(cloned, intent);
+        if (current.phase !== GamePhases.GameOver && cloned.phase === GamePhases.GameOver) {
+          playGameplayCue({ sound: 'victory', haptic: 'victory' });
+        }
         setGameState(cloned);
         return;
       }

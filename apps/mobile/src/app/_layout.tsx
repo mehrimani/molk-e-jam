@@ -1,6 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AppState, I18nManager, StyleSheet } from 'react-native';
-import { Stack } from 'expo-router';
+import { SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -9,6 +9,11 @@ import { ThemeProvider, useAppTheme } from '@/shared/theme/ThemeProvider';
 import { useSessionStore } from '@/store/sessionStore';
 import { usePresenceConnection } from '@/features/league/hooks/usePresenceConnection';
 import { useAuthBootstrap } from '@/features/auth/hooks/useAuthBootstrap';
+import { loadAppFonts } from '@/platform/fonts';
+import { setSoundEnabled as setPlatformSoundEnabled } from '@/platform/sound';
+import { loadSoundEnabledPreference } from '@/platform/soundPreferences';
+
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 if (!I18nManager.isRTL) {
   I18nManager.allowRTL(true);
@@ -27,6 +32,7 @@ const queryClient = new QueryClient({
 function RootNavigator() {
   const { palette, setThemeId } = useAppTheme();
   const activeThemeId = useSessionStore((s) => s.activeThemeId);
+  const soundEnabled = useSessionStore((s) => s.soundEnabled);
 
   useAuthBootstrap();
   const { reconnectIfNeeded } = usePresenceConnection();
@@ -34,6 +40,10 @@ function RootNavigator() {
   useEffect(() => {
     setThemeId(activeThemeId);
   }, [activeThemeId, setThemeId]);
+
+  useEffect(() => {
+    setPlatformSoundEnabled(soundEnabled);
+  }, [soundEnabled]);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
@@ -68,11 +78,46 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
+  const [fontsLoaded, setFontsLoaded] = useState(false);
+  const [appReady, setAppReady] = useState(false);
+  const setSoundEnabled = useSessionStore((s) => s.setSoundEnabled);
+
+  useEffect(() => {
+    let active = true;
+
+    async function prepare() {
+      try {
+        const [loaded, persistedSoundEnabled] = await Promise.all([
+          loadAppFonts(),
+          loadSoundEnabledPreference()
+        ]);
+        if (!active) return;
+        setFontsLoaded(loaded);
+        setSoundEnabled(persistedSoundEnabled);
+        setPlatformSoundEnabled(persistedSoundEnabled);
+      } finally {
+        if (active) {
+          setAppReady(true);
+          void SplashScreen.hideAsync().catch(() => undefined);
+        }
+      }
+    }
+
+    void prepare();
+    return () => {
+      active = false;
+    };
+  }, [setSoundEnabled]);
+
+  if (!appReady) {
+    return null;
+  }
+
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
-          <ThemeProvider>
+          <ThemeProvider fontsLoaded={fontsLoaded}>
             <RootNavigator />
           </ThemeProvider>
         </QueryClientProvider>

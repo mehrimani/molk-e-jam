@@ -10,7 +10,7 @@ export interface BadgeProps {
 }
 
 export function Badge({ label, tone = 'gold' }: BadgeProps) {
-  const { palette } = useAppTheme();
+  const { palette, fontFamily } = useAppTheme();
 
   const colorMap: Record<BadgeTone, { bg: string; border: string; text: string }> = {
     gold: { bg: palette.goldDim, border: palette.gold, text: palette.goldBright },
@@ -25,7 +25,7 @@ export function Badge({ label, tone = 'gold' }: BadgeProps) {
 
   return (
     <View style={[styles.badge, { backgroundColor: c.bg, borderColor: c.border }]}>
-      <Text style={[styles.text, { color: c.text }]}>{label}</Text>
+      <Text style={[styles.text, { color: c.text, fontFamily: fontFamily('800') }]}>{label}</Text>
     </View>
   );
 }

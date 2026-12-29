@@ -9,15 +9,15 @@ export interface StatTileProps {
 }
 
 export function StatTile({ label, value, tone = 'light' }: StatTileProps) {
-  const { palette } = useAppTheme();
+  const { palette, fontFamily } = useAppTheme();
 
   const valueColor =
     tone === 'gold' ? palette.goldBright : tone === 'accent' ? palette.accent : palette.textLight;
 
   return (
     <View style={[styles.tile, { backgroundColor: palette.lapisCard, borderColor: palette.cardBorder }]}>
-      <Text style={[styles.value, { color: valueColor }]}>{value}</Text>
-      <Text style={[styles.label, { color: palette.textMuted }]} numberOfLines={1}>
+      <Text style={[styles.value, { color: valueColor, fontFamily: fontFamily('900') }]}>{value}</Text>
+      <Text style={[styles.label, { color: palette.textMuted, fontFamily: fontFamily('700') }]} numberOfLines={1}>
         {label}
       </Text>
     </View>
