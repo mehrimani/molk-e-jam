@@ -1,4 +1,9 @@
-import { PaymentProviders, type PaymentCurrency, type PaymentProvider } from '@molk/contracts';
+import {
+  PaymentCurrencies,
+  PaymentProviders,
+  type PaymentCurrency,
+  type PaymentProvider
+} from '@molk/contracts';
 import { t, type TranslationKey } from '@molk/i18n';
 import { formatFaBalance } from '../../shared/lib/persianFormat.ts';
 import { getStoreCurrencyForProvider } from './storeAdapter.ts';
@@ -57,8 +62,8 @@ export function formatStoreOfferPrice(
   priceIrr: number,
   priceUsd: number
 ): string {
-  if (currency === 'USD') {
-    return `$${priceUsd.toFixed(2)} USD`;
+  if (currency === PaymentCurrencies.USD) {
+    return t('mobile.market.priceUsd', { amount: priceUsd.toFixed(2) });
   }
   return t('mobile.market.priceIrr', { amount: formatFaBalance(priceIrr) });
 }

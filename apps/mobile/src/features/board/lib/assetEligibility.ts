@@ -1,6 +1,7 @@
 import { TILES } from '@molk/game-data';
 import { getGroupTiles, hasAnyMortgagedInGroup, hasMonopoly } from '@molk/engine';
-import type { GameState } from '@molk/contracts';
+import { GamePhases, type GameState } from '@molk/contracts';
+import type { TranslationKey } from '@molk/i18n';
 
 export interface AssetBuildControl {
   visible: boolean;
@@ -8,21 +9,21 @@ export interface AssetBuildControl {
   cost: number;
   isFortressUpgrade: boolean;
   kavehDiscount: number;
-  reasonKey?: string;
+  reasonKey?: TranslationKey;
 }
 
 export interface AssetSellControl {
   visible: boolean;
   enabled: boolean;
   refund: number;
-  reasonKey?: string;
+  reasonKey?: TranslationKey;
 }
 
 export interface AssetMortgageControl {
   isMortgaged: boolean;
   enabled: boolean;
   amount: number;
-  reasonKey?: string;
+  reasonKey?: TranslationKey;
 }
 
 export interface AssetControls {
@@ -69,7 +70,7 @@ export function getAssetControls(state: GameState, playerId: string, tileId: num
   }
 
   const isMyTurn = state.players[state.currentPlayerIndex]?.id === playerId;
-  const canBuildPhase = state.phase === 'pre_roll' || state.phase === 'post_action';
+  const canBuildPhase = state.phase === GamePhases.PreRoll || state.phase === GamePhases.PostAction;
   const kavehDiscount =
     state.mode === 'advanced' && player.tokenId === 'kaveh' && player.powerReady ? 25 : 0;
   const effectiveBuildCost = buildCostBase > 0 ? Math.max(10, buildCostBase - kavehDiscount) : 0;
@@ -86,7 +87,7 @@ export function getAssetControls(state: GameState, playerId: string, tileId: num
   } else {
     const groupTiles = getGroupTiles(tile.group);
     const minLevel = Math.min(...groupTiles.map((t) => state.properties[t.id].level));
-    let reasonKey: string | undefined;
+    let reasonKey: TranslationKey | undefined;
     if (!isMyTurn) reasonKey = 'mobile.board.assetReasonNotYourTurn';
     else if (!canBuildPhase) reasonKey = 'mobile.board.assetReasonPhase';
     else if (!hasMonopoly(state, playerId, tile.group)) reasonKey = 'mobile.board.assetReasonNoMonopoly';
@@ -112,7 +113,7 @@ export function getAssetControls(state: GameState, playerId: string, tileId: num
     sell = { visible: false, enabled: false, refund: sellRefundBase };
   } else {
     const maxLevel = Math.max(...getGroupTiles(tile.group).map((t) => state.properties[t.id].level));
-    let reasonKey: string | undefined;
+    let reasonKey: TranslationKey | undefined;
     if (!isMyTurn) reasonKey = 'mobile.board.assetReasonNotYourTurn';
     else if (prop.level < maxLevel) reasonKey = 'mobile.board.assetReasonUnevenSell';
     else if (prop.level === 5 && state.bankSupply.caravanserais < 4) reasonKey = 'mobile.board.assetReasonBankSupply';
@@ -137,7 +138,7 @@ export function getAssetControls(state: GameState, playerId: string, tileId: num
       Boolean(tile.group) &&
       tile.type === 'property' &&
       getGroupTiles(tile.group as string).some((t) => state.properties[t.id].level > 0);
-    let reasonKey: string | undefined;
+    let reasonKey: TranslationKey | undefined;
     if (!isMyTurn) reasonKey = 'mobile.board.assetReasonNotYourTurn';
     else if (hasGroupBuildings) reasonKey = 'mobile.board.assetReasonHasBuildings';
     mortgage = {
@@ -147,7 +148,7 @@ export function getAssetControls(state: GameState, playerId: string, tileId: num
       reasonKey
     };
   } else {
-    let reasonKey: string | undefined;
+    let reasonKey: TranslationKey | undefined;
     if (!isMyTurn) reasonKey = 'mobile.board.assetReasonNotYourTurn';
     else if (player.money < unmortgageCost) reasonKey = 'mobile.board.assetReasonInsufficientFunds';
     mortgage = {

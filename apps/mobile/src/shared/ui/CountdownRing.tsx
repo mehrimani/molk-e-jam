@@ -11,7 +11,7 @@ export interface CountdownRingProps {
 }
 
 export function CountdownRing({ remainingSeconds, totalSeconds, size = 46 }: CountdownRingProps) {
-  const { palette, fontFamily } = useAppTheme();
+  const { palette, fontStyle } = useAppTheme();
   const ratio = totalSeconds > 0 ? Math.max(0, Math.min(1, remainingSeconds / totalSeconds)) : 0;
   const isUrgent = ratio <= 0.3;
   const ringColor = isUrgent ? palette.crimsonBright : ratio <= 0.6 ? palette.warning : palette.accent;
@@ -29,7 +29,7 @@ export function CountdownRing({ remainingSeconds, totalSeconds, size = 46 }: Cou
         }
       ]}
     >
-      <Text style={[styles.value, { color: ringColor, fontFamily: fontFamily('900') }]}>
+      <Text style={[styles.value, { color: ringColor }, fontStyle('900')]}>
         {formatFaNumber(Math.max(0, remainingSeconds))}
         {t('mobile.common.secondsShort')}
       </Text>
@@ -44,7 +44,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center'
   },
   value: {
-    fontSize: 11.5,
-    fontWeight: '900'
+    fontSize: 11.5
   }
 });

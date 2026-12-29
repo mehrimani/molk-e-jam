@@ -11,7 +11,7 @@ export interface ScreenStateProps {
 }
 
 export function ScreenState({ mode, message, onRetry }: ScreenStateProps) {
-  const { palette, fontFamily } = useAppTheme();
+  const { palette, fontStyle } = useAppTheme();
 
   return (
     <View style={styles.container}>
@@ -22,9 +22,9 @@ export function ScreenState({ mode, message, onRetry }: ScreenStateProps) {
         style={[
           styles.text,
           {
-            color: mode === 'error' ? palette.crimsonBright : palette.textMuted,
-            fontFamily: fontFamily('700')
-          }
+            color: mode === 'error' ? palette.crimsonBright : palette.textMuted
+          },
+          fontStyle('700')
         ]}
       >
         {message ??
@@ -50,7 +50,6 @@ const styles = StyleSheet.create({
   },
   text: {
     fontSize: 13,
-    fontWeight: '700',
     textAlign: 'center'
   }
 });

@@ -61,8 +61,9 @@ const expoCacheAdapter: AssetCacheAdapter = {
   }
 };
 
-export function getCachedAssetPath(fileName: string): string {
-  const safe = sanitizeAssetFileName(fileName) ?? fileName;
+export function getCachedAssetPath(fileName: string): string | null {
+  const safe = sanitizeAssetFileName(fileName);
+  if (!safe) return null;
   return `${CACHE_DIR}${safe}`;
 }
 

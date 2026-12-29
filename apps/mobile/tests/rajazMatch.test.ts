@@ -89,7 +89,7 @@ test('rajaz mute helpers hide broadcasts from muted opponents while preserving o
   assert.deepEqual(filterMutedRajazBroadcasts(events, ['p1', 'p2', 'p3']), []);
 });
 
-test('resolvePinnedRajazVerses preserves pin order, deduplicates, caps at 3, and falls back', () => {
+test('resolvePinnedRajazVerses preserves pin order, deduplicates, caps at 3, and returns empty when unmatched', () => {
   const catalog = [
     makeVerse('v1', 'Rostam'),
     makeVerse('v2', 'Tahmineh'),
@@ -102,15 +102,9 @@ test('resolvePinnedRajazVerses preserves pin order, deduplicates, caps at 3, and
     ['v4', 'v1', 'v3']
   );
 
-  assert.deepEqual(
-    resolvePinnedRajazVerses(catalog, []).map((v) => v.id),
-    ['v1', 'v2', 'v3']
-  );
+  assert.deepEqual(resolvePinnedRajazVerses(catalog, []), []);
 
-  assert.deepEqual(
-    resolvePinnedRajazVerses(catalog, ['unknown-a', 'unknown-b']).map((v) => v.id),
-    ['v1', 'v2', 'v3']
-  );
+  assert.deepEqual(resolvePinnedRajazVerses(catalog, ['unknown-a', 'unknown-b']), []);
 
   assert.deepEqual(
     resolvePinnedRajazVerses(catalog, ['v2']).map((v) => v.id),

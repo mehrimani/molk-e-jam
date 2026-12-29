@@ -60,6 +60,7 @@ export default function ChaharsooScreen() {
     setGuestGateHit(false);
     setStatusMsg(null);
     setErrorMsg(null);
+    let reachedVerify = false;
     try {
       const available = await adapter.isAvailable();
       if (!available) {
@@ -86,6 +87,7 @@ export default function ChaharsooScreen() {
         setErrorMsg(t(mapIapOutcomeToMessageKey('verify_failed')));
         return;
       }
+      reachedVerify = true;
       await mobileApi.market.verifyIap({
         skuId,
         provider,
@@ -99,7 +101,14 @@ export default function ChaharsooScreen() {
       await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     } catch (err) {
       void haptics.error();
-      setErrorMsg(mapErrorToMessage(err, mapIapOutcomeToMessageKey('verify_failed')));
+      setErrorMsg(
+        mapErrorToMessage(
+          err,
+          reachedVerify
+            ? mapIapOutcomeToMessageKey('verify_failed')
+            : 'market.errors.initiateIapFailed'
+        )
+      );
     } finally {
       setBusySku(null);
     }
@@ -109,6 +118,7 @@ export default function ChaharsooScreen() {
     setBusySku(cosmeticId);
     setGuestGateHit(false);
     setErrorMsg(null);
+    let reachedVerify = false;
     try {
       await mobileApi.market.purchaseDailyCosmetic({ itemId: cosmeticId });
       void haptics.victory();

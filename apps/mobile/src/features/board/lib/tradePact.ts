@@ -7,8 +7,7 @@ export const PACT_DURATION_ROUNDS = 3;
 export type TradeTileEligibilityError =
   | 'not_found'
   | 'not_owned'
-  | 'has_buildings'
-  | 'mortgaged';
+  | 'has_buildings';
 
 export type TradeValidationError =
   | 'player_not_found'
@@ -23,15 +22,13 @@ export type TradeValidationError =
   | 'duplicate_tile'
   | 'offer_tile_not_owned'
   | 'offer_tile_has_buildings'
-  | 'offer_tile_mortgaged'
   | 'request_tile_not_owned'
-  | 'request_tile_has_buildings'
-  | 'request_tile_mortgaged';
+  | 'request_tile_has_buildings';
 
 export interface TradeDraft {
   toId: string;
-  offerMoney: number;
-  requestMoney: number;
+  offerMoney: number | null;
+  requestMoney: number | null;
   offerTileIds: number[];
   requestTileIds: number[];
 }
@@ -104,7 +101,6 @@ export function checkTileEligibleForTrade(
   if (!tile || !prop) return { ok: false, reason: 'not_found' };
   if (prop.ownerId !== ownerId) return { ok: false, reason: 'not_owned' };
   if (prop.level > 0) return { ok: false, reason: 'has_buildings' };
-  if (prop.mortgaged) return { ok: false, reason: 'mortgaged' };
   return { ok: true };
 }
 
@@ -131,9 +127,7 @@ function validateSideTiles(
       const code: TradeValidationError =
         check.reason === 'has_buildings'
           ? `${prefix}_has_buildings`
-          : check.reason === 'mortgaged'
-            ? `${prefix}_mortgaged`
-            : `${prefix}_not_owned`;
+          : `${prefix}_not_owned`;
       if (!errors.includes(code)) errors.push(code);
     }
   }
@@ -153,15 +147,21 @@ export function validateTradeDraft(
   else if (partner.bankrupt) errors.push('partner_bankrupt');
   if (player && partner && player.id === partner.id) errors.push('same_player');
 
-  const offerValid = Number.isInteger(draft.offerMoney) && draft.offerMoney >= 0;
-  const requestValid = Number.isInteger(draft.requestMoney) && draft.requestMoney >= 0;
-  if (!offerValid) errors.push('invalid_offer_money');
-  if (!requestValid) errors.push('invalid_request_money');
+  const offerAmount =
+    draft.offerMoney !== null && Number.isInteger(draft.offerMoney) && draft.offerMoney >= 0
+      ? draft.offerMoney
+      : null;
+  const requestAmount =
+    draft.requestMoney !== null && Number.isInteger(draft.requestMoney) && draft.requestMoney >= 0
+      ? draft.requestMoney
+      : null;
+  if (offerAmount === null) errors.push('invalid_offer_money');
+  if (requestAmount === null) errors.push('invalid_request_money');
 
-  if (player && offerValid && draft.offerMoney > player.money) {
+  if (player && offerAmount !== null && offerAmount > player.money) {
     errors.push('insufficient_offer_funds');
   }
-  if (partner && requestValid && draft.requestMoney > partner.money) {
+  if (partner && requestAmount !== null && requestAmount > partner.money) {
     errors.push('insufficient_request_funds');
   }
 
@@ -172,8 +172,8 @@ export function validateTradeDraft(
   }
 
   const hasValue =
-    (offerValid && draft.offerMoney > 0) ||
-    (requestValid && draft.requestMoney > 0) ||
+    (offerAmount !== null && offerAmount > 0) ||
+    (requestAmount !== null && requestAmount > 0) ||
     draft.offerTileIds.length > 0 ||
     draft.requestTileIds.length > 0;
   if (!hasValue) errors.push('empty_trade');

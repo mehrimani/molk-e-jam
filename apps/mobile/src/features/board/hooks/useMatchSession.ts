@@ -10,6 +10,7 @@ import { selectCueForIntent } from '@/platform/soundLogic';
 import { useActiveRoomStore } from '@/store/activeRoomStore';
 import { useSessionStore } from '@/store/sessionStore';
 import { isRajazSenderMuted } from '@/features/rajaz/lib/rajazCooldown';
+import { mapErrorToMessage } from '@/shared/lib/errorMapper';
 
 export type MatchConnectionState =
   | 'offline'
@@ -126,9 +127,7 @@ export function useMatchSession(roomCode: string, spectatorRequested: boolean) {
           if (joined.state) {
             setGameState(joined.state);
             const me = joined.state.players.find((p) => p.id === joined.playerId);
-            if (me?.botTakeover) {
-              setBotTakeoverActive(true);
-            }
+            setBotTakeoverActive(Boolean(me?.botTakeover));
           }
         }
         setErrorMsg(null);
@@ -137,7 +136,7 @@ export function useMatchSession(roomCode: string, spectatorRequested: boolean) {
         if (disposed) return;
         const hasState = Boolean(useActiveRoomStore.getState().gameState);
         if (!isReconnect || !hasState) {
-          setErrorMsg(err instanceof Error ? err.message : 'CONNECTION_FAILED');
+          setErrorMsg(mapErrorToMessage(err, 'errors.requestFailed'));
         }
         setConnectionState('disconnected');
       } finally {

@@ -31,6 +31,7 @@ export function CardDrawnModal({
     <ModalSheet
       visible={visible}
       title={deckTitle}
+      dismissible={false}
       onClose={() => undefined}
       footer={
         <View style={styles.footerActions}>

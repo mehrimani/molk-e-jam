@@ -4,12 +4,11 @@ import { router } from 'expo-router';
 import { t } from '@molk/i18n';
 import { useAppTheme } from '@/shared/theme/ThemeProvider';
 import { formatFaBalance, formatFaNumber } from '@/shared/lib/persianFormat';
-import { setSoundEnabled as setPlatformSoundEnabled } from '@/platform/sound';
 import { saveSoundEnabledPreference } from '@/platform/soundPreferences';
 import { useSessionStore } from '@/store/sessionStore';
 
 export function MobileHeader() {
-  const { palette, fontFamily } = useAppTheme();
+  const { palette, fontStyle } = useAppTheme();
   const profile = useSessionStore((s) => s.profile);
   const wallet = useSessionStore((s) => s.wallet);
   const unread = useSessionStore((s) => s.unreadNotifications);
@@ -22,7 +21,6 @@ export function MobileHeader() {
   const handleToggleSound = () => {
     const next = !soundEnabled;
     toggleSound();
-    setPlatformSoundEnabled(next);
     void saveSoundEnabledPreference(next);
   };
 
@@ -35,18 +33,18 @@ export function MobileHeader() {
     >
       <View style={styles.balances}>
         <View style={[styles.chip, { backgroundColor: palette.lapisCard, borderColor: palette.goldDim }]}>
-          <Text style={[styles.chipLabel, { color: palette.goldBright, fontFamily: fontFamily('800') }]}>
+          <Text style={[styles.chipLabel, { color: palette.goldBright }, fontStyle('800')]}>
             {t('mobile.header.goldLabel')}
           </Text>
-          <Text style={[styles.chipValue, { color: palette.textLight, fontFamily: fontFamily('900') }]}>
+          <Text style={[styles.chipValue, { color: palette.textLight }, fontStyle('900')]}>
             {formatFaBalance(gold)}
           </Text>
         </View>
         <View style={[styles.chip, { backgroundColor: palette.lapisCard, borderColor: palette.cardBorderStrong }]}>
-          <Text style={[styles.chipLabel, { color: palette.accent, fontFamily: fontFamily('800') }]}>
+          <Text style={[styles.chipLabel, { color: palette.accent }, fontStyle('800')]}>
             {t('mobile.header.gemsLabel')}
           </Text>
-          <Text style={[styles.chipValue, { color: palette.textLight, fontFamily: fontFamily('900') }]}>
+          <Text style={[styles.chipValue, { color: palette.textLight }, fontStyle('900')]}>
             {formatFaBalance(gems)}
           </Text>
         </View>
@@ -79,7 +77,7 @@ export function MobileHeader() {
           accessibilityLabel={t('mobile.header.notifications')}
           style={[styles.iconBtn, { backgroundColor: palette.lapisCard, borderColor: palette.cardBorder }]}
         >
-          <Text style={[styles.iconText, { color: palette.goldBright, fontFamily: fontFamily('900') }]}>
+          <Text style={[styles.iconText, { color: palette.goldBright }, fontStyle('900')]}>
             {unread > 0 ? formatFaNumber(unread) : '•'}
           </Text>
         </Pressable>
@@ -94,7 +92,7 @@ export function MobileHeader() {
             }
           ]}
         >
-          <Text style={[styles.avatarText, { color: palette.textLight, fontFamily: fontFamily('800') }]}>
+          <Text style={[styles.avatarText, { color: palette.textLight }, fontStyle('800')]}>
             {profile?.isGuest ? t('mobile.header.guestBadge') : (profile?.displayName ?? '').slice(0, 2)}
           </Text>
         </Pressable>
@@ -128,12 +126,10 @@ const styles = StyleSheet.create({
     paddingVertical: 5
   },
   chipLabel: {
-    fontSize: 10.5,
-    fontWeight: '800'
+    fontSize: 10.5
   },
   chipValue: {
-    fontSize: 12,
-    fontWeight: '900'
+    fontSize: 12
   },
   actions: {
     flexDirection: 'row',
@@ -149,8 +145,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center'
   },
   iconText: {
-    fontSize: 12,
-    fontWeight: '900'
+    fontSize: 12
   },
   avatarBtn: {
     height: 34,
@@ -162,7 +157,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center'
   },
   avatarText: {
-    fontSize: 11,
-    fontWeight: '800'
+    fontSize: 11
   }
 });

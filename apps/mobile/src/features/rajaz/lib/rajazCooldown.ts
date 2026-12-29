@@ -54,5 +54,5 @@ export function resolvePinnedRajazVerses(
     if (resolved.length >= cap) break;
   }
 
-  return resolved.length > 0 ? resolved : verses.slice(0, cap);
+  return resolved;
 }

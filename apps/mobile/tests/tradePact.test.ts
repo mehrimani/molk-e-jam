@@ -38,7 +38,7 @@ test('parseGoldAmount handles ASCII, Persian, and Arabic digits and rejects nega
   assert.equal(parseGoldAmount('abc'), null);
 });
 
-test('validateTradeDraft validates funds, non-negative amounts, owned unmortgaged deeds, and rejects empty or invalid trades', () => {
+test('validateTradeDraft validates funds, non-negative amounts, owned level-0 deeds (including mortgaged), and rejects empty or invalid trades', () => {
   const state = makeAdvancedMatch();
   state.players[0].money = 300;
   state.players[1].money = 200;
@@ -52,7 +52,7 @@ test('validateTradeDraft validates funds, non-negative amounts, owned unmortgage
   assert.equal(getTradeablePartners(state, 'p1').length, 2);
   assert.deepEqual(
     getTradeableTiles(state, 'p1').map((t) => t.id),
-    [1]
+    [1, 3]
   );
   assert.deepEqual(
     getTradeableTiles(state, 'p2').map((t) => t.id),
@@ -81,7 +81,18 @@ test('validateTradeDraft validates funds, non-negative amounts, owned unmortgage
   assert.equal(empty.ok, false);
   assert.ok(empty.errors.includes('empty_trade'));
 
-  // Negative and NaN amounts rejected
+  // Null, negative and NaN amounts rejected
+  const nullAmt = validateTradeDraft(state, 'p1', {
+    toId: 'p2',
+    offerMoney: null,
+    requestMoney: null,
+    offerTileIds: [],
+    requestTileIds: []
+  });
+  assert.equal(nullAmt.ok, false);
+  assert.ok(nullAmt.errors.includes('invalid_offer_money'));
+  assert.ok(nullAmt.errors.includes('invalid_request_money'));
+
   const neg = validateTradeDraft(state, 'p1', {
     toId: 'p2',
     offerMoney: -10,
@@ -105,16 +116,26 @@ test('validateTradeDraft validates funds, non-negative amounts, owned unmortgage
   assert.ok(over.errors.includes('insufficient_offer_funds'));
   assert.ok(over.errors.includes('insufficient_request_funds'));
 
-  // Mortgaged, built, and unowned tiles rejected
+  // Mortgaged level-0 owned deed is allowed (matching @molk/engine)
+  const mortgagedOk = validateTradeDraft(state, 'p1', {
+    toId: 'p2',
+    offerMoney: 0,
+    requestMoney: 0,
+    offerTileIds: [3],
+    requestTileIds: []
+  });
+  assert.equal(mortgagedOk.ok, true);
+  assert.deepEqual(mortgagedOk.errors, []);
+
+  // Built and unowned tiles rejected
   const badTiles = validateTradeDraft(state, 'p1', {
     toId: 'p2',
     offerMoney: 0,
     requestMoney: 0,
-    offerTileIds: [3, 6],
+    offerTileIds: [6],
     requestTileIds: [8, 1]
   });
   assert.equal(badTiles.ok, false);
-  assert.ok(badTiles.errors.includes('offer_tile_mortgaged'));
   assert.ok(badTiles.errors.includes('offer_tile_not_owned'));
   assert.ok(badTiles.errors.includes('request_tile_has_buildings'));
   assert.ok(badTiles.errors.includes('request_tile_not_owned'));

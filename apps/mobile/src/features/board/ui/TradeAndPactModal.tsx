@@ -69,8 +69,8 @@ export function TradeAndPactModal({
     () =>
       validateTradeDraft(state, myPlayerId, {
         toId: selectedPartner?.id ?? '',
-        offerMoney: parsedOffer ?? -1,
-        requestMoney: parsedRequest ?? -1,
+        offerMoney: parsedOffer,
+        requestMoney: parsedRequest,
         offerTileIds,
         requestTileIds
       }),
@@ -205,7 +205,7 @@ export function TradeAndPactModal({
           <Text style={[styles.hint, { color: palette.textMuted }]}>{t('mobile.tradePact.deedHint')}</Text>
           {visibleErrors.map((code) => (
             <Text key={code} style={[styles.errorText, { color: palette.crimsonBright }]}>
-              {td(`mobile.tradePact.errors.${code}`, undefined, code)}
+              {td(`mobile.tradePact.errors.${code}`, undefined, t('errors.requestFailed'))}
             </Text>
           ))}
           <GoldButton

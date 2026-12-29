@@ -170,6 +170,28 @@ test('resolveCachedAssetUri serves cache hits, downloads misses, and falls back 
     cache: failingCache
   });
   assert.deepEqual(noBase, { uri: null, source: 'missing', fileName: 'hero_arash.webp' });
+
+  // Null local cache path — skips cache lookup/download and returns remote fallback
+  const noLocalPathCache: AssetCacheAdapter = {
+    getLocalPath: () => null,
+    exists: async () => {
+      throw new Error('should not check cache when localPath is null');
+    },
+    download: async () => {
+      throw new Error('should not download when localPath is null');
+    }
+  };
+  const remoteOnly = await resolveCachedAssetUri({
+    assetPackBaseUrl: 'https://cdn.molk.ir/assets/pack',
+    assetKey: 'hero_arash',
+    manifest: null,
+    cache: noLocalPathCache
+  });
+  assert.deepEqual(remoteOnly, {
+    uri: 'https://cdn.molk.ir/assets/pack/hero_arash.webp',
+    source: 'remote_fallback',
+    fileName: 'hero_arash.webp'
+  });
 });
 
 test('all 10 heroes, 10 tokens, 40 tiles, and board_center match the shipped Asset Pack manifest', () => {
