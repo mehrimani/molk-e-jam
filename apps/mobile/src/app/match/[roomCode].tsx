@@ -14,6 +14,7 @@ import { TurnActionBar } from '@/features/board/ui/TurnActionBar';
 import { BoardBottomSheet } from '@/features/board/ui/BoardBottomSheet';
 import { LiveMatchModals } from '@/features/board/ui/LiveMatchModals';
 import { filterMutedRajazBroadcasts } from '@/features/rajaz/lib/rajazCooldown';
+import { TradeAndPactModal } from '@/features/board/ui/TradeAndPactModal';
 
 export default function MatchScreen() {
   const { palette } = useAppTheme();
@@ -48,6 +49,7 @@ export default function MatchScreen() {
   const [remainingSeconds, setRemainingSeconds] = useState<number>(() =>
     computeRemainingSeconds(turnTimer?.endsAtUtc)
   );
+  const [tradeModalOpen, setTradeModalOpen] = useState(false);
 
   useEffect(() => {
     if (!turnTimer) {
@@ -167,8 +169,17 @@ export default function MatchScreen() {
             myPlayerId={myPlayerId ?? ''}
             selectedTileId={selectedTileId}
             isOffline={isOffline}
+            isSpectator={isSpectator}
             onIntent={(intent) => void sendIntent(intent)}
             onSendRajaz={(kind, itemId) => void sendRajaz(kind, itemId)}
+            onOpenTradePact={() => setTradeModalOpen(true)}
+          />
+          <TradeAndPactModal
+            visible={tradeModalOpen && !isSpectator}
+            state={gameState}
+            myPlayerId={myPlayerId ?? ''}
+            onClose={() => setTradeModalOpen(false)}
+            onIntent={(intent) => void sendIntent(intent)}
           />
           <LiveMatchModals
             state={gameState}
