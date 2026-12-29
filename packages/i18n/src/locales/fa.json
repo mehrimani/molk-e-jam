@@ -1015,6 +1015,8 @@
       "endTurn": "پایان نوبت",
       "reclaimControl": "بازپس‌گیری کنترل",
       "botTakeoverBanner": "بات جایگزین کنترل مهرهٔ شما را بر عهده دارد.",
+      "reconnectingBanner": "در حال اتصال مجدد به میدان نبرد...",
+      "disconnectedBanner": "ارتباط با میدان نبرد قطع شد؛ در انتظار بازیابی...",
       "spectatorBanner": "حالت تماشاگر • تأخیر {{seconds}} ثانیه",
       "sheetDeed": "سند",
       "sheetAssets": "املاک",
